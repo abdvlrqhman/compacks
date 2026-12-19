@@ -10,6 +10,8 @@ use std::path::Path;
 pub enum Format {
     Claude,
     Codex,
+    /// `opencode session export <id>` JSON.
+    OpenCode,
     Messages,
 }
 
@@ -18,6 +20,7 @@ impl Format {
         match self {
             Format::Claude => "claude-code",
             Format::Codex => "codex",
+            Format::OpenCode => "opencode",
             Format::Messages => "messages",
         }
     }
@@ -25,6 +28,7 @@ impl Format {
         match s {
             "claude" | "claude-code" | "devdash" => Some(Format::Claude),
             "codex" => Some(Format::Codex),
+            "opencode" => Some(Format::OpenCode),
             "messages" | "openai" | "anthropic" => Some(Format::Messages),
             _ => None,
         }
@@ -73,6 +77,7 @@ pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
     let events = match format {
         Format::Claude => claude(lines),
         Format::Codex => codex(lines),
+        Format::OpenCode => opencode(&fs::read_to_string(path).map_err(err)?),
         Format::Messages => messages(&fs::read_to_string(path).map_err(err)?),
     };
     Ok(Transcript { format, events, bytes })
@@ -83,6 +88,7 @@ pub fn parse(raw: &str, format: Format) -> Transcript {
     let events = match format {
         Format::Claude => claude(lines()),
         Format::Codex => codex(lines()),
+        Format::OpenCode => opencode(raw),
         Format::Messages => messages(raw),
     };
     Transcript { format, events, bytes: raw.len() }
@@ -93,6 +99,9 @@ pub fn detect(raw: &str) -> Format {
     let t = raw.trim_start();
     if t.starts_with('[') {
         return Format::Messages;
+    }
+    if t.starts_with('{') && t.contains("\"messages\"") && t.contains("\"info\"") && t.contains("\"projectID\"") {
+        return Format::OpenCode;
     }
     for line in t.lines().take(20) {
         let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
@@ -324,6 +333,52 @@ fn codex(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
                 }
                 _ => {}
             },
+            _ => {}
+        }
+    }
+    out
+}
+
+/// OpenCode: `{info, messages: [{type: user|assistant|synthetic|compaction…, text, content: [text|reasoning|tool]}]}`.
+fn opencode(raw: &str) -> Vec<Event> {
+    let Ok(v) = serde_json::from_str::<Value>(raw) else { return vec![] };
+    let mut out = Vec::new();
+    if let Some(dir) = v["info"]["location"]["directory"].as_str() {
+        out.push(Event { n: 0, kind: EventKind::Meta { cwd: Some(dir.into()), branch: None, session: v["info"]["id"].as_str().map(String::from) } });
+    }
+    for (i, m) in v["messages"].as_array().into_iter().flatten().enumerate() {
+        let n = i + 1;
+        match m["type"].as_str().unwrap_or("") {
+            "user" => push_user(&mut out, n, m["text"].as_str().unwrap_or("")),
+            "compaction" | "summary" => out.push(Event { n, kind: EventKind::Summary(text_of(m)) }),
+            "synthetic" | "system" => {
+                if let Some(t) = m["text"].as_str().filter(|t| !t.is_empty()) {
+                    out.push(Event { n, kind: EventKind::System(cap(t.to_string())) });
+                }
+            }
+            "assistant" => {
+                for b in m["content"].as_array().into_iter().flatten() {
+                    match b["type"].as_str().unwrap_or("") {
+                        "text" => {
+                            if let Some(t) = b["text"].as_str().filter(|t| !t.trim().is_empty()) {
+                                out.push(Event { n, kind: EventKind::Assistant(t.into()) });
+                            }
+                        }
+                        "tool" => {
+                            let id = b["id"].as_str().unwrap_or("").to_string();
+                            let st = &b["state"];
+                            out.push(Event {
+                                n,
+                                kind: EventKind::ToolCall { id: id.clone(), name: b["name"].as_str().unwrap_or("").into(), input: st["input"].clone() },
+                            });
+                            let exit = st["metadata"]["exit"].as_i64().unwrap_or(0);
+                            let error = st["status"].as_str() == Some("error") || exit != 0;
+                            out.push(Event { n, kind: EventKind::ToolResult { id, output: cap(text_of(&st["content"])), error } });
+                        }
+                        _ => {}
+                    }
+                }
+            }
             _ => {}
         }
     }

@@ -17,6 +17,7 @@ const HELP: &str = "USAGE
   compacks distill --llm <cmd>   add a narrative with any CLI model
   compacks diff                  what changed since the last saved pack
   compacks prompt                drop-in prompt for a harness's compactor
+  compacks update [--check]      self-update from GitHub releases (auto, daily)
   compacks mcp · hook · serve    MCP server · lifecycle hooks · HTTP API
 
 OPTIONS
@@ -330,6 +331,28 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         "serve" => {
             let addr = a.get("--addr").map(String::from).unwrap_or_else(|| format!("127.0.0.1:{}", std::env::var("PORT").unwrap_or_else(|_| "7377".into())));
             serve::run(&addr)
+        }
+        "update" => {
+            let quiet = a.has("--quiet");
+            if a.has("--check") {
+                let tag = compacks::update::latest()?;
+                let newer = compacks::update::parse(&tag) > compacks::update::parse(env!("CARGO_PKG_VERSION"));
+                println!(
+                    "{} {}",
+                    if newer { ui::cyan("update available:") } else { ui::muted("up to date:") },
+                    ui::text(&format!("{} (latest {tag})", env!("CARGO_PKG_VERSION")))
+                );
+                return Ok(());
+            }
+            match compacks::update::update() {
+                Ok(compacks::update::Outcome::UpToDate(v)) if !quiet => println!("{} {}", ui::cyan("✓"), ui::text(&format!("compacks {v} is the latest"))),
+                Ok(compacks::update::Outcome::Updated { from, to }) if !quiet => {
+                    println!("{} {}", ui::cyan("✓"), ui::text(&format!("updated compacks {from} → {to}")))
+                }
+                Err(e) if !quiet => return Err(e),
+                _ => {}
+            }
+            Ok(())
         }
         "init" => {
             println!("\n{}\n", ui::banner());

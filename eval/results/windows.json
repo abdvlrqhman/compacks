@@ -1,0 +1,902 @@
+[
+ {
+  "window": "188cb5f4-00",
+  "facts": 10,
+  "compacks": {
+   "kept": 10,
+   "tokens": 3285
+  },
+  "compacks_800": {
+   "kept": 10,
+   "tokens": 783
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 3550
+  },
+  "native+compacks_repair": {
+   "kept": 10,
+   "tokens": 500
+  }
+ },
+ {
+  "window": "188cb5f4-01",
+  "facts": 21,
+  "compacks": {
+   "kept": 19,
+   "tokens": 3602
+  },
+  "compacks_800": {
+   "kept": 18,
+   "tokens": 734
+  },
+  "native": {
+   "kept": 17,
+   "tokens": 3597
+  },
+  "native+compacks_repair": {
+   "kept": 21,
+   "tokens": 704
+  }
+ },
+ {
+  "window": "188cb5f4-02",
+  "facts": 24,
+  "compacks": {
+   "kept": 19,
+   "tokens": 3712
+  },
+  "compacks_800": {
+   "kept": 16,
+   "tokens": 733
+  },
+  "native": {
+   "kept": 16,
+   "tokens": 3849
+  },
+  "native+compacks_repair": {
+   "kept": 24,
+   "tokens": 1171
+  }
+ },
+ {
+  "window": "188cb5f4-03",
+  "facts": 16,
+  "compacks": {
+   "kept": 16,
+   "tokens": 3679
+  },
+  "compacks_800": {
+   "kept": 8,
+   "tokens": 744
+  },
+  "native": {
+   "kept": 12,
+   "tokens": 4012
+  },
+  "native+compacks_repair": {
+   "kept": 16,
+   "tokens": 1872
+  }
+ },
+ {
+  "window": "188cb5f4-04",
+  "facts": 8,
+  "compacks": {
+   "kept": 8,
+   "tokens": 3435
+  },
+  "compacks_800": {
+   "kept": 2,
+   "tokens": 760
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 4033
+  },
+  "native+compacks_repair": {
+   "kept": 8,
+   "tokens": 1973
+  }
+ },
+ {
+  "window": "188cb5f4-05",
+  "facts": 13,
+  "compacks": {
+   "kept": 13,
+   "tokens": 3575
+  },
+  "compacks_800": {
+   "kept": 6,
+   "tokens": 864
+  },
+  "native": {
+   "kept": 10,
+   "tokens": 4234
+  },
+  "native+compacks_repair": {
+   "kept": 13,
+   "tokens": 2187
+  }
+ },
+ {
+  "window": "188cb5f4-06",
+  "facts": 14,
+  "compacks": {
+   "kept": 13,
+   "tokens": 3754
+  },
+  "compacks_800": {
+   "kept": 8,
+   "tokens": 1039
+  },
+  "native": {
+   "kept": 9,
+   "tokens": 4231
+  },
+  "native+compacks_repair": {
+   "kept": 14,
+   "tokens": 2503
+  }
+ },
+ {
+  "window": "188cb5f4-07",
+  "facts": 19,
+  "compacks": {
+   "kept": 18,
+   "tokens": 3672
+  },
+  "compacks_800": {
+   "kept": 7,
+   "tokens": 1198
+  },
+  "native": {
+   "kept": 14,
+   "tokens": 3785
+  },
+  "native+compacks_repair": {
+   "kept": 19,
+   "tokens": 2688
+  }
+ },
+ {
+  "window": "188cb5f4-08",
+  "facts": 19,
+  "compacks": {
+   "kept": 18,
+   "tokens": 3596
+  },
+  "compacks_800": {
+   "kept": 8,
+   "tokens": 1158
+  },
+  "native": {
+   "kept": 15,
+   "tokens": 4277
+  },
+  "native+compacks_repair": {
+   "kept": 19,
+   "tokens": 2757
+  }
+ },
+ {
+  "window": "188cb5f4-09",
+  "facts": 11,
+  "compacks": {
+   "kept": 11,
+   "tokens": 3546
+  },
+  "compacks_800": {
+   "kept": 4,
+   "tokens": 1167
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 3887
+  },
+  "native+compacks_repair": {
+   "kept": 11,
+   "tokens": 3076
+  }
+ },
+ {
+  "window": "188cb5f4-10",
+  "facts": 7,
+  "compacks": {
+   "kept": 7,
+   "tokens": 3609
+  },
+  "compacks_800": {
+   "kept": 1,
+   "tokens": 1170
+  },
+  "native": {
+   "kept": 7,
+   "tokens": 3422
+  },
+  "native+compacks_repair": {
+   "kept": 7,
+   "tokens": 3241
+  }
+ },
+ {
+  "window": "188cb5f4-11",
+  "facts": 9,
+  "compacks": {
+   "kept": 9,
+   "tokens": 3625
+  },
+  "compacks_800": {
+   "kept": 0,
+   "tokens": 1170
+  },
+  "native": {
+   "kept": 5,
+   "tokens": 3817
+  },
+  "native+compacks_repair": {
+   "kept": 9,
+   "tokens": 3415
+  }
+ },
+ {
+  "window": "188cb5f4-12",
+  "facts": 10,
+  "compacks": {
+   "kept": 10,
+   "tokens": 3623
+  },
+  "compacks_800": {
+   "kept": 6,
+   "tokens": 1065
+  },
+  "native": {
+   "kept": 4,
+   "tokens": 3544
+  },
+  "native+compacks_repair": {
+   "kept": 10,
+   "tokens": 3346
+  }
+ },
+ {
+  "window": "188cb5f4-13",
+  "facts": 6,
+  "compacks": {
+   "kept": 6,
+   "tokens": 3633
+  },
+  "compacks_800": {
+   "kept": 1,
+   "tokens": 1070
+  },
+  "native": {
+   "kept": 6,
+   "tokens": 4664
+  },
+  "native+compacks_repair": {
+   "kept": 6,
+   "tokens": 3254
+  }
+ },
+ {
+  "window": "188cb5f4-14",
+  "facts": 20,
+  "compacks": {
+   "kept": 20,
+   "tokens": 3609
+  },
+  "compacks_800": {
+   "kept": 2,
+   "tokens": 1113
+  },
+  "native": {
+   "kept": 20,
+   "tokens": 4477
+  },
+  "native+compacks_repair": {
+   "kept": 20,
+   "tokens": 3163
+  }
+ },
+ {
+  "window": "188cb5f4-15",
+  "facts": 7,
+  "compacks": {
+   "kept": 7,
+   "tokens": 3617
+  },
+  "compacks_800": {
+   "kept": 2,
+   "tokens": 1139
+  },
+  "native": {
+   "kept": 4,
+   "tokens": 3670
+  },
+  "native+compacks_repair": {
+   "kept": 7,
+   "tokens": 3615
+  }
+ },
+ {
+  "window": "188cb5f4-16",
+  "facts": 5,
+  "compacks": {
+   "kept": 5,
+   "tokens": 3631
+  },
+  "compacks_800": {
+   "kept": 1,
+   "tokens": 1129
+  },
+  "native": {
+   "kept": 4,
+   "tokens": 3924
+  },
+  "native+compacks_repair": {
+   "kept": 5,
+   "tokens": 3605
+  }
+ },
+ {
+  "window": "188cb5f4-17",
+  "facts": 11,
+  "compacks": {
+   "kept": 11,
+   "tokens": 3625
+  },
+  "compacks_800": {
+   "kept": 4,
+   "tokens": 1137
+  },
+  "native": {
+   "kept": 10,
+   "tokens": 4315
+  },
+  "native+compacks_repair": {
+   "kept": 11,
+   "tokens": 3541
+  }
+ },
+ {
+  "window": "188cb5f4-18",
+  "facts": 8,
+  "compacks": {
+   "kept": 8,
+   "tokens": 3646
+  },
+  "compacks_800": {
+   "kept": 1,
+   "tokens": 1145
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 5113
+  },
+  "native+compacks_repair": {
+   "kept": 8,
+   "tokens": 3474
+  }
+ },
+ {
+  "window": "195e683d-00",
+  "facts": 12,
+  "compacks": {
+   "kept": 12,
+   "tokens": 3069
+  },
+  "compacks_800": {
+   "kept": 11,
+   "tokens": 731
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 6730
+  },
+  "native+compacks_repair": {
+   "kept": 12,
+   "tokens": 330
+  }
+ },
+ {
+  "window": "2efd0e97-00",
+  "facts": 45,
+  "compacks": {
+   "kept": 40,
+   "tokens": 3723
+  },
+  "compacks_800": {
+   "kept": 33,
+   "tokens": 1063
+  },
+  "native": {
+   "kept": 13,
+   "tokens": 4448
+  },
+  "native+compacks_repair": {
+   "kept": 45,
+   "tokens": 1632
+  }
+ },
+ {
+  "window": "2f1b255e-00",
+  "facts": 19,
+  "compacks": {
+   "kept": 19,
+   "tokens": 3624
+  },
+  "compacks_800": {
+   "kept": 16,
+   "tokens": 757
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 5254
+  },
+  "native+compacks_repair": {
+   "kept": 19,
+   "tokens": 1237
+  }
+ },
+ {
+  "window": "3dba2980-00",
+  "facts": 36,
+  "compacks": {
+   "kept": 35,
+   "tokens": 3533
+  },
+  "compacks_800": {
+   "kept": 18,
+   "tokens": 761
+  },
+  "native": {
+   "kept": 30,
+   "tokens": 5996
+  },
+  "native+compacks_repair": {
+   "kept": 36,
+   "tokens": 1132
+  }
+ },
+ {
+  "window": "405a49a1-00",
+  "facts": 36,
+  "compacks": {
+   "kept": 36,
+   "tokens": 3795
+  },
+  "compacks_800": {
+   "kept": 26,
+   "tokens": 1613
+  },
+  "native": {
+   "kept": 8,
+   "tokens": 5757
+  },
+  "native+compacks_repair": {
+   "kept": 36,
+   "tokens": 1964
+  }
+ },
+ {
+  "window": "4760ffa3-00",
+  "facts": 31,
+  "compacks": {
+   "kept": 31,
+   "tokens": 3464
+  },
+  "compacks_800": {
+   "kept": 26,
+   "tokens": 746
+  },
+  "native": {
+   "kept": 23,
+   "tokens": 6458
+  },
+  "native+compacks_repair": {
+   "kept": 31,
+   "tokens": 580
+  }
+ },
+ {
+  "window": "4760ffa3-01",
+  "facts": 18,
+  "compacks": {
+   "kept": 18,
+   "tokens": 3523
+  },
+  "compacks_800": {
+   "kept": 15,
+   "tokens": 744
+  },
+  "native": {
+   "kept": 12,
+   "tokens": 4608
+  },
+  "native+compacks_repair": {
+   "kept": 18,
+   "tokens": 1152
+  }
+ },
+ {
+  "window": "62bbf8c7-00",
+  "facts": 27,
+  "compacks": {
+   "kept": 27,
+   "tokens": 1976
+  },
+  "compacks_800": {
+   "kept": 21,
+   "tokens": 762
+  },
+  "native": {
+   "kept": 12,
+   "tokens": 6553
+  },
+  "native+compacks_repair": {
+   "kept": 27,
+   "tokens": 1131
+  }
+ },
+ {
+  "window": "62bbf8c7-02",
+  "facts": 11,
+  "compacks": {
+   "kept": 11,
+   "tokens": 3367
+  },
+  "compacks_800": {
+   "kept": 7,
+   "tokens": 922
+  },
+  "native": {
+   "kept": 7,
+   "tokens": 5739
+  },
+  "native+compacks_repair": {
+   "kept": 11,
+   "tokens": 1625
+  }
+ },
+ {
+  "window": "71a44d4e-00",
+  "facts": 26,
+  "compacks": {
+   "kept": 26,
+   "tokens": 3444
+  },
+  "compacks_800": {
+   "kept": 18,
+   "tokens": 781
+  },
+  "native": {
+   "kept": 19,
+   "tokens": 5130
+  },
+  "native+compacks_repair": {
+   "kept": 26,
+   "tokens": 872
+  }
+ },
+ {
+  "window": "71a44d4e-01",
+  "facts": 21,
+  "compacks": {
+   "kept": 21,
+   "tokens": 3764
+  },
+  "compacks_800": {
+   "kept": 9,
+   "tokens": 752
+  },
+  "native": {
+   "kept": 17,
+   "tokens": 5661
+  },
+  "native+compacks_repair": {
+   "kept": 21,
+   "tokens": 1443
+  }
+ },
+ {
+  "window": "71a44d4e-02",
+  "facts": 37,
+  "compacks": {
+   "kept": 37,
+   "tokens": 3717
+  },
+  "compacks_800": {
+   "kept": 29,
+   "tokens": 1160
+  },
+  "native": {
+   "kept": 24,
+   "tokens": 6233
+  },
+  "native+compacks_repair": {
+   "kept": 37,
+   "tokens": 2512
+  }
+ },
+ {
+  "window": "71a44d4e-03",
+  "facts": 12,
+  "compacks": {
+   "kept": 12,
+   "tokens": 3718
+  },
+  "compacks_800": {
+   "kept": 12,
+   "tokens": 1109
+  },
+  "native": {
+   "kept": 5,
+   "tokens": 4139
+  },
+  "native+compacks_repair": {
+   "kept": 12,
+   "tokens": 2383
+  }
+ },
+ {
+  "window": "71a44d4e-04",
+  "facts": 23,
+  "compacks": {
+   "kept": 23,
+   "tokens": 3676
+  },
+  "compacks_800": {
+   "kept": 16,
+   "tokens": 1121
+  },
+  "native": {
+   "kept": 12,
+   "tokens": 5641
+  },
+  "native+compacks_repair": {
+   "kept": 23,
+   "tokens": 2535
+  }
+ },
+ {
+  "window": "71af9e34-00",
+  "facts": 41,
+  "compacks": {
+   "kept": 38,
+   "tokens": 3673
+  },
+  "compacks_800": {
+   "kept": 28,
+   "tokens": 1197
+  },
+  "native": {
+   "kept": 7,
+   "tokens": 6643
+  },
+  "native+compacks_repair": {
+   "kept": 41,
+   "tokens": 1789
+  }
+ },
+ {
+  "window": "71af9e34-01",
+  "facts": 36,
+  "compacks": {
+   "kept": 36,
+   "tokens": 3789
+  },
+  "compacks_800": {
+   "kept": 29,
+   "tokens": 1496
+  },
+  "native": {
+   "kept": 5,
+   "tokens": 6680
+  },
+  "native+compacks_repair": {
+   "kept": 36,
+   "tokens": 2490
+  }
+ },
+ {
+  "window": "834a4b0a-00",
+  "facts": 32,
+  "compacks": {
+   "kept": 32,
+   "tokens": 2855
+  },
+  "compacks_800": {
+   "kept": 29,
+   "tokens": 842
+  },
+  "native": {
+   "kept": 11,
+   "tokens": 4977
+  },
+  "native+compacks_repair": {
+   "kept": 32,
+   "tokens": 1263
+  }
+ },
+ {
+  "window": "834a4b0a-01",
+  "facts": 36,
+  "compacks": {
+   "kept": 36,
+   "tokens": 3714
+  },
+  "compacks_800": {
+   "kept": 34,
+   "tokens": 1286
+  },
+  "native": {
+   "kept": 6,
+   "tokens": 5430
+  },
+  "native+compacks_repair": {
+   "kept": 36,
+   "tokens": 1707
+  }
+ },
+ {
+  "window": "834a4b0a-03",
+  "facts": 51,
+  "compacks": {
+   "kept": 51,
+   "tokens": 3702
+  },
+  "compacks_800": {
+   "kept": 40,
+   "tokens": 1520
+  },
+  "native": {
+   "kept": 13,
+   "tokens": 6616
+  },
+  "native+compacks_repair": {
+   "kept": 51,
+   "tokens": 2085
+  }
+ },
+ {
+  "window": "eeb9794c-00",
+  "facts": 24,
+  "compacks": {
+   "kept": 24,
+   "tokens": 3280
+  },
+  "compacks_800": {
+   "kept": 18,
+   "tokens": 737
+  },
+  "native": {
+   "kept": 15,
+   "tokens": 5115
+  },
+  "native+compacks_repair": {
+   "kept": 24,
+   "tokens": 795
+  }
+ },
+ {
+  "window": "eeb9794c-01",
+  "facts": 21,
+  "compacks": {
+   "kept": 21,
+   "tokens": 3773
+  },
+  "compacks_800": {
+   "kept": 13,
+   "tokens": 753
+  },
+  "native": {
+   "kept": 19,
+   "tokens": 5799
+  },
+  "native+compacks_repair": {
+   "kept": 21,
+   "tokens": 1490
+  }
+ },
+ {
+  "window": "eeb9794c-02",
+  "facts": 13,
+  "compacks": {
+   "kept": 13,
+   "tokens": 3731
+  },
+  "compacks_800": {
+   "kept": 3,
+   "tokens": 826
+  },
+  "native": {
+   "kept": 6,
+   "tokens": 5273
+  },
+  "native+compacks_repair": {
+   "kept": 13,
+   "tokens": 2015
+  }
+ },
+ {
+  "window": "eeb9794c-03",
+  "facts": 21,
+  "compacks": {
+   "kept": 21,
+   "tokens": 3718
+  },
+  "compacks_800": {
+   "kept": 9,
+   "tokens": 1100
+  },
+  "native": {
+   "kept": 18,
+   "tokens": 5959
+  },
+  "native+compacks_repair": {
+   "kept": 21,
+   "tokens": 2313
+  }
+ },
+ {
+  "window": "eeb9794c-04",
+  "facts": 22,
+  "compacks": {
+   "kept": 12,
+   "tokens": 3680
+  },
+  "compacks_800": {
+   "kept": 7,
+   "tokens": 1245
+  },
+  "native": {
+   "kept": 5,
+   "tokens": 4838
+  },
+  "native+compacks_repair": {
+   "kept": 22,
+   "tokens": 2716
+  }
+ },
+ {
+  "window": "eeb9794c-05",
+  "facts": 27,
+  "compacks": {
+   "kept": 27,
+   "tokens": 3724
+  },
+  "compacks_800": {
+   "kept": 14,
+   "tokens": 1686
+  },
+  "native": {
+   "kept": 14,
+   "tokens": 5773
+  },
+  "native+compacks_repair": {
+   "kept": 27,
+   "tokens": 3314
+  }
+ },
+ {
+  "window": "f145232c-00",
+  "facts": 9,
+  "compacks": {
+   "kept": 9,
+   "tokens": 2724
+  },
+  "compacks_800": {
+   "kept": 9,
+   "tokens": 632
+  },
+  "native": {
+   "kept": 6,
+   "tokens": 4498
+  },
+  "native+compacks_repair": {
+   "kept": 9,
+   "tokens": 383
+  }
+ }
+]

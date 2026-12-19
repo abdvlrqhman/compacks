@@ -37,7 +37,8 @@ def llm(prompt, cache):
     raise RuntimeError(f"model call failed: {r.stderr[:300]}")
 
 def norm(s):
-    return " ".join(s.split()).lower()
+    # quote markers gone, whitespace collapsed (same as render::normalize)
+    return " ".join(" ".join(l.lstrip().lstrip(">").lstrip() for l in s.splitlines()).split()).lower()
 
 def exact_kept(fact, summary):
     hay = norm(summary)

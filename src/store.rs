@@ -171,7 +171,23 @@ pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
             found.push(p);
         }
     }
-    found.into_iter().max_by_key(|p| mtime(p))
+    if let Some(p) = found.into_iter().max_by_key(|p| mtime(p)) {
+        return Some(p);
+    }
+    opencode_export(cwd)
+}
+
+/// OpenCode keeps sessions in its own database: export the newest one of this folder through its CLI
+/// (cached in ~/.compacks/cache; only tried when no other transcript is found).
+fn opencode_export(cwd: &Path) -> Option<PathBuf> {
+    let run = |args: &[&str]| std::process::Command::new("opencode").args(args).current_dir(cwd).output().ok().filter(|o| o.status.success()).map(|o| o.stdout);
+    let list: serde_json::Value = serde_json::from_slice(&run(&["session", "list", "--format", "json", "-n", "1"])?).ok()?;
+    let id = list.as_array()?.first()?.get("id")?.as_str()?.to_string();
+    let data = run(&["session", "export", &id])?;
+    let path = root().join("cache").join(format!("opencode-{id}.json"));
+    fs::create_dir_all(path.parent()?).ok()?;
+    fs::write(&path, data).ok()?;
+    Some(path)
 }
 
 /// Retire a pin: by its id, or by its exact text. A copy marked superseded goes into the same file,

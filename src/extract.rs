@@ -476,11 +476,12 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
         if f.read > 0 {
             how.push(format!("read {}×", f.read));
         }
-        let scratch = p.starts_with("/tmp/") || p.starts_with("/var/folders/");
+        let scratch = p.starts_with("/tmp/") || p.starts_with("/var/folders/") || p.contains("/.local/share/") || p.contains("/.cache/");
+        // Changed files rank above older messages: a path is short and the agent needs it to keep working.
         let w = if scratch {
             4
         } else if changed {
-            58
+            66
         } else {
             22 + f.read.min(8) as i32
         } + recency(f.last);

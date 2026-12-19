@@ -48,6 +48,9 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
     let cwd = PathBuf::from(if s("cwd").is_empty() { "." } else { s("cwd") });
     let transcript = Some(s("transcript_path")).filter(|t| !t.is_empty() && Path::new(t).exists()).map(PathBuf::from).or_else(|| store::find_transcript(&cwd));
     let budget = env_num("COMPACKS_BUDGET", 3000);
+    if event == "SessionStart" {
+        crate::update::maybe_background();
+    }
 
     match (event, s("source")) {
         ("SessionStart", "startup" | "clear" | "") => {

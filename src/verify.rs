@@ -28,7 +28,7 @@ pub struct Missing {
 }
 
 pub fn verify(pack: &Pack, text: &str, transcript_text: Option<&str>) -> Report {
-    let hay = one_line(text).to_lowercase();
+    let hay = crate::render::normalize(text);
     let req: Vec<&Item> = pack.items.iter().filter(|it| required(it) && it.status != Status::Superseded).collect();
     let missing: Vec<Missing> =
         req.iter().filter(|it| !kept(it, &hay)).map(|it| Missing { kind: it.kind, text: clip(&it.text, 160), refs: it.refs.clone() }).collect();

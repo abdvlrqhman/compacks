@@ -55,7 +55,12 @@ pub fn needle(it: &Item) -> String {
     t.chars().take(if it.kind == Kind::File { 200 } else { 60 }).collect()
 }
 
-/// Does `hay` (lowercased) keep this item? A file also counts when named by its file name.
+/// Text as verify compares it: quote markers gone, whitespace collapsed, lowercased.
+pub fn normalize(text: &str) -> String {
+    one_line(&text.lines().map(|l| l.trim_start().trim_start_matches('>').trim_start()).collect::<Vec<_>>().join("\n")).to_lowercase()
+}
+
+/// Does `hay` (normalized) keep this item? A file also counts when named by its file name.
 pub fn kept(it: &Item, hay: &str) -> bool {
     if hay.contains(&needle(it).to_lowercase()) {
         return true;
@@ -77,7 +82,7 @@ pub fn required(it: &Item) -> bool {
 pub fn render(pack: &Pack, o: &Options) -> String {
     let mut pool: Vec<&Item> = pack.items.iter().filter(|it| it.status != Status::Superseded).collect();
     if let Some(summary) = o.missing_from {
-        let hay = one_line(summary).to_lowercase();
+        let hay = normalize(summary);
         pool.retain(|it| it.must_keep() || (required(it) && !kept(it, &hay)) || it.kind == Kind::DeadEnd || it.kind == Kind::Decision);
     }
     // Must-keep first, then by weight.

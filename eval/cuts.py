@@ -1,14 +1,12 @@
-"""DevDash's built-in compaction ledger vs Compacks, on the same 45 real compactions.
-
-Runs DevDash's own code (apps/agent/src/ledger.ts: ledgerOf + render) on each transcript cut at the
-compaction, in both of its modes (full, and the compact one it injects), and scores it on the same
-facts as the other benchmarks.
-Run: python3 eval/devdash_ledger.py /tmp/compacks-bench [/path/to/devdash]
+"""Scores every real compaction cut: the harness summary, the Compacks pack (4k and ~800 tokens), and the
+summary plus Compacks' repair (what the hook injects). Optionally also an external ledger to compare against
+locally: `--devdash /path/to/devdash` runs DevDash's own ledger code on the same cuts (not published).
+Run: python3 eval/cuts.py /tmp/compacks-bench [--devdash /srv/devdash/projects/devdash]
 """
 import glob, json, os, subprocess, sys, tempfile
 
 D = sys.argv[1]
-DEVDASH = sys.argv[2] if len(sys.argv) > 2 else "/srv/devdash/projects/devdash"
+DEVDASH = sys.argv[sys.argv.index("--devdash") + 1] if "--devdash" in sys.argv else None
 sys.argv = [sys.argv[0], D]
 from methods import exact_kept  # noqa: E402
 
@@ -36,16 +34,16 @@ for src in sorted(glob.glob(os.path.join(D, "windows", "*.src.json"))):
            "compacks_800": {"kept": score(ours800), "tokens": len(ours800) // 4},
            "native": {"kept": score(summary), "tokens": len(summary) // 4},
            "native+compacks_repair": {"kept": score(summary + repair), "tokens": len(repair) // 4}}
-    for mode in ("full", "compact"):
+    for mode in ("full", "compact") if DEVDASH else ():
         out = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", runner, cut.name, mode], capture_output=True, text=True, timeout=120).stdout
         row[f"devdash_{mode}"] = {"kept": score(out), "tokens": len(out) // 4}
         if mode == "compact":
             row["native+devdash_compact"] = {"kept": score(summary + out), "tokens": len(out) // 4}
     os.unlink(cut.name)
     rows.append(row)
-json.dump(rows, open(os.path.join(D, "devdash_ledger.json"), "w"), indent=1)
+json.dump(rows, open(os.path.join(D, "cuts.json"), "w"), indent=1)
 F = sum(r["facts"] for r in rows)
-for k in ("native", "compacks", "compacks_800", "devdash_full", "devdash_compact", "native+compacks_repair", "native+devdash_compact"):
+for k in ["native", "compacks", "compacks_800", "native+compacks_repair"] + (["devdash_full", "devdash_compact", "native+devdash_compact"] if DEVDASH else []):
     kept = sum(r[k]["kept"] for r in rows)
     toks = sorted(r[k]["tokens"] for r in rows)
     print(f"{k:24} kept {kept}/{F} ({kept / F:.1%})  median tokens {toks[len(toks) // 2]}")

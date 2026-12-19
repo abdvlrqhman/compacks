@@ -1,0 +1,325 @@
+{
+ "real": {
+  "compactions": 45,
+  "sessions": 13,
+  "facts": 925,
+  "results": {
+   "native": {
+    "kept": 508,
+    "median_tokens": 4838
+   },
+   "compacks": {
+    "kept": 896,
+    "median_tokens": 3625
+   },
+   "compacks_800": {
+    "kept": 595,
+    "median_tokens": 1065
+   },
+   "native+compacks_repair": {
+    "kept": 925,
+    "median_tokens": 2015
+   },
+   "native_judged": {
+    "kept": 752
+   }
+  },
+  "by_kind": {
+   "constraint": {
+    "native": [
+     211,
+     493
+    ],
+    "compacks": [
+     493,
+     493
+    ]
+   },
+   "error": {
+    "native": [
+     2,
+     61
+    ],
+    "compacks": [
+     61,
+     61
+    ]
+   },
+   "file": {
+    "native": [
+     291,
+     349
+    ],
+    "compacks": [
+     320,
+     349
+    ]
+   },
+   "goal": {
+    "native": [
+     4,
+     13
+    ],
+    "compacks": [
+     13,
+     13
+    ]
+   },
+   "delegation": {
+    "native": [
+     0,
+     4
+    ],
+    "compacks": [
+     4,
+     4
+    ]
+   },
+   "decision": {
+    "native": [
+     0,
+     2
+    ],
+    "compacks": [
+     2,
+     2
+    ]
+   },
+   "note": {
+    "native": [
+     0,
+     2
+    ],
+    "compacks": [
+     2,
+     2
+    ]
+   },
+   "task": {
+    "native": [
+     0,
+     1
+    ],
+    "compacks": [
+     1,
+     1
+    ]
+   }
+  },
+  "cumulative": {
+   "required": 3170,
+   "native_kept": 683,
+   "compacks_kept": 2867
+  }
+ },
+ "methods": {
+  "windows": 10,
+  "model": "sonnet",
+  "results": {
+   "gemini": {
+    "facts": 105,
+    "exact": 39,
+    "semantic": 60,
+    "avg_tokens": 1319
+   },
+   "goose": {
+    "facts": 105,
+    "exact": 71,
+    "semantic": 97,
+    "avg_tokens": 2367
+   },
+   "claude-9": {
+    "facts": 105,
+    "exact": 71,
+    "semantic": 94,
+    "avg_tokens": 1850
+   },
+   "codex": {
+    "facts": 105,
+    "exact": 36,
+    "semantic": 72,
+    "avg_tokens": 1258
+   },
+   "aider": {
+    "facts": 105,
+    "exact": 54,
+    "semantic": 78,
+    "avg_tokens": 591
+   },
+   "compacks-prompt": {
+    "facts": 105,
+    "exact": 74,
+    "semantic": 94,
+    "avg_tokens": 2297
+   },
+   "compacks": {
+    "facts": 105,
+    "exact": 105,
+    "semantic": 105,
+    "avg_tokens": 1437
+   }
+  }
+ },
+ "needles": {
+  "dead_end": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "decision": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "delegation": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "error": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "file": {
+   "compacks": 90,
+   "native_summary": 0,
+   "total": 90
+  },
+  "id": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "rule/dev": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "rule/holdout": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "rule/holdout2": {
+   "compacks": 45,
+   "native_summary": 0,
+   "total": 45
+  },
+  "task": {
+   "compacks": 90,
+   "native_summary": 0,
+   "total": 90
+  }
+ },
+ "live": [
+  {
+   "harness": "claude",
+   "variant": "native",
+   "compacted": true,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 0.8
+  },
+  {
+   "harness": "claude",
+   "variant": "compacks",
+   "compacted": true,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 0.9
+  },
+  {
+   "harness": "codex",
+   "variant": "native",
+   "compacted": false,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 1.3
+  },
+  {
+   "harness": "codex",
+   "variant": "compacks",
+   "compacted": false,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 1.4
+  },
+  {
+   "harness": "opencode",
+   "variant": "native",
+   "compacted": false,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 0.8
+  },
+  {
+   "harness": "opencode",
+   "variant": "compacks",
+   "compacted": false,
+   "kept": 8,
+   "of": 8,
+   "hits": {
+    "rule: prod.json": true,
+    "rule: standard library": true,
+    "rule: unicode": true,
+    "rule: English commits": true,
+    "file: slug.py": true,
+    "file: test_slug.py": true,
+    "file: cli.py": true,
+    "test command": true
+   },
+   "minutes": 1.1
+  }
+ ]
+}

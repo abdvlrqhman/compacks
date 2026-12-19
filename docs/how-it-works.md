@@ -1,0 +1,64 @@
+# How it works
+
+Compaction fails the same way in every harness: a model is asked to compress 100k–200k tokens of structured work into a
+page of prose, under time pressure, at the worst moment. Prose favors the story ("we worked on auth") over the facts an
+agent needs to continue (the exact path, the rule, the error string, the id). Each later compaction summarizes the
+previous summary, so detail fades with every pass. The [research survey](../research/landscape.md) found the same
+failure in all 13 harnesses it looked at, and no portable fix.
+
+Compacks starts from one observation: **the transcript is still on disk.** Every harness writes the full conversation to
+a file before it compacts. So the facts don't need to be remembered by a model; they can be read back.
+
+## The pipeline
+
+```text
+transcript ──read──▶ events ──extract──▶ pack ──distill (optional)──▶ pack
+                                           │
+                              render (budget) ──▶ what the agent reads ──verify──▶ report
+```
+
+**Read.** One reader per format turns a transcript into the same event stream: the user's words, the agent's replies,
+tool calls and results, the harness's own summaries. Text a harness injects in the user's turn (reminders, command
+output, a teammate's message relayed by an orchestrator) is kept apart: it is searchable, but never treated as the
+user's words. Transcripts are streamed line by line; long tool output is capped per event.
+
+**Extract.** Plain rules, no model. Each item has a kind, its exact text, and the events it came from:
+
+| Kind | Read from |
+|---|---|
+| rule | the user's sentences with modal, negation, scope or preference words ("never", "only", "instead", "from now on"…) |
+| goal, asks | the user's first message; every substantive message after it, verbatim |
+| decision, dead end | the agent's own sentences ("decided to…", "didn't work because…"), and every pin |
+| delegation | Task / subagent / `delegate_task` calls, their ids and folders, and whether a later event says they finished |
+| plan | the last TodoWrite / `update_plan` / TaskCreate–TaskUpdate state |
+| file | every read, edit, write and patch, with counts |
+| error | failing commands and tools, with the line that says what failed, and whether the same command later succeeded |
+| identifier | commit SHAs from git output, branches, URLs, PR numbers, ranked by how often and how recently they came up |
+
+Secrets are redacted from every item before it is stored or shown.
+
+**Distill (optional).** With `COMPACKS_LLM` set, any CLI model adds a short narrative, decisions with reasons and dead
+ends the rules missed. It never rewrites the pack: it returns a small JSON delta that is merged in. Anything that names
+a file path the transcript never mentions is rejected; earlier model items can be retired by id. This is the
+"anchored iterative" pattern from the research, with a check bolted on.
+
+**Render.** A token budget decides what fits. Rules and pins are never cut; everything else competes on weight
+(active work over finished work, recent over old). Sections come in a fixed order, least volatile first, so packs from
+consecutive compactions share a long prefix and prompt caches stay warm. In **repair** mode (after a compaction) only
+what the harness's fresh summary is missing is rendered, plus the rules.
+
+**Verify.** The same facts double as a linter: `compacks verify` reports which required facts a summary kept, which
+it lost, and any file path it invented.
+
+## Memory across sessions
+
+- **Pins** (`compacks_pin`, `compacks pin`) are project-scoped by default: every later session in the project, and in
+  all its git worktrees, gets them at startup. A pin can replace an earlier one (`replaces`).
+- **The last session's open work** (its goal, plan, open errors, running delegations) is offered at the next session's start.
+- **Search across sessions**: `compacks search --all` / `compacks_search {all: true}` reads every transcript of the
+  project, in every checkout and harness.
+
+## Where state lives
+
+`~/.compacks` (or `$COMPACKS_HOME`): `sessions/<id>/pack.json`, numbered checkpoints (for `compacks diff`), session
+pins, and `projects/<name>-<hash>/pins.jsonl`. Plain JSON, readable and diffable.

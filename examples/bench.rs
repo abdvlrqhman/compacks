@@ -17,7 +17,7 @@ use std::path::Path;
 const WINDOW_CHARS: usize = 100_000;
 
 fn by_kind(pack: &Pack, text: &str) -> BTreeMap<String, (usize, usize)> {
-    let hay = one_line(text).to_lowercase();
+    let hay = render::normalize(text);
     let mut m: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     for it in pack.items.iter().filter(|i| required(i) && i.status != Status::Superseded) {
         let e = m.entry(format!("{:?}", it.kind).to_lowercase()).or_default();

@@ -1,0 +1,176 @@
+<p align="center">
+  <img src="assets/hero.png" alt="Compacks: compaction that keeps what matters" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/abdvlrqhman/compacks/actions/workflows/ci.yml"><img src="https://github.com/abdvlrqhman/compacks/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-07e1fe?labelColor=03070b" alt="Apache-2.0"></a>
+  <img src="https://img.shields.io/badge/one%20binary-~1%20MB-07e1fe?labelColor=03070b" alt="one binary, about 1 MB">
+  <img src="https://img.shields.io/badge/built%20with-Rust-07e1fe?labelColor=03070b" alt="Rust">
+  <a href="https://spacie.net"><img src="https://img.shields.io/badge/by-Spacie-07e1fe?labelColor=03070b" alt="by Spacie"></a>
+</p>
+
+When an agent's context window fills up, the harness **compacts** it: the conversation is replaced by a model-written
+summary. One compaction later, the rules you set, the files it changed, the error it was fixing, the approach that
+already failed and the task it handed to another agent are gone or blurred, and the agent carries on without them.
+
+**Compacks puts them back.** It reads the session's full transcript (which every harness keeps on disk), extracts the
+working state as typed facts with exact provenance, and hands the agent what its summary left out, in milliseconds,
+without a model call, in any harness.
+
+<p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: Claude Code + Compacks 100%, Compacks pack 97%, Claude Code summary 82%; published compaction prompts 57–92%, Compacks 100%" width="100%"></p>
+
+<sub>45 real Claude Code compactions (925 facts) and 10 windows summarized by every published compaction prompt with the
+same model. Method, raw numbers and how to re-run it on your own sessions: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub>
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abdvlrqhman/compacks/main/install.sh | sh
+```
+
+That puts one binary in `~/.compacks/bin` and runs `compacks init`, which finds the agents on your machine and wires
+each of them in (every config it touches is merged, never replaced, and backed up once). Other ways:
+
+| | |
+|---|---|
+| Windows | `irm https://raw.githubusercontent.com/abdvlrqhman/compacks/main/install.ps1 \| iex` |
+| npm | `npx compacks init` |
+| Cargo | `cargo install --git https://github.com/abdvlrqhman/compacks && compacks init` |
+| Claude Code plugin | `/plugin marketplace add abdvlrqhman/compacks` then `/plugin install compacks@compacks` |
+| Codex plugin | `codex plugin marketplace add abdvlrqhman/compacks` then `codex plugin add compacks@compacks` |
+| Gemini CLI | `gemini extensions install https://github.com/abdvlrqhman/compacks` |
+
+Compacks keeps itself up to date from this repository's releases (checked at most once a day, checksum-verified,
+off with `COMPACKS_NO_UPDATE=1`). Per-harness details: [docs/install.md](docs/install.md).
+
+## What comes back after a compaction
+
+<p align="center"><img src="assets/screens/pack.png" alt="compacks pack: rules, goal, decisions, dead ends, delegated work, plan, files, open errors, commands, identifiers" width="88%"></p>
+
+| | |
+|---|---|
+| **Rules you set** | Your own sentences, word for word ("never edit migrations/0001", "use pnpm, not npm"). Never cut by the budget. |
+| **Every message you wrote** | Verbatim, newest first, so nothing you asked for depends on a summarizer noticing it. |
+| **Decisions and dead ends** | What was chosen and why; what was tried, why it failed, so it isn't tried again. |
+| **Delegated work** | Who got which task, its id, branch or folder, and whether it is still running. |
+| **Plan, files, errors** | The live todo list, every file changed, every error with whether a later run fixed it. |
+| **Exact identifiers** | Commit SHAs, branches, URLs, ports: copied, never paraphrased. |
+
+Every line points at the transcript event it came from (`‹n›`). The agent can expand any of them back to the exact
+original text, or search everything compaction removed.
+
+## How it works
+
+<p align="center"><img src="assets/diagrams/architecture.png" alt="Transcripts from every harness go through read, extract, an optional distill, render and verify, into hooks, MCP, CLI, HTTP and a library" width="100%"></p>
+
+- **Extract, don't summarize.** Facts are read straight from the transcript by plain rules: no model, nothing invented,
+  nothing paraphrased. A model is optional (`compacks distill`), and only adds a narrative plus decisions with reasons,
+  as a small checked delta: anything that names a file the transcript never mentioned is rejected.
+- **Repair, don't replace.** After a compaction the hook reads the harness's own new summary and injects only what it
+  left out. Claude Code's summary plus that repair kept 100% of the facts in every real compaction we measured.
+- **A budget that can't drop what matters.** Packs fit a token budget; your rules and pins are never cut, everything else
+  competes on weight. Sections come in a fixed order so consecutive packs share a prefix, which keeps prompt caches warm.
+- **Nothing is lost for good.** The pack is an index into the full transcript, which stays searchable (`compacks_search`)
+  and expandable (`compacks_expand`), across every past session of the project too (`search --all`).
+- **Light.** One native Rust binary, about 1 MB, no runtime, no database, no daemon. A 95 MB transcript packs in under a second.
+- **Private.** Everything stays on your machine. Secrets (API keys, tokens, passwords, private keys) are redacted before
+  anything is stored or injected. No telemetry.
+
+The design comes out of a survey of 13 harnesses, the provider APIs, the 2023–2026 research and 16 open-source memory
+projects: [research/landscape.md](research/landscape.md). Deeper: [docs/how-it-works.md](docs/how-it-works.md).
+
+## Works with
+
+| Harness | How Compacks plugs in | After a compaction |
+|---|---|---|
+| **Claude Code** | lifecycle hooks + MCP (`compacks init` or the plugin) | restored automatically |
+| **Codex CLI** | MCP + the plugin's hooks | restored automatically (plugin), on demand (MCP) |
+| **OpenCode** | MCP + standing instructions | on demand: the agent calls `compacks_pack` |
+| **Gemini CLI**, **Cursor**, **Goose**, any MCP client | MCP | on demand |
+| **DevDash**, **t3code** and other orchestrators | library, HTTP API, or stdin | whenever the orchestrator asks |
+
+Transcripts it reads: Claude Code `.jsonl`, Codex rollouts, OpenCode exports, DevDash's ACP transcripts, and plain
+OpenAI / Anthropic message arrays (anything else can be converted to those).
+
+## Built for delegation
+
+<p align="center"><img src="assets/diagrams/delegation.png" alt="The parent session's rules, decisions and dead ends travel to the child agent in a handoff brief; the parent's pack tracks the task through every compaction" width="100%"></p>
+
+When an agent hands work to another agent, the child starts blind and the parent's next compaction forgets the task
+exists. Compacks fixes both ends: the child starts with the parent's rules, decisions and dead ends (automatically on
+Claude Code's `SubagentStart`, or `compacks_handoff` for any agent), and the parent's pack keeps every delegated task,
+its id and folder, until it is done.
+
+## The CLI
+
+<p align="center"><img src="assets/screens/verify.png" alt="compacks verify: the harness summary kept 2 of 15 facts; the lost ones listed" width="88%"></p>
+
+```text
+compacks init                     wire every agent on this machine
+compacks verify                   how much did my last compaction lose?
+compacks pack [--budget 4000]     the working state, now
+compacks search <query> [--all]   search everything, compacted parts and past sessions too
+compacks pin decision "…"         keep something across every compaction and session
+compacks handoff "<task>"         a brief for delegating that task
+compacks distill --llm 'claude -p'  add a narrative with any CLI model
+```
+
+Full reference: `compacks --help`.
+
+## For harness and orchestrator builders
+
+Compacks is meant to be embedded. Pick the surface that fits:
+
+```sh
+compacks pack transcript.jsonl --json             # CLI: a pack as JSON
+cat messages.json | compacks pack - --format messages
+compacks serve                                    # HTTP: POST /v1/pack, /v1/handoff, /v1/search
+compacks mcp                                      # MCP over stdio: 6 tools
+```
+
+```rust
+let (pack, transcript) = compacks::build(Path::new("session.jsonl"), None)?;
+let text = compacks::render::render(&pack, &Options { budget: 3000, missing_from: Some(&harness_summary), ..Default::default() });
+```
+
+The pack format, the hook protocol and the HTTP API: [docs/integrations.md](docs/integrations.md).
+
+## Configuration
+
+| Variable | Default | |
+|---|---|---|
+| `COMPACKS_BUDGET` | `3000` | tokens the hooks may inject after a compaction |
+| `COMPACKS_LLM` | unset | a command for `distill`, e.g. `claude -p`; also enables background upkeep every `COMPACKS_DISTILL_EVERY` (80) events |
+| `COMPACKS_HOME` | `~/.compacks` | packs, checkpoints and pins (plain JSON) |
+| `COMPACKS_TRANSCRIPT` | newest in this folder | which transcript the MCP server and CLI read |
+| `COMPACKS_NO_UPDATE` | unset | `1` turns off the daily self-update check |
+
+## FAQ
+
+**Does it replace my harness's compaction?** No. Your harness still compacts the way it does today; Compacks repairs
+what that lost. For harnesses that let you replace their compaction prompt, `compacks prompt` prints one built on the
+same sections; it scored with the best published prompts in our tests (90%, Goose's 92%), but nothing a model writes
+matches extracting the facts (100%).
+
+**How is this different from claude-mem, Mem0, Letta or Zep?** Those are memory stores: they extract memories with a
+model and answer questions about the past at query time, usually behind a service. Compacks fixes the moment
+compaction happens, from the transcript itself, with no model and no service, and still covers cross-session recall
+(project pins, a brief of where the last session left off, `search --all`).
+
+**What does it cost?** Nothing per use: extraction is local and deterministic. The repair it injects after a
+compaction is about 2,000 tokens at the median, smaller than a typical harness summary.
+
+**Does anything leave my machine?** No. The only network call is the daily update check against this repository's
+releases.
+
+## Contributing
+
+Issues and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+<br>
+
+<p align="center">
+  <a href="https://spacie.net"><img src="assets/brand/spacie-mark.svg" alt="Spacie" width="44"></a><br>
+  <sub>Made by <a href="https://spacie.net">Spacie</a>. Licensed under <a href="LICENSE">Apache-2.0</a>.</sub>
+</p>
