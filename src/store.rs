@@ -254,10 +254,14 @@ fn mentions(p: &Path, dirs: &[PathBuf], bytes: usize) -> bool {
     let mut buf = vec![0u8; bytes];
     let k = fs::File::open(p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
     let head = String::from_utf8_lossy(&buf[..k]);
-    dirs.iter().any(|d| {
-        let d = d.to_string_lossy();
-        head.match_indices(d.as_ref()).any(|(i, _)| matches!(head[i + d.len()..].chars().next(), Some('/' | '"' | '\\' | ' ' | '\n') | None))
-    })
+    // JSON files escape backslashes, so a Windows path appears with them doubled.
+    dirs.iter()
+        .flat_map(|d| {
+            let d = d.to_string_lossy().into_owned();
+            let escaped = d.replace('\\', "\\\\");
+            [d, escaped]
+        })
+        .any(|d| head.match_indices(d.as_str()).any(|(i, _)| matches!(head[i + d.len()..].chars().next(), Some('/' | '"' | '\\' | ' ' | '\n') | None)))
 }
 
 /// Every transcript of this project, across its checkouts (current and removed) and the harnesses Compacks reads,
