@@ -118,17 +118,43 @@ pub fn bar(frac: f64, width: usize) -> String {
     format!("{}{fill}{}{}", dim("▕"), dim(&rest), dim("▏"))
 }
 
+/// Terminal width: $COLUMNS, else 100.
+pub fn width() -> usize {
+    std::env::var("COLUMNS").ok().and_then(|c| c.parse().ok()).filter(|w: &usize| *w >= 40).unwrap_or(100)
+}
+
+/// Cut `s` to `w` visible characters with an ellipsis.
+pub fn fit(s: &str, w: usize) -> String {
+    if s.chars().count() <= w { s.to_string() } else { format!("{}…", s.chars().take(w.saturating_sub(1)).collect::<String>().trim_end()) }
+}
+
 /// Make a rendered pack pleasant on a terminal; plain text stays untouched when piped.
 pub fn pack(md: &str) -> String {
     if !color() {
         return md.to_string();
     }
+    let w = width().saturating_sub(4);
+    let attr = |l: &str, k: &str| l.split(&format!("{k}=\"")).nth(1).and_then(|r| r.split('"').next()).unwrap_or("").to_string();
     md.lines()
+        .filter(|l| !l.trim().is_empty() && !l.starts_with("Your context was") && !l.starts_with("</compact-pack"))
+        .map(|l| if l.starts_with("<compact-pack") { l.to_string() } else { fit(&l.replace("_(", "(").replace(")_", ")"), w) })
         .map(|l| {
+            let l = l.as_str();
             if let Some(h) = l.strip_prefix("## ") {
                 format!("\n{} {}", cyan("▌"), accent(h))
-            } else if l.starts_with("<compact-pack") || l.starts_with("</compact-pack") {
-                dim(l)
+            } else if l.starts_with("<compact-pack") {
+                format!(
+                    "{}  {}",
+                    bold("compact pack"),
+                    muted(&format!(
+                        "{} · {} events · {} {} · {}",
+                        attr(l, "harness"),
+                        attr(l, "events"),
+                        attr(l, "compactions"),
+                        if attr(l, "compactions") == "1" { "compaction" } else { "compactions" },
+                        attr(l, "session").chars().take(8).collect::<String>()
+                    ))
+                )
             } else if let Some(q) = l.strip_prefix("> ") {
                 format!("{} {}", dim("│"), refs(q, text))
             } else if let Some(item) = l.strip_prefix("- ") {

@@ -184,7 +184,7 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                     "  {}  {}  {}{}",
                     ui::red("lost"),
                     ui::muted(&format!("{:<10}", format!("{:?}", m.kind).to_lowercase())),
-                    ui::text(&m.text),
+                    ui::text(&ui::fit(&m.text, ui::width().saturating_sub(30))),
                     m.refs.first().map(|n| ui::dim(&format!("  ‹{n}›"))).unwrap_or_default()
                 );
             }

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Compacks"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
-      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
-      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
-      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
-      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
-      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></svg>
