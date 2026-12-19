@@ -1,7 +1,7 @@
 // Shared kit for the images in assets/: Spacie palette, Spacie's fonts (fetched once into .fonts/), the Compacks mark.
 import opentype from 'opentype.js'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const C = {
@@ -93,5 +93,6 @@ export function png(svgPath, out, w, h, scale = 1) {
   const html = `/tmp/compacks-png.html`
   writeFileSync(html, `<html><body style="margin:0;background:transparent"><img src="file://${svgPath}" width="${w}" height="${h}"></body></html>`)
   execFileSync(bin, ['--no-sandbox', '--disable-gpu', '--hide-scrollbars', `--force-device-scale-factor=${scale}`, '--default-background-color=00000000', `--window-size=${w},${h}`, `--screenshot=${out}`, `file://${html}`], { stdio: 'ignore', timeout: 40000 })
+  unlinkSync(html)
   console.log('wrote', out.replace(/.*\/assets\//, 'assets/'))
 }

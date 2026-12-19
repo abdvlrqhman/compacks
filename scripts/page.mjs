@@ -1,7 +1,7 @@
 // Renders an HTML fragment to PNG with Spacie's fonts (Unbounded, Geist, Geist Mono) via Chromium.
 // Used for every raster image in assets/: the hero, the ASCII diagrams and the CLI screenshots.
 import { execFileSync } from 'node:child_process'
-import { readdirSync, writeFileSync } from 'node:fs'
+import { readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { font } from './lib.mjs'
 
@@ -31,6 +31,10 @@ pre { margin: 0; font: 400 15px/1.5 M; white-space: pre }
   const pw = process.env.PLAYWRIGHT_BROWSERS_PATH
   const shell = readdirSync(pw).filter((d) => d.startsWith('chromium_headless_shell') && !d.includes('damaged')).sort().pop()
   const bin = join(pw, shell, readdirSync(join(pw, shell)).find((d) => d.startsWith('chrome-')), 'chrome-headless-shell')
-  execFileSync(bin, ['--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', `--window-size=${w},${h}`, `--screenshot=${out}`, `file://${tmp}`], { stdio: 'ignore', timeout: 40000 })
+  try {
+    execFileSync(bin, ['--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', `--window-size=${w},${h}`, `--screenshot=${out}`, `file://${tmp}`], { stdio: 'ignore', timeout: 40000 })
+  } finally {
+    unlinkSync(tmp)
+  }
   console.log('wrote', out.replace(/.*\/assets\//, 'assets/'))
 }
