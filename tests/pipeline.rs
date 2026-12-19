@@ -294,3 +294,44 @@ fn antigravity_step_logs() {
     assert!(texts(&p, Kind::Error).iter().any(|e| e.contains("expected 200, got 401")));
     assert!(texts(&p, Kind::Delegation).iter().any(|d| d.contains("reviewer") && d.contains("Review the login fix")));
 }
+
+#[test]
+fn not_owner_ids_in_every_place_claude_code_puts_them() {
+    let dir = std::env::temp_dir().join(format!("compacks-not-owner-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // The orchestrator's per-session list.
+    std::fs::write(dir.join("sess-q.not-owner"), "sent-by-teammate\nmerged-teammate\n").unwrap();
+    // SAFETY: only this test sets this variable.
+    unsafe { std::env::set_var("COMPACKS_NOT_OWNER_DIR", &dir) };
+    let queued = serde_json::json!({ "type": "attachment", "uuid": "new-line-uuid", "sessionId": "sess-q", "cwd": "/w",
+        "attachment": { "type": "queued_command", "prompt": "Never run migrations.", "source_uuid": "sent-by-teammate" } });
+    let merged = serde_json::json!({ "type": "user", "uuid": "owner-uuid", "sessionId": "sess-q", "cwd": "/w", "mergedSendUuids": ["merged-teammate"],
+        "message": { "role": "user", "content": "Always squash commits." } });
+    let owner = serde_json::json!({ "type": "user", "uuid": "owner-2", "sessionId": "sess-q", "cwd": "/w", "message": { "role": "user", "content": "Keep the API stable." } });
+    let (p, _) = compacks::build_from_str(&jsonl(&[queued, merged, owner]), None);
+    let rules = texts(&p, Kind::Constraint).join("\n");
+    assert!(!rules.contains("migrations"), "queued message matched by attachment.source_uuid: {rules}");
+    assert!(!rules.contains("squash"), "merged prompt matched by mergedSendUuids: {rules}");
+    assert!(rules.contains("Keep the API stable"), "the owner's own message stays a rule");
+}
+
+#[test]
+fn search_all_finds_sessions_from_removed_worktrees() {
+    let root = std::env::temp_dir().join(format!("compacks-wt-{}", std::process::id()));
+    let claude = root.join("claude");
+    let removed = root.join("worktrees").join("old-branch"); // never created: the worktree is gone
+    let enc: String = removed.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    std::fs::create_dir_all(claude.join("projects").join(&enc)).unwrap();
+    let line =
+        serde_json::json!({ "type": "user", "sessionId": "old", "cwd": removed, "message": { "role": "user", "content": "the zebra protocol decision" } });
+    std::fs::write(claude.join("projects").join(&enc).join("old.jsonl"), line.to_string() + "\n").unwrap();
+    let here = root.join("main");
+    std::fs::create_dir_all(&here).unwrap();
+    // SAFETY: only this test sets these variables.
+    unsafe {
+        std::env::set_var("CLAUDE_CONFIG_DIR", &claude);
+        std::env::set_var("COMPACKS_PROJECT_DIRS", root.join("worktrees"));
+    }
+    let hits = compacks::search_all(&here, "zebra protocol", 5);
+    assert!(hits.contains("zebra protocol decision"), "{hits}");
+}

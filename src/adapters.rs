@@ -216,21 +216,34 @@ fn meta(out: &mut Vec<Event>, n: usize, last: &mut (Option<String>, Option<Strin
     }
 }
 
+fn ids(list: &str) -> impl Iterator<Item = String> + '_ {
+    list.split(|c: char| c == ',' || c.is_whitespace()).filter(|u| !u.is_empty()).map(String::from)
+}
+
 /// Message uuids an orchestrator says are not the owner's (full-access teammates carry no note):
-/// `COMPACKS_NOT_OWNER` = uuids separated by commas or whitespace, or `@file` with one per line.
+/// `COMPACKS_NOT_OWNER` = uuids separated by commas or whitespace, or `@file` with one per line. Per session, a
+/// `<session-id>.not-owner` file in `COMPACKS_NOT_OWNER_DIR` (default: DevDash's ~/.local/share/devdash/sessions).
 fn not_owner() -> HashSet<String> {
     let v = std::env::var("COMPACKS_NOT_OWNER").unwrap_or_default();
-    let list = match v.strip_prefix('@') {
-        Some(file) => fs::read_to_string(file).unwrap_or_default(),
-        None => v,
-    };
-    list.split(|c: char| c == ',' || c.is_whitespace()).filter(|u| !u.is_empty()).map(String::from).collect()
+    match v.strip_prefix('@') {
+        Some(file) => ids(&fs::read_to_string(file).unwrap_or_default()).collect(),
+        None => ids(&v).collect(),
+    }
+}
+
+fn not_owner_file(session: &str) -> HashSet<String> {
+    let dir = std::env::var_os("COMPACKS_NOT_OWNER_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| crate::store::home_dir().join(".local/share/devdash/sessions"));
+    let name: String = session.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    ids(&fs::read_to_string(dir.join(format!("{name}.not-owner"))).unwrap_or_default()).collect()
 }
 
 fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
     let mut out = Vec::new();
     let mut last = (None, None);
-    let others = not_owner();
+    let mut others = not_owner();
+    let mut sessions_read: HashSet<String> = HashSet::new();
     for (n, line) in lines {
         let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
         let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
@@ -239,7 +252,15 @@ fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
         }
         let s = |k: &str| v.get(k).and_then(Value::as_str);
         meta(&mut out, n, &mut last, s("cwd"), s("gitBranch"), s("sessionId"));
-        let theirs = s("uuid").is_some_and(|u| others.contains(u));
+        if let Some(sid) = s("sessionId").filter(|sid| !sessions_read.contains(*sid)) {
+            sessions_read.insert(sid.to_string());
+            others.extend(not_owner_file(sid));
+        }
+        // A message taken mid-turn is stored under a new line uuid with the sent id in attachment.source_uuid, and
+        // merged prompts keep the extra ids in mergedSendUuids: any of them marks the message as not the owner's.
+        let merged = [&v["mergedSendUuids"], &v["attachment"]["mergedSendUuids"]];
+        let theirs = [s("uuid"), v["attachment"]["source_uuid"].as_str()].into_iter().flatten().any(|u| others.contains(u))
+            || merged.iter().flat_map(|m| m.as_array().into_iter().flatten()).filter_map(Value::as_str).any(|u| others.contains(u));
         let user = |out: &mut Vec<Event>, t: &str| {
             if theirs { out.push(Event { n, kind: EventKind::System(format!("teammate: {}", strip_injected(t))) }) } else { push_user(out, n, t) }
         };

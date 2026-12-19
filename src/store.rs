@@ -218,55 +218,75 @@ pub fn retire(cwd: &Path, session: Option<&str>, which: &str) -> Result<Item, St
     Ok(old)
 }
 
-/// Every folder of this repository: its main checkout and all its git worktrees.
+/// Where this project's sessions ran: the folder, its main checkout, its current git worktrees, and any extra
+/// prefixes in `COMPACKS_PROJECT_DIRS` (path list; e.g. an orchestrator's worktree root, so sessions from worktrees
+/// removed since are found too). A session belongs to the project when its recorded cwd is under one of them.
 fn checkouts(cwd: &Path) -> Vec<PathBuf> {
     let mut dirs = vec![cwd.to_path_buf(), project_root(cwd)];
     if let Ok(o) = std::process::Command::new("git").args(["worktree", "list", "--porcelain"]).current_dir(cwd).output() {
         dirs.extend(String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.strip_prefix("worktree ")).map(PathBuf::from));
+    }
+    if let Some(extra) = std::env::var_os("COMPACKS_PROJECT_DIRS") {
+        dirs.extend(std::env::split_paths(&extra).filter(|p| !p.as_os_str().is_empty()));
     }
     dirs.sort();
     dirs.dedup();
     dirs
 }
 
-/// Every transcript of this project, across its checkouts and the harnesses Compacks reads (newest first).
+/// `cwd` is `dir` or inside it.
+fn under(cwd: &str, dir: &Path) -> bool {
+    let d = dir.to_string_lossy();
+    let d = d.trim_end_matches('/');
+    cwd == d || cwd.starts_with(&format!("{d}/"))
+}
+
+/// The first `cwd` recorded in a transcript's opening lines (Claude Code, DevDash, Codex all record one).
+fn recorded_cwd(p: &Path) -> Option<String> {
+    use std::io::BufRead;
+    let f = fs::File::open(p).ok()?;
+    std::io::BufReader::new(f).lines().map_while(Result::ok).take(30).find_map(|l| {
+        let v: serde_json::Value = serde_json::from_str(&l).ok()?;
+        v.get("cwd").or_else(|| v["payload"].get("cwd")).and_then(|c| c.as_str()).map(String::from)
+    })
+}
+
+/// Every transcript of this project, across its checkouts (current and removed) and the harnesses Compacks reads,
+/// newest first.
 pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
     let dirs = checkouts(cwd);
+    let belongs = |p: &Path| recorded_cwd(p).is_some_and(|c| dirs.iter().any(|d| under(&c, d)));
     let mut found: Vec<PathBuf> = vec![];
-    for d in &dirs {
-        let enc: String = d.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-        walk(&claude_dir().join("projects").join(enc), &mut found, 0);
+    // Claude Code: one folder per cwd, named after it; the name narrows the candidates, the recorded cwd decides.
+    let encode = |d: &Path| -> String { d.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect() };
+    let prefixes: Vec<String> = dirs.iter().map(|d| encode(d)).collect();
+    for e in fs::read_dir(claude_dir().join("projects")).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if prefixes.iter().any(|p| name == *p || name.starts_with(&format!("{p}-"))) {
+            let mut files = vec![];
+            walk(&e.path(), &mut files, 0);
+            found.extend(files.into_iter().filter(|f| belongs(f)));
+        }
     }
-    let mut codex = vec![];
-    walk(&codex_dir().join("sessions"), &mut codex, 3);
-    codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
-    for p in codex.into_iter().take(400) {
-        let head = first_line(&p);
-        if dirs.iter().any(|d| head.contains(&format!("\"cwd\":\"{}\"", d.display()))) {
+    // Codex rollouts, DevDash's own transcripts (every agent it runs), by their recorded cwd.
+    let mut more = vec![];
+    walk(&codex_dir().join("sessions"), &mut more, 3);
+    walk(&home_dir().join(".local/share/devdash/sessions"), &mut more, 0);
+    found.extend(more.into_iter().filter(|p| belongs(p)));
+    // Antigravity step logs record no cwd: they belong when they name one of the folders near their start.
+    // shortcut: a step log that never names its folder in its first 256 KB is missed.
+    for b in fs::read_dir(home_dir().join(".gemini/antigravity-cli/brain")).into_iter().flatten().flatten() {
+        let p = b.path().join(".system_generated/logs/transcript.jsonl");
+        let mut buf = vec![0u8; 256 * 1024];
+        let k = fs::File::open(&p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
+        let head = String::from_utf8_lossy(&buf[..k]);
+        if dirs.iter().any(|d| {
+            let d = d.to_string_lossy();
+            head.match_indices(d.as_ref()).any(|(i, _)| matches!(head[i + d.len()..].chars().next(), Some('/' | '"' | '\\' | ' ' | '\n') | None))
+        }) {
             found.push(p);
         }
     }
-    // DevDash's own transcripts (Claude-shaped, for every agent it runs) and Antigravity's step logs.
-    let head_has = |p: &Path, n: usize| {
-        let mut buf = vec![0u8; n];
-        let k = fs::File::open(p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
-        let head = String::from_utf8_lossy(&buf[..k]).into_owned();
-        dirs.iter().any(|d| head.contains(&d.to_string_lossy().into_owned()))
-    };
-    let mut more = vec![];
-    walk(&home_dir().join(".local/share/devdash/sessions"), &mut more, 0);
-    let mut agy = vec![];
-    for b in fs::read_dir(home_dir().join(".gemini/antigravity-cli/brain")).into_iter().flatten().flatten() {
-        let p = b.path().join(".system_generated/logs/transcript.jsonl");
-        if p.exists() {
-            agy.push(p);
-        }
-    }
-    more.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
-    agy.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
-    // shortcut: matched on the folder appearing near the start of the file; a session that never names it is missed.
-    found.extend(more.into_iter().take(400).filter(|p| head_has(p, 16 * 1024)));
-    found.extend(agy.into_iter().take(200).filter(|p| head_has(p, 256 * 1024)));
     found.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
     found.dedup();
     found

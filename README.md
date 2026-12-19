@@ -145,6 +145,8 @@ The pack format, the hook protocol and the HTTP API: [docs/integrations.md](docs
 | `COMPACKS_HOME` | `~/.compacks` | packs, checkpoints and pins (plain JSON) |
 | `COMPACKS_TRANSCRIPT` | newest in this folder | which transcript the MCP server and CLI read |
 | `COMPACKS_NO_UPDATE` | unset | `1` turns off the daily self-update check |
+| `COMPACKS_PROJECT_DIRS` | unset | extra folders (path list) whose sessions count as this project's, e.g. a worktree root |
+| `COMPACKS_NOT_OWNER` / `_DIR` | unset | message uuids that are not the owner's (orchestrators with teammates); see [integrations](docs/integrations.md) |
 
 ## FAQ
 
