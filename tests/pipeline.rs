@@ -426,3 +426,46 @@ fn archive_keeps_its_share_ranks_partial_matches_and_files_are_private() {
         assert_eq!(mode(&compacks::store::root().join("projects")), 0o700);
     }
 }
+
+fn say(t: &str) -> serde_json::Value {
+    serde_json::json!({ "type": "assistant", "sessionId": "s", "message": { "role": "assistant", "content": [{ "type": "text", "text": t }] } })
+}
+
+#[test]
+fn arabic_rules_decisions_and_dead_ends() {
+    let raw = jsonl(&[
+        user("عايز نظام تسجيل دخول جديد. ممنوع تعدل ملف migrations/0001_init.sql. لازم نستخدم pnpm بس."),
+        say("جربنا مكتبة passport بس ما اشتغلت لأنها مش بتدعم الـ edge runtime."),
+        say("قررنا نستخدم jose بدلاً من jsonwebtoken عشان بيشتغل على الـ edge."),
+    ]);
+    let (p, _) = compacks::build_from_str(&raw, None);
+    let rules = texts(&p, Kind::Constraint).join("\n");
+    assert!(rules.contains("ممنوع تعدل ملف migrations/0001_init.sql"), "{rules}");
+    assert!(rules.contains("لازم نستخدم pnpm"), "{rules}");
+    assert!(texts(&p, Kind::DeadEnd).iter().any(|d| d.contains("passport")), "Arabic dead end");
+    assert!(texts(&p, Kind::Decision).iter().any(|d| d.contains("jose")), "Arabic decision");
+}
+
+#[test]
+fn errors_keep_their_share_in_huge_sessions_and_newer_rules_win() {
+    let mut lines = vec![user("Refactor everything. Always use npm for installs."), user("Actually, always use pnpm for installs, never npm.")];
+    for i in 0..300 {
+        lines.push(tool_use(
+            &format!("e{i}"),
+            "Edit",
+            serde_json::json!({ "file_path": format!("/w/src/module{i}/handler.ts"), "old_string": "a", "new_string": "b" }),
+        ));
+        lines.push(tool_result(&format!("e{i}"), "ok", false));
+    }
+    for i in 0..30 {
+        lines.push(tool_use(&format!("b{i}"), "Bash", serde_json::json!({ "command": format!("pnpm test --filter pkg{i}") })));
+        lines.push(tool_result(&format!("b{i}"), &format!("FAIL pkg{i}\nError: expected {i} got undefined"), true));
+    }
+    let (p, _) = compacks::build_from_str(&jsonl(&lines), None);
+    let out = render::render(&p, &Options { budget: 4000, ..Default::default() });
+    let errors = (0..30).filter(|i| out.contains(&format!("Error: expected {i} got undefined"))).count();
+    assert!(errors >= 10, "open errors crowded out by 300 files: only {errors}/30 kept");
+    let older = p.items.iter().find(|i| i.kind == Kind::Constraint && i.text.contains("Always use npm for installs")).unwrap();
+    assert!(older.detail.as_deref().is_some_and(|d| d.contains("newer rule")), "the older rule is marked: {older:?}");
+    assert_eq!(compacks::redact::redact("key AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5"), "key [redacted]", "a 36-char Google key");
+}

@@ -159,15 +159,15 @@ fn mtime(p: &Path) -> SystemTime {
     fs::metadata(p).and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
-fn claude_dir() -> PathBuf {
+pub(crate) fn claude_dir() -> PathBuf {
     std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".claude"))
 }
 
-fn codex_dir() -> PathBuf {
+pub(crate) fn codex_dir() -> PathBuf {
     std::env::var_os("CODEX_HOME").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".codex"))
 }
 
-fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+pub(crate) fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
     for e in fs::read_dir(dir).into_iter().flatten().flatten() {
         let p = e.path();
         if p.is_dir() && depth > 0 {

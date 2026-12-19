@@ -24,10 +24,29 @@ static CHATTER: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^\W*(ok(ay)?|k|yes|yep|yeah|no|nope|sure|thanks?|thank you|ty|nice|great|cool|perfect|good|fine|go( on| ahead)?|continue|next|proceed|done|looks good[^.]*|sounds (good|right)|fine by me|lgtm|do it|carry on)\W*(please|then|now)?\W*$").unwrap()
 });
 static DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(didn'?t work|did not work|doesn'?t work|does not work|failed because|dead end|won'?t work|not possible|ruled out|reverted|reverting|abandon(ed)?|gave up on|hangs?\b|broken because)").unwrap()
+    Regex::new(concat!(
+        r"(?i)\b(didn'?t work|did not work|doesn'?t work|does not work|isn'?t working|wasn'?t working|failed because|failed to|dead end|won'?t work|",
+        r"not possible|ruled out|reverted|reverting|rolled back|rolling back|backed out|abandon(ed)?|gave up on|giving up on|no luck|went nowhere|",
+        r"scrapped|hangs?\b|broken because|turned out to be wrong|that approach failed|doesn'?t help|didn'?t help)"
+    ))
+    .unwrap()
 });
-static DECISION: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\b(decided to|decision:|going with|chose|we'?ll use|switching to|switched to|instead of|settled on|picked)\b").unwrap());
+static DECISION: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(decided to|decision:|going with|go with|chose|chosen|we'?ll use|i'?ll use|switching to|switched to|instead of|settled on|picked|opted for|we'?re using)\b").unwrap()
+});
+// Arabic (formal and the common dialects). regex-lite's \b is ASCII-only, so these match as phrases.
+static AR_DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(ما اشتغل|ما اشتغلت|مااشتغل|ما نفع|مانفع|ما زبط|ما ظبط|ما نجح|لم ينجح|لم يعمل|لا يعمل|مش شغال|مش بيشتغل|ما بيشتغل|فشل|فشلت|تراجعنا|رجعنا عن|طريق مسدود|باءت بالفشل|بايظ|خربت|ما فيش فايدة|مفيش فايدة|استبعدنا|ألغينا|الغينا)").unwrap()
+});
+static AR_DECISION: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        "(قررنا|قررت|القرار|هنستخدم|هنستعمل|حنستخدم|سنستخدم|راح نستخدم|بنستخدم|اخترنا|اخترت|استقرينا على|اعتمدنا|بدلا من|بدلاً من|بدل ما|هنمشي على|حنمشي على)",
+    )
+    .unwrap()
+});
+static AR_CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(^|\\s)(لا ت|ما ت|متخليش|ماتخليش|ممنوع|لازم|يجب|لا يجب|دايما|دايماً|دائما|دائماً|ابدا|أبدا|ابداً|أبداً|فقط|إياك|اياك|من غير ما|بدون ما|متعدلش|ماتعدلش|متلمسش|ماتلمسش|لا تلمس|لا تعدل|خليك على|استخدم|استعمل)").unwrap()
+});
 static ERROR_LINE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(^|\s)(error(\[\w+\])?:|exception|traceback|panicked|failed|fatal:|cannot |can't |not found|denied|undefined|segmentation fault|assert)")
         .unwrap()
@@ -36,7 +55,7 @@ static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://[^\s)>\]"'
 static SHA_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*(?:\*\s+)?(?:\[[\w./-]+ )?([0-9a-f]{7,12})\]?\s+(\S.{0,80})").unwrap());
 static PR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:PR|pull request|issue|task)\s?#\d+\b").unwrap());
 static BRANCH_CMD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"git (?:checkout -b|switch -c|branch|worktree add\s+\S+\s+-b)\s+([\w./-]+)").unwrap());
-static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?]\s+|\n+").unwrap());
+static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]\s+|\n+").unwrap());
 
 /// MCP tools arrive as `mcp__server__tool`: the tool is the last part.
 pub fn tool_name(name: &str) -> &str {
@@ -420,12 +439,27 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     let mut constraints = vec![];
     for (n, t) in owner.iter().rev() {
         for sent in sentences(t) {
-            if sent.len() <= 320 && CONSTRAINT.is_match(&sent) && seen.insert(item_id(Kind::Constraint, &sent)) {
+            if sent.len() <= 320 && (CONSTRAINT.is_match(&sent) || AR_CONSTRAINT.is_match(&sent)) && seen.insert(item_id(Kind::Constraint, &sent)) {
                 constraints.push(Item::new(Kind::Constraint, sent).refs(vec![*n]).weight(100 + recency(*n)));
             }
         }
     }
     constraints.truncate(40);
+    // Newest first: when an older rule shares most of its words with a newer one, say so (the newer one wins).
+    let words = |t: &str| -> std::collections::HashSet<String> {
+        t.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() >= 3).map(String::from).collect()
+    };
+    for i in 1..constraints.len() {
+        let old = words(&constraints[i].text);
+        if old.len() >= 2
+            && constraints[..i].iter().any(|newer| {
+                let n = words(&newer.text);
+                old.intersection(&n).count() * 2 >= old.len().max(n.len()) && newer.text != constraints[i].text
+            })
+        {
+            constraints[i].detail = Some("older: a newer rule above may replace it".into());
+        }
+    }
     items.extend(constraints);
 
     // Decisions and dead ends the agent stated in its replies.
@@ -436,9 +470,9 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             if sent.len() > 300 {
                 continue;
             }
-            if DEAD_END.is_match(&sent) && dead.len() < 8 {
+            if (DEAD_END.is_match(&sent) || AR_DEAD_END.is_match(&sent)) && dead.len() < 8 {
                 dead.push(Item::new(Kind::DeadEnd, sent).refs(vec![*n]).weight(50 + recency(*n)));
-            } else if DECISION.is_match(&sent) && dec.len() < 8 {
+            } else if (DECISION.is_match(&sent) || AR_DECISION.is_match(&sent)) && dec.len() < 8 {
                 dec.push(Item::new(Kind::Decision, sent).refs(vec![*n]).weight(45 + recency(*n)));
             }
         }
@@ -522,7 +556,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     for (n, key, line) in &tool_errors {
         let fixed = tool_ok.iter().any(|(m, k)| m > n && k == key);
         if !fixed {
-            items.push(Item::new(Kind::Error, line.clone()).detail(format!("unresolved · {}", key.trim())).refs(vec![*n]).weight(60 + recency(*n)));
+            items.push(Item::new(Kind::Error, line.clone()).detail(format!("unresolved · {}", key.trim())).refs(vec![*n]).weight(72 + recency(*n)));
         }
     }
     let mut recent: Vec<&Cmd> = vec![];

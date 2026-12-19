@@ -156,6 +156,8 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                     ok(&format!("Claude Code: MCP server in {}", p.display()));
                 } else if !dry && claude(&["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"]) {
                     ok("Claude Code: MCP server added (user scope)");
+                } else if !dry && claude(&["mcp", "get", "compacks"]) {
+                    ok("Claude Code: MCP server already added");
                 } else {
                     note(&format!("  Claude Code MCP: run `claude mcp add --scope user compacks -- {cmd} mcp`"));
                 }
