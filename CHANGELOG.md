@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Self-update downloads release assets through the GitHub API, so it also works while the repository is private
+  (with `GH_TOKEN` set).
+- The installer and the plugin launcher fall back to the GitHub CLI when a plain download isn't allowed.
+
 ## 0.1.0
 
 First release.

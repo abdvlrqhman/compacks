@@ -45,12 +45,27 @@ fn curl(args: &[&str]) -> Result<Vec<u8>, String> {
     if o.status.success() { Ok(o.stdout) } else { Err(format!("download failed: {}", args.last().unwrap_or(&""))) }
 }
 
-/// The latest release tag, e.g. "v0.2.0".
-pub fn latest() -> Result<String, String> {
+fn release() -> Result<serde_json::Value, String> {
     let body = curl(&[&format!("https://api.github.com/repos/{REPO}/releases/latest")])
         .map_err(|_| format!("no release reachable at github.com/{REPO}/releases (none published yet, offline, or a private repo without GH_TOKEN)"))?;
-    let v: serde_json::Value = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
-    v["tag_name"].as_str().map(String::from).ok_or_else(|| "no release found".into())
+    serde_json::from_slice(&body).map_err(|e| e.to_string())
+}
+
+/// The latest release tag, e.g. "v0.2.0".
+pub fn latest() -> Result<String, String> {
+    release()?["tag_name"].as_str().map(String::from).ok_or_else(|| "no release found".into())
+}
+
+/// A release asset's bytes, through the API (works for public and private repositories alike).
+fn asset_bytes(rel: &serde_json::Value, name: &str) -> Result<Vec<u8>, String> {
+    let url = rel["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|a| a["name"].as_str() == Some(name))
+        .and_then(|a| a["url"].as_str())
+        .ok_or_else(|| format!("the release has no {name}"))?;
+    curl(&["-H", "Accept: application/octet-stream", url])
 }
 
 /// Why this binary should not replace itself, if it shouldn't.
@@ -75,20 +90,20 @@ pub fn update() -> Result<Outcome, String> {
     if let Some(why) = managed(&exe) {
         return Err(why.into());
     }
-    let tag = latest()?;
+    let rel = release()?;
+    let tag = rel["tag_name"].as_str().unwrap_or("").to_string();
     if parse(&tag) <= parse(VERSION) {
         return Ok(Outcome::UpToDate(VERSION.into()));
     }
     let t = target().ok_or("no prebuilt binary for this platform")?;
     let ext = if cfg!(windows) { "zip" } else { "tar.gz" };
     let asset = format!("compacks-{t}.{ext}");
-    let base = format!("https://github.com/{REPO}/releases/download/{tag}");
     let dir = store::root().join("update");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let archive = dir.join(&asset);
-    std::fs::write(&archive, curl(&[&format!("{base}/{asset}")])?).map_err(|e| e.to_string())?;
+    std::fs::write(&archive, asset_bytes(&rel, &asset)?).map_err(|e| e.to_string())?;
     // The release publishes "<sha256>  <file>" next to every archive.
-    let sums = curl(&[&format!("{base}/{asset}.sha256")]).or_else(|_| curl(&[&format!("{base}/compacks-{t}.sha256")]))?;
+    let sums = asset_bytes(&rel, &format!("{asset}.sha256")).or_else(|_| asset_bytes(&rel, &format!("compacks-{t}.sha256")))?;
     let sum = String::from_utf8_lossy(&sums).split_whitespace().next().unwrap_or("").to_lowercase();
     let got = sha256_file(&archive)?;
     if sum.len() != 64 || sum != got {

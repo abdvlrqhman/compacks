@@ -17,8 +17,11 @@ case "$(uname -s)-$(uname -m)" in
 esac
 dir="$HOME/.compacks/bin"; mkdir -p "$dir" || exit 0
 url="https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t.tar.gz"
-if command -v curl >/dev/null 2>&1; then curl -fsSL "$url" | tar -xz -C "$dir" 2>/dev/null || exit 0
-elif command -v wget >/dev/null 2>&1; then wget -qO- "$url" | tar -xz -C "$dir" 2>/dev/null || exit 0
+if command -v curl >/dev/null 2>&1 && curl -fsSL "$url" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then :
+elif command -v wget >/dev/null 2>&1 && wget -qO- "$url" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then :
+elif command -v gh >/dev/null 2>&1; then
+  # private repository: the GitHub CLI is signed in
+  gh release download -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -O - 2>/dev/null | tar -xz -C "$dir" 2>/dev/null || exit 0
 else exit 0; fi
 [ -x "$dir/compacks" ] && exec "$dir/compacks" "$@"
 exit 0
