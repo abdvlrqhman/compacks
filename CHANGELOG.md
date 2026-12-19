@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.3
+
+Fixes from integrating Compacks into DevDash:
+- A teammate's note in one content block now covers the rest of that message (it was read as the owner's rules).
+- `COMPACKS_NOT_OWNER`: message uuids (comma-separated, or `@file`) that are not the owner's, for teammates an
+  orchestrator doesn't mark in the text.
+- Pins are redacted before they are stored.
+- `search --all` also reads DevDash's own transcripts and Antigravity's step logs; it parses only lines that can
+  match and reads just the first line of Codex rollouts: 3.1 s / 468 MB → 0.33 s / 7.5 MB on a large project. The
+  same fix speeds up finding the current session on every MCP call.
+- A delegated session's opening "(DevDash) A task from …" brief is its goal.
+- DevDash's inline `<devdash-…/>` tags are stripped from the user's words.
+- New reader: Antigravity's step log (`brain/<id>/.system_generated/logs/transcript.jsonl`).
+
 ## 0.1.2
 
 - Search normalizes Arabic on both sides (tashkeel and tatweel stripped, أإآ→ا, ى→ي, ة→ه, article and one-letter

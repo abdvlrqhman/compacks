@@ -14,8 +14,12 @@ compacks verify session.jsonl --summary summary.md --json
 ```
 
 `--format`: `claude` (Claude Code `.jsonl`, DevDash ACP transcripts), `codex` (rollouts), `opencode`
-(`opencode session export` JSON), `messages` (OpenAI chat / Responses or Anthropic Messages arrays, `{messages: [...]}`
-or JSONL). Auto-detected when left out.
+(`opencode session export` JSON), `antigravity` (its step log), `messages` (OpenAI chat / Responses or Anthropic
+Messages arrays, `{messages: [...]}` or JSONL). Auto-detected when left out.
+
+**Whose words are whose.** Only the owner's messages become rules. A message an orchestrator relays from a teammate
+is recognized by DevDash's "This message is from … a teammate" note; for teammates without a note, set
+`COMPACKS_NOT_OWNER` to their message uuids (comma-separated, or `@/path/to/file` with one per line).
 
 ## 2. HTTP
 

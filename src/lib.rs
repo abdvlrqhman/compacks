@@ -128,8 +128,14 @@ pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
 /// Search every transcript of this project (all sessions, all checkouts), newest sessions first.
 pub fn search_all(cwd: &Path, query: &str, limit: usize) -> String {
     let mut out = vec![];
+    // Only lines that could match are parsed: memory stays flat across hundreds of large transcripts.
+    let terms: Vec<String> = arabic(&query.to_lowercase()).split_whitespace().map(String::from).collect();
+    let keep = |line: &str| {
+        let low = arabic(&line.to_lowercase());
+        terms.iter().all(|t| low.contains(t.as_str()))
+    };
     for p in store::all_transcripts(cwd) {
-        let Ok(t) = adapters::load(&p, None) else { continue };
+        let Ok(t) = adapters::load_filtered(&p, None, &keep) else { continue };
         let name = p.file_stem().map(|s| s.to_string_lossy().chars().take(8).collect::<String>()).unwrap_or_default();
         for h in search(&t.events, query, limit - out.len().min(limit)) {
             out.push(format!("{name} ‹{}› {}: {}", h.n, h.label, h.snippet));

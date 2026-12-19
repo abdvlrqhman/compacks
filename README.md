@@ -90,8 +90,8 @@ projects: [research/landscape.md](research/landscape.md). Deeper: [docs/how-it-w
 | **Gemini CLI**, **Cursor**, **Goose**, any MCP client | MCP | on demand |
 | **DevDash**, **t3code** and other orchestrators | library, HTTP API, or stdin | whenever the orchestrator asks |
 
-Transcripts it reads: Claude Code `.jsonl`, Codex rollouts, OpenCode exports, DevDash's ACP transcripts, and plain
-OpenAI / Anthropic message arrays (anything else can be converted to those).
+Transcripts it reads: Claude Code `.jsonl`, Codex rollouts, OpenCode exports, Antigravity step logs, DevDash's ACP
+transcripts, and plain OpenAI / Anthropic message arrays (anything else can be converted to those).
 
 ## Built for delegation
 

@@ -238,3 +238,59 @@ fn arabic_search_is_normalized_like_devdash() {
     let (_, t) = compacks::build_from_str(&raw, None);
     assert_eq!(compacks::search(&t.events, "والذاكره", 5).len(), 1, "prefix, tashkeel and ة all normalized on both sides");
 }
+
+#[test]
+fn devdash_integration_fixes() {
+    // 1. A teammate note in its own block covers the next block of the same message.
+    let teammate = serde_json::json!({ "type": "user", "sessionId": "s", "cwd": "/w", "message": { "role": "user", "content": [
+        { "type": "text", "text": "<system-reminder>This message is from Sam, a teammate.</system-reminder>" },
+        { "type": "text", "text": "Never deploy on Fridays." } ] } });
+    // 2. Full-access teammates carry no note: the orchestrator names their message uuids.
+    let mut silent = user("Always use yarn.");
+    silent["uuid"] = serde_json::json!("not-owner-uuid-1");
+    // 5. A delegated session's opening brief is its goal; 6. DevDash's inline tags are not the user's words.
+    let brief = user("(DevDash) A task from session \"Devdash\": migrate the memory layer. Never touch prod.");
+    let tagged = user("<devdash-voice lang=\"ar\"/>Keep the old tool names working.");
+    // SAFETY: only this test sets this variable.
+    unsafe { std::env::set_var("COMPACKS_NOT_OWNER", "not-owner-uuid-1") };
+    let (p, _) = compacks::build_from_str(&jsonl(&[brief, teammate, silent, tagged]), None);
+    let rules = texts(&p, Kind::Constraint).join("\n");
+    assert!(!rules.contains("Fridays"), "teammate words in a second block: {rules}");
+    assert!(!rules.contains("yarn"), "a message the orchestrator marked as not the owner's");
+    assert!(texts(&p, Kind::Goal).iter().any(|g| g.contains("migrate the memory layer")), "a delegated task's brief is the goal");
+    assert!(rules.contains("Keep the old tool names working") && !rules.contains("devdash-voice"), "{rules}");
+
+    // 3. Pins are redacted before they are stored.
+    isolated();
+    let dir = std::env::temp_dir().join(format!("compacks-pin-redact-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let secret = Item::new(Kind::Note, "deploy key ghp_abcdefghijklmnopqrstuvwxyz0123456789").source(Source::Pin);
+    compacks::store::add_pin(&dir, None, compacks::store::Scope::Project, &secret).unwrap();
+    let pins = compacks::store::pins(&dir, None);
+    assert!(pins[0].text.contains("[redacted]") && !pins[0].text.contains("ghp_"), "{:?}", pins[0].text);
+}
+
+#[test]
+fn antigravity_step_logs() {
+    let steps = [
+        serde_json::json!({ "step_index": 0, "type": "USER_INPUT", "status": "DONE", "content": "<USER_REQUEST>Fix the login bug. Never change the public API.</USER_REQUEST>" }),
+        serde_json::json!({ "step_index": 1, "type": "PLANNER_RESPONSE", "status": "DONE", "tool_calls": [
+            { "name": "read_file", "args": { "Path": "/w/src/login.ts" } },
+            { "name": "update_steps", "args": { "steps": "[{\"status\":\"in_progress\",\"title\":\"Reproduce the bug\"}]" } } ] }),
+        serde_json::json!({ "step_index": 2, "type": "GENERIC", "status": "DONE", "content": "export function login() {}" }),
+        serde_json::json!({ "step_index": 3, "type": "GENERIC", "status": "DONE", "content": "ok" }),
+        serde_json::json!({ "step_index": 4, "type": "PLANNER_RESPONSE", "status": "DONE", "tool_calls": [
+            { "name": "edit_file", "args": { "Path": "/w/src/login.ts", "Target": "a", "Replacement": "b" } },
+            { "name": "run_command", "args": { "CommandLine": "npm test" } },
+            { "name": "invoke_subagent", "args": { "TypeName": "reviewer", "Prompt": "Review the login fix" } } ] }),
+        serde_json::json!({ "step_index": 5, "type": "GENERIC", "status": "DONE", "content": "edited" }),
+        serde_json::json!({ "step_index": 6, "type": "GENERIC", "status": "ERROR", "content": "FAIL login.test.ts\nError: expected 200, got 401" }),
+    ];
+    let (p, _) = compacks::build_from_str(&jsonl(&steps), None);
+    assert_eq!(p.harness, "antigravity");
+    assert!(texts(&p, Kind::Constraint).iter().any(|c| c.contains("Never change the public API")));
+    assert!(p.items.iter().any(|i| i.kind == Kind::File && i.text == "/w/src/login.ts" && i.detail.as_deref().unwrap().contains("edited")));
+    assert!(texts(&p, Kind::Task).contains(&"Reproduce the bug".to_string()));
+    assert!(texts(&p, Kind::Error).iter().any(|e| e.contains("expected 200, got 401")));
+    assert!(texts(&p, Kind::Delegation).iter().any(|d| d.contains("reviewer") && d.contains("Review the login fix")));
+}

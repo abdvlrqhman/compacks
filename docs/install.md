@@ -56,9 +56,9 @@ reads OpenCode sessions through `opencode session export`.
 
 ## Antigravity
 
-Register the MCP server: `agy mcp add compacks compacks mcp`. Sessions run through DevDash are read from DevDash's
-transcripts; standalone Antigravity stores sessions in a binary format Compacks doesn't read yet, so there it works
-through pins and handoff briefs.
+Register the MCP server: `agy mcp add compacks compacks mcp`. Compacks reads Antigravity's step logs
+(`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`; pass one with `--transcript`) and,
+for sessions run through DevDash, DevDash's own transcripts. `search --all` covers both.
 
 ## Updating
 
