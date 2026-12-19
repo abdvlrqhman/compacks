@@ -170,3 +170,59 @@ fn distill_merges_a_checked_delta() {
     assert_eq!(o.rejected.len(), 1, "invented path rejected: {:?}", o.rejected);
     assert!(p.narrative.as_deref().unwrap().contains("idempotency"));
 }
+
+fn jsonl(lines: &[serde_json::Value]) -> String {
+    lines.iter().map(|l| l.to_string()).collect::<Vec<_>>().join("\n")
+}
+fn user(t: &str) -> serde_json::Value {
+    serde_json::json!({ "type": "user", "sessionId": "s", "cwd": "/w", "message": { "role": "user", "content": t } })
+}
+fn tool_use(id: &str, name: &str, input: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({ "type": "assistant", "sessionId": "s", "message": { "role": "assistant", "content": [{ "type": "tool_use", "id": id, "name": name, "input": input }] } })
+}
+fn tool_result(id: &str, out: &str, err: bool) -> serde_json::Value {
+    serde_json::json!({ "type": "user", "sessionId": "s", "message": { "role": "user", "content": [{ "type": "tool_result", "tool_use_id": id, "content": out, "is_error": err }] } })
+}
+
+#[test]
+fn claude_task_tools_teammates_duplicates_and_secrets() {
+    let raw = jsonl(&[
+        user("Ship the importer. My key is sk-ant-api03-abcdefghijklmnopqrstuv, never commit it."),
+        tool_use("a", "TaskCreate", serde_json::json!({ "subject": "Parse the CSV header" })),
+        tool_result("a", "Task #1 created successfully", false),
+        tool_use("b", "TaskCreate", serde_json::json!({ "subject": "Write the importer docs" })),
+        tool_result("b", "Task #2 created successfully", false),
+        tool_use("c", "TaskUpdate", serde_json::json!({ "taskId": "1", "status": "in_progress" })),
+        tool_result("c", "ok", false),
+        user("<system-reminder>This message is from Sam, a teammate on this project.</system-reminder> Never use tabs."),
+        user("Also keep the importer streaming."),
+        user("Also keep the importer streaming."),
+        tool_use("d", "Bash", serde_json::json!({ "command": "python3 import.py" })),
+        tool_result("d", "Traceback (most recent call last):\n  File \"import.py\", line 3\nValueError: bad header 'id;name'", true),
+    ]);
+    let (p, _) = compacks::build_from_str(&raw, None);
+    let tasks: Vec<(String, String)> =
+        p.items.iter().filter(|i| i.kind == Kind::Task).map(|i| (i.text.clone(), i.detail.clone().unwrap_or_default())).collect();
+    assert!(tasks.contains(&("Parse the CSV header".into(), "in_progress".into())), "{tasks:?}");
+    assert!(tasks.contains(&("Write the importer docs".into(), "pending".into())));
+    let rules = texts(&p, Kind::Constraint).join("\n");
+    assert!(!rules.contains("tabs"), "a teammate's words are not the owner's rules");
+    assert!(rules.contains("keep the importer streaming"));
+    assert_eq!(texts(&p, Kind::Ask).iter().filter(|a| a.contains("streaming")).count(), 1, "a message written twice counts once");
+    let all = serde_json::to_string(&p).unwrap();
+    assert!(!all.contains("sk-ant-api03"), "secrets never reach a pack");
+    assert!(all.contains("[redacted]"));
+    assert!(texts(&p, Kind::Error).iter().any(|e| e.starts_with("ValueError: bad header")), "a traceback gives its last line");
+}
+
+#[test]
+fn pins_can_replace_earlier_pins() {
+    isolated();
+    let dir = std::env::temp_dir().join(format!("compacks-pins-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let old = Item::new(Kind::Decision, "Use SQLite for the queue").source(Source::Pin).weight(95);
+    compacks::store::add_pin(&dir, None, compacks::store::Scope::Project, &old).unwrap();
+    assert_eq!(compacks::store::pins(&dir, None).len(), 1);
+    compacks::store::retire(&dir, None, "use sqlite for the queue").unwrap();
+    assert!(compacks::store::pins(&dir, None).is_empty(), "retired by its text");
+}

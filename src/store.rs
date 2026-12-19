@@ -173,3 +173,63 @@ pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
     }
     found.into_iter().max_by_key(|p| mtime(p))
 }
+
+/// Retire a pin: by its id, or by its exact text. A copy marked superseded goes into the same file,
+/// so the history stays and `pins()` stops returning it.
+pub fn retire(cwd: &Path, session: Option<&str>, which: &str) -> Result<Item, String> {
+    let which = which.trim();
+    let mut old = pins(cwd, session)
+        .into_iter()
+        .find(|p| p.id == which || one_line(&p.text).eq_ignore_ascii_case(&one_line(which)))
+        .ok_or_else(|| format!("no pin matches `{which}`"))?;
+    old.status = Status::Superseded;
+    let in_session = session.is_some_and(|s| fs::read_to_string(root().join("sessions").join(s).join("pins.jsonl")).unwrap_or_default().contains(&old.id));
+    add_pin(cwd, session, if in_session { Scope::Session } else { Scope::Project }, &old)?;
+    Ok(old)
+}
+
+/// Every folder of this repository: its main checkout and all its git worktrees.
+fn checkouts(cwd: &Path) -> Vec<PathBuf> {
+    let mut dirs = vec![cwd.to_path_buf(), project_root(cwd)];
+    if let Ok(o) = std::process::Command::new("git").args(["worktree", "list", "--porcelain"]).current_dir(cwd).output() {
+        dirs.extend(String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.strip_prefix("worktree ")).map(PathBuf::from));
+    }
+    dirs.sort();
+    dirs.dedup();
+    dirs
+}
+
+/// Every transcript of this project, across its checkouts and the harnesses Compacks reads (newest first).
+pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
+    let dirs = checkouts(cwd);
+    let mut found: Vec<PathBuf> = vec![];
+    for d in &dirs {
+        let enc: String = d.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+        walk(&claude_dir().join("projects").join(enc), &mut found, 0);
+    }
+    let mut codex = vec![];
+    walk(&codex_dir().join("sessions"), &mut codex, 3);
+    codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    for p in codex.into_iter().take(400) {
+        let head = fs::read_to_string(&p).ok().and_then(|t| t.lines().next().map(String::from)).unwrap_or_default();
+        if dirs.iter().any(|d| head.contains(&format!("\"cwd\":\"{}\"", d.display()))) {
+            found.push(p);
+        }
+    }
+    found.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    found.dedup();
+    found
+}
+
+/// The newest saved pack of another session in the same project (for "where the last session left off").
+pub fn last_pack(cwd: &Path, except: Option<&str>) -> Option<Pack> {
+    let want = project_root(cwd);
+    let mut packs: Vec<PathBuf> =
+        fs::read_dir(root().join("sessions")).into_iter().flatten().flatten().map(|e| e.path().join("pack.json")).filter(|p| p.exists()).collect();
+    packs.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    packs
+        .into_iter()
+        .take(60)
+        .filter_map(|p| serde_json::from_str::<Pack>(&fs::read_to_string(p).ok()?).ok())
+        .find(|pk| pk.session.as_deref() != except && pk.env.cwd.as_deref().is_some_and(|c| project_root(Path::new(c)) == want))
+}

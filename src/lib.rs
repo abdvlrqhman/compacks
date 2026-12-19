@@ -13,6 +13,7 @@ pub mod hooks;
 pub mod install;
 pub mod mcp;
 pub mod model;
+pub mod redact;
 pub mod render;
 pub mod serve;
 pub mod store;
@@ -80,6 +81,22 @@ pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
         }
     }
     hits
+}
+
+/// Search every transcript of this project (all sessions, all checkouts), newest sessions first.
+pub fn search_all(cwd: &Path, query: &str, limit: usize) -> String {
+    let mut out = vec![];
+    for p in store::all_transcripts(cwd) {
+        let Ok(t) = adapters::load(&p, None) else { continue };
+        let name = p.file_stem().map(|s| s.to_string_lossy().chars().take(8).collect::<String>()).unwrap_or_default();
+        for h in search(&t.events, query, limit - out.len().min(limit)) {
+            out.push(format!("{name} ‹{}› {}: {}", h.n, h.label, h.snippet));
+        }
+        if out.len() >= limit {
+            break;
+        }
+    }
+    if out.is_empty() { "no matches in any session of this project".into() } else { out.join("\n") }
 }
 
 /// The exact text of event `n` (and `around` events on each side).

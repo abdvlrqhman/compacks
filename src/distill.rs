@@ -124,7 +124,12 @@ pub fn apply(pack: &mut Pack, reply: &str, transcript_text: &str) -> Result<Outc
     for (list, kind, w) in [(&d.decisions, Kind::Decision, 55), (&d.dead_ends, Kind::DeadEnd, 52)] {
         for x in list.iter() {
             if ok(&x.text) {
-                add.push(Item::new(kind, one_line(&x.text)).detail(x.why.clone().unwrap_or_default()).source(Source::Llm).weight(w));
+                add.push(
+                    Item::new(kind, crate::redact::redact(&one_line(&x.text)))
+                        .detail(crate::redact::redact(x.why.as_deref().unwrap_or("")))
+                        .source(Source::Llm)
+                        .weight(w),
+                );
             }
         }
     }
@@ -136,7 +141,7 @@ pub fn apply(pack: &mut Pack, reply: &str, transcript_text: &str) -> Result<Outc
     }
     if let Some(n) = d.narrative.filter(|n| !n.trim().is_empty()) {
         if ok(&n) {
-            pack.narrative = Some(n.trim().to_string());
+            pack.narrative = Some(crate::redact::redact(n.trim()));
         }
     }
     let mut retired = 0;

@@ -8,8 +8,20 @@ use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
+/// A standing rule: modal and negation words, scope words ("only", "everywhere", "from now on"),
+/// and preference words. Kept general on purpose: phrasings vary far more than any list.
 static CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(never|don'?t|do not|must( not)?|always|only use|avoid|stop|no more|make sure|prefer|should ?n[o']?t|shouldn't|without|not allowed|forbidden|required|keep|has to|have to|should|make it|prefer|recommend|we want|i want)\b").unwrap()
+    Regex::new(concat!(
+        r"(?i)\b(never|don'?t|do not|does not|must|always|avoid|stop|no more|make sure|ensure|prefer|rather|should|shouldn'?t|",
+        r"without|not allowed|forbidden|banned|required|keep|has to|have to|need to|make it|recommend|we want|i want|",
+        r"only|can'?t|cannot|instead|off-limits|untouched|read-only|leave .{1,40} alone|stick to|from now on|",
+        r"nothing newer|everywhere|ask me|ping me|tell me|let me know)\b"
+    ))
+    .unwrap()
+});
+/// Messages that carry no information on their own ("ok", "continue", "yes please").
+static CHATTER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\W*(ok(ay)?|k|yes|yep|yeah|no|nope|sure|thanks?|thank you|ty|nice|great|cool|perfect|good|fine|go( on| ahead)?|continue|next|proceed|done|looks good[^.]*|sounds (good|right)|fine by me|lgtm|do it|carry on)\W*(please|then|now)?\W*$").unwrap()
 });
 static DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(didn'?t work|did not work|doesn'?t work|does not work|failed because|dead end|won'?t work|not possible|ruled out|reverted|reverting|abandon(ed)?|gave up on|hangs?\b|broken because)").unwrap()
@@ -116,8 +128,20 @@ fn rel(path: &str, cwd: Option<&str>) -> String {
     }
 }
 
+/// The line that says what failed. A typed error line ("ValueError: …", "error[E0502]: …") beats the first
+/// matching line, so a Python traceback gives its last line, not "Traceback (most recent call last):".
 fn first_error_line(out: &str) -> String {
-    let line = out.lines().map(str::trim).find(|l| ERROR_LINE.is_match(l)).or_else(|| out.lines().map(str::trim).find(|l| !l.is_empty())).unwrap_or("");
+    static TYPED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w.]*(Error|Exception)\b").unwrap());
+    static MARKED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(error(\[\w+\])?:|fatal:|panicked|FAIL\b)").unwrap());
+    let lines: Vec<&str> = out.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let line = lines
+        .iter()
+        .find(|l| TYPED.is_match(l))
+        .or_else(|| lines.iter().find(|l| MARKED.is_match(l)))
+        .or_else(|| lines.iter().find(|l| ERROR_LINE.is_match(l) && !l.starts_with("Traceback")))
+        .or_else(|| lines.iter().find(|l| !l.starts_with("Traceback")))
+        .copied()
+        .unwrap_or("");
     clip(line, 240)
 }
 
@@ -130,8 +154,9 @@ fn command_key(cmd: &str) -> String {
     words.iter().skip(start).take(2).cloned().collect::<Vec<_>>().join(" ")
 }
 
+/// Sentences of a message; markdown headings, quotes, code and table rows are not sentences.
 fn sentences(t: &str) -> impl Iterator<Item = String> + '_ {
-    SENTENCE.split(t).map(one_line).filter(|x| x.len() >= 8)
+    SENTENCE.split(t).map(one_line).filter(|x| x.len() >= 8 && !x.starts_with(['#', '>', '|', '`']) && !x.starts_with("```"))
 }
 
 struct Call {
@@ -169,6 +194,10 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     let mut tool_errors: Vec<(usize, String, String)> = vec![]; // non-command tool failures: (n, tool+file, line)
     let mut tool_ok: Vec<(usize, String)> = vec![];
     let mut todos: Option<(usize, Vec<(String, String)>)> = None;
+    // Claude Code's TaskCreate/TaskUpdate list: id -> (subject, status), and which list was written last.
+    let mut tasks: Vec<(String, String, String)> = vec![];
+    let mut task_calls: HashMap<String, String> = HashMap::new();
+    let mut tasks_at: Option<usize> = None;
     let mut delegs: Vec<Deleg> = vec![];
     let mut deleg_by_call: HashMap<String, usize> = HashMap::new();
     let mut pins: Vec<Item> = vec![];
@@ -208,7 +237,10 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                 for m in URL.find_iter(t).chain(PR.find_iter(t)) {
                     note_id(&mut ids, m.as_str(), 6, n, "from the user");
                 }
-                owner.push((n, t.clone()));
+                // Claude Code can write a message sent mid-turn twice (attachment, then prompt).
+                if !owner.iter().rev().take(5).any(|(_, o)| o == t) {
+                    owner.push((n, t.clone()));
+                }
             }
             EventKind::Assistant(t) => {
                 bytes += t.len();
@@ -242,6 +274,27 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         note_id(&mut ids, b.as_str(), 4, n, "branch");
                     }
                     cmds.push(Cmd { n, cmd: c, ok: None, err: String::new() });
+                }
+                if tool == "taskcreate" {
+                    if let Some(subj) = s(input, &["subject", "title", "description"]) {
+                        task_calls.insert(id.clone(), subj.to_string());
+                    }
+                }
+                if tool == "taskupdate" {
+                    if let Some(tid) = input.get("taskId").map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())) {
+                        let st = s(input, &["status"]).map(String::from);
+                        if st.as_deref() == Some("deleted") {
+                            tasks.retain(|t| t.0 != tid);
+                        } else if let Some(t) = tasks.iter_mut().find(|t| t.0 == tid) {
+                            if let Some(subj) = s(input, &["subject"]) {
+                                t.1 = subj.to_string();
+                            }
+                            if let Some(st) = st {
+                                t.2 = st;
+                            }
+                        }
+                        tasks_at = Some(n);
+                    }
                 }
                 if tool == "todowrite" || tool == "todo_write" || tool == "update_plan" {
                     let list = input.get("todos").or(input.get("plan")).and_then(Value::as_array);
@@ -278,6 +331,12 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             }
             EventKind::ToolResult { id, output, error } => {
                 bytes += output.len();
+                if let Some(subj) = task_calls.remove(id).filter(|_| !error) {
+                    static TASK_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"Task #(\w+)").unwrap());
+                    let tid = TASK_ID.captures(output).map(|c| c[1].to_string()).unwrap_or_else(|| format!("{}", tasks.len() + 1));
+                    tasks.push((tid, subj, "pending".into()));
+                    tasks_at = Some(n);
+                }
                 let Some(call) = calls.get(id) else { continue };
                 if let Some(c) = cmds.iter_mut().rev().find(|c| c.n == call.n) {
                     c.ok = Some(!error);
@@ -333,8 +392,12 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     if let Some((n, t)) = owner.first() {
         items.push(Item::new(Kind::Goal, clip(t, 1500)).refs(vec![*n]).weight(90));
     }
-    for (i, (n, t)) in owner.iter().skip(1).rev().take(4).enumerate() {
-        items.push(Item::new(Kind::Ask, clip(t, 900)).refs(vec![*n]).weight(64 - i as i32 * 4));
+    // Every substantive message the user wrote, verbatim: the newest four rank high, the rest compete
+    // on recency. Whatever the rule detector misses is still here, in the user's own words.
+    let said: Vec<&(usize, String)> = owner.iter().skip(1).filter(|(_, t)| !CHATTER.is_match(t.trim())).collect();
+    for (i, (n, t)) in said.iter().rev().enumerate() {
+        let w = if i < 4 { 64 - i as i32 * 4 } else { 34 + recency(*n) };
+        items.push(Item::new(Kind::Ask, clip(t, if i < 4 { 900 } else { 400 })).refs(vec![*n]).weight(w));
     }
 
     // Constraints: the user's own imperative sentences, verbatim. Newest first, near-duplicates once.
@@ -381,7 +444,10 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
         );
     }
 
-    // Plan: the latest todo list.
+    // Plan: whichever list was written last (TodoWrite / update_plan, or Claude Code's task tools).
+    if tasks_at.is_some_and(|t| todos.as_ref().is_none_or(|(n, _)| t > *n)) {
+        todos = Some((tasks_at.unwrap(), tasks.iter().map(|t| (t.1.clone(), t.2.clone())).collect()));
+    }
     if let Some((n, list)) = &todos {
         for (t, st) in list {
             let done = st == "completed" || st == "done";
@@ -483,6 +549,11 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     }
     items.extend(pins);
     dedupe(&mut items);
+    // Nothing secret leaves the transcript: packs are stored and injected.
+    for it in items.iter_mut() {
+        it.text = crate::redact::redact(&it.text);
+        it.detail = it.detail.as_deref().map(crate::redact::redact);
+    }
     Pack {
         v: PACK_VERSION,
         session,

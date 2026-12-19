@@ -51,14 +51,31 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
 
     match (event, s("source")) {
         ("SessionStart", "startup" | "clear" | "") => {
-            let pins = store::pins(&cwd, None);
-            if pins.is_empty() {
+            // Project pins, plus where the last session in this project left off: its goal and what was still open.
+            let mut items = store::pins(&cwd, None);
+            let sid = Some(s("session_id")).filter(|x| !x.is_empty());
+            if let Some(last) = store::last_pack(&cwd, sid) {
+                items.extend(
+                    last.items
+                        .into_iter()
+                        .filter(|i| {
+                            i.status == Status::Active
+                                && matches!(i.kind, Kind::Goal | Kind::Task | Kind::Error | Kind::Delegation | Kind::DeadEnd | Kind::Decision)
+                        })
+                        .map(|mut i| {
+                            i.weight -= 10;
+                            i.detail = Some(format!("last session{}", i.detail.map(|d| format!(" · {d}")).unwrap_or_default()));
+                            i
+                        }),
+                );
+            }
+            if items.is_empty() {
                 return Ok(None);
             }
-            let pack = Pack { v: PACK_VERSION, harness: "memory".into(), items: pins, ..Default::default() };
-            let text = render::render(&pack, &Options { budget, ..Default::default() }).replacen(
+            let pack = Pack { v: PACK_VERSION, harness: "memory".into(), items, ..Default::default() };
+            let text = render::render(&pack, &Options { budget: budget.min(1500), ..Default::default() }).replacen(
                 "Your context was compacted. Below is the working state, read straight from the transcript",
-                "Project memory pinned in earlier sessions (Compacks)",
+                "Memory from earlier sessions in this project (Compacks): pinned rules and decisions, and what the last session left open",
                 1,
             );
             Ok(Some(context("SessionStart", text)))

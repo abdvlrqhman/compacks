@@ -163,6 +163,11 @@ fn machine(t: &str) -> bool {
 }
 
 fn push_user(out: &mut Vec<Event>, n: usize, raw: &str) {
+    // DevDash marks a teammate's message: their words, but never the owner's rules.
+    if raw.trim_start().starts_with("<system-reminder>This message is from") && raw[..raw.len().min(400)].contains("teammate") {
+        out.push(Event { n, kind: EventKind::System(format!("teammate: {}", strip_injected(raw))) });
+        return;
+    }
     let t = strip_injected(raw);
     if !machine(&t) {
         out.push(Event { n, kind: EventKind::User(t) });

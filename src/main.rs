@@ -9,9 +9,10 @@ const HELP: &str = "USAGE
   compacks init [harness…]       wire Compacks into your agents (all found)
   compacks pack [transcript]     the compact pack for a session
   compacks verify [transcript]   what the harness's own summary lost
-  compacks search <query>        search everything, compacted parts too
+  compacks search <query>        this session, compacted parts too (--all)
   compacks expand <n>            exact text of transcript event ‹n›
   compacks pin <kind> <text>     constraint · decision · dead_end · note
+  compacks pins                  this project's pins (pin --replaces <id>)
   compacks handoff <task>        brief for delegating to another agent
   compacks distill --llm <cmd>   add a narrative with any CLI model
   compacks diff                  what changed since the last saved pack
@@ -66,8 +67,8 @@ struct Args {
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
-        const VALUED: [&str; 11] =
-            ["--format", "--budget", "--summary", "--transcript", "--limit", "--around", "--why", "--llm", "--addr", "--text", "--timeout"];
+        const VALUED: [&str; 12] =
+            ["--format", "--budget", "--summary", "--transcript", "--limit", "--around", "--why", "--llm", "--addr", "--text", "--timeout", "--replaces"];
         let (mut pos, mut flags) = (vec![], vec![]);
         let mut it = raw.into_iter();
         while let Some(a) = it.next() {
@@ -198,6 +199,10 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         }
         "search" => {
             let q = a.pos.join(" ");
+            if a.has("--all") {
+                println!("{}", compacks::search_all(&std::env::current_dir().map_err(|e| e.to_string())?, &q, a.num("--limit", 20)?));
+                return Ok(());
+            }
             let t = compacks::adapters::load(&transcript(a, None)?, format(a)?)?;
             for h in compacks::search(&t.events, &q, a.num("--limit", 12)?) {
                 println!("{} {} {}", ui::cyan(&format!("‹{}›", h.n)), ui::muted(&format!("{:<11}", h.label)), ui::text(&h.snippet));
@@ -218,6 +223,10 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             }
             let item = Item::new(kind, one_line(&text)).detail(a.get("--why").unwrap_or("")).source(Source::Pin).weight(95);
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+            if let Some(old) = a.get("--replaces") {
+                let gone = store::retire(&cwd, None, old)?;
+                println!("{} retired {}", ui::dim("−"), ui::muted(&gone.text));
+            }
             let session = if a.has("--session") {
                 transcript(a, None).ok().and_then(|p| compacks::build(&p, None).ok()).map(|(p, _)| store::session_key(&p))
             } else {
@@ -227,6 +236,23 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let path = store::add_pin(&cwd, session.as_deref(), scope, &item)?;
             println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
             println!("  {}", ui::dim(&path.display().to_string()));
+            Ok(())
+        }
+        "pins" => {
+            let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+            let pins = store::pins(&cwd, None);
+            if pins.is_empty() {
+                println!("{}", ui::muted("no pins in this project yet: compacks pin constraint \"…\""));
+            }
+            for p in pins {
+                println!(
+                    "{}  {:<10} {}{}",
+                    ui::dim(&p.id),
+                    ui::cyan(&format!("{:?}", p.kind).to_lowercase()),
+                    ui::text(&p.text),
+                    p.detail.map(|d| ui::muted(&format!(" — {d}"))).unwrap_or_default()
+                );
+            }
             Ok(())
         }
         "handoff" => {
