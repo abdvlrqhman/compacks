@@ -18,8 +18,16 @@ compacks verify session.jsonl --summary summary.md --json
 Messages arrays, `{messages: [...]}` or JSONL). Auto-detected when left out.
 
 **Whose words are whose.** Only the owner's messages become rules. A message an orchestrator relays from a teammate
-is recognized by DevDash's "This message is from … a teammate" note; for teammates without a note, set
-`COMPACKS_NOT_OWNER` to their message uuids (comma-separated, or `@/path/to/file` with one per line).
+is recognized by DevDash's "This message is from … a teammate" note; for teammates without a note, list their
+message uuids in `COMPACKS_NOT_OWNER` (comma-separated, or `@/path/to/file` with one per line), or per session in
+`<session-id>.not-owner` files in `COMPACKS_NOT_OWNER_DIR` (default `~/.local/share/devdash/sessions`). A uuid
+matches a line's own `uuid`, a queued message's `attachment.source_uuid`, or any of a merged prompt's
+`mergedSendUuids`; one match makes the whole message not the owner's.
+
+**Which sessions are the project's.** `search --all` takes every transcript whose recorded cwd is under the folder,
+its main checkout, its current git worktrees, or a prefix listed in `COMPACKS_PROJECT_DIRS` (a path list). An
+orchestrator that creates and removes worktrees should add its worktree root there, so sessions from worktrees
+removed since are still found.
 
 ## 2. HTTP
 

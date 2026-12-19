@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4
+
+- Not-owner ids also match a queued message's `attachment.source_uuid` and a merged prompt's `mergedSendUuids`
+  (Claude Code stores both under a new line uuid). Any not-owner id in a message makes the whole message not the
+  owner's.
+- Per-session not-owner lists: `<session-id>.not-owner` files in `COMPACKS_NOT_OWNER_DIR` (default DevDash's
+  `~/.local/share/devdash/sessions`), so `search --all` over other sessions honours them too.
+- `search --all` finds sessions by their recorded cwd under the project's folders, including worktrees removed since
+  (add an orchestrator's worktree root with `COMPACKS_PROJECT_DIRS`). No more file caps.
+
 ## 0.1.3
 
 Fixes from integrating Compacks into DevDash:
