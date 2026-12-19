@@ -249,11 +249,30 @@ fn recorded_cwd(p: &Path) -> Option<String> {
     })
 }
 
+/// The file names one of `dirs` as a whole path (followed by a separator, quote or end) in its first `bytes`.
+fn mentions(p: &Path, dirs: &[PathBuf], bytes: usize) -> bool {
+    let mut buf = vec![0u8; bytes];
+    let k = fs::File::open(p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
+    let head = String::from_utf8_lossy(&buf[..k]);
+    // JSON files escape backslashes, so a Windows path appears with them doubled.
+    dirs.iter()
+        .flat_map(|d| {
+            let d = d.to_string_lossy().into_owned();
+            let escaped = d.replace('\\', "\\\\");
+            [d, escaped]
+        })
+        .any(|d| head.match_indices(d.as_str()).any(|(i, _)| matches!(head[i + d.len()..].chars().next(), Some('/' | '"' | '\\' | ' ' | '\n') | None)))
+}
+
 /// Every transcript of this project, across its checkouts (current and removed) and the harnesses Compacks reads,
 /// newest first.
 pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
     let dirs = checkouts(cwd);
-    let belongs = |p: &Path| recorded_cwd(p).is_some_and(|c| dirs.iter().any(|d| under(&c, d)));
+    // Older transcripts may record no cwd: then the folder named near the start of the file decides.
+    let belongs = |p: &Path| match recorded_cwd(p) {
+        Some(c) => dirs.iter().any(|d| under(&c, d)),
+        None => mentions(p, &dirs, 64 * 1024),
+    };
     let mut found: Vec<PathBuf> = vec![];
     // Claude Code: one folder per cwd, named after it; the name narrows the candidates, the recorded cwd decides.
     let encode = |d: &Path| -> String { d.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect() };
@@ -275,13 +294,7 @@ pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
     // shortcut: a step log that never names its folder in its first 256 KB is missed.
     for b in fs::read_dir(home_dir().join(".gemini/antigravity-cli/brain")).into_iter().flatten().flatten() {
         let p = b.path().join(".system_generated/logs/transcript.jsonl");
-        let mut buf = vec![0u8; 256 * 1024];
-        let k = fs::File::open(&p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
-        let head = String::from_utf8_lossy(&buf[..k]);
-        if dirs.iter().any(|d| {
-            let d = d.to_string_lossy();
-            head.match_indices(d.as_ref()).any(|(i, _)| matches!(head[i + d.len()..].chars().next(), Some('/' | '"' | '\\' | ' ' | '\n') | None))
-        }) {
+        if mentions(&p, &dirs, 256 * 1024) {
             found.push(p);
         }
     }

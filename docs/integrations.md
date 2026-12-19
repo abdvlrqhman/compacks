@@ -27,7 +27,8 @@ matches a line's own `uuid`, a queued message's `attachment.source_uuid`, or any
 **Which sessions are the project's.** `search --all` takes every transcript whose recorded cwd is under the folder,
 its main checkout, its current git worktrees, or a prefix listed in `COMPACKS_PROJECT_DIRS` (a path list). An
 orchestrator that creates and removes worktrees should add its worktree root there, so sessions from worktrees
-removed since are still found.
+removed since are still found. Transcripts that record no cwd count when they name one of those folders near their
+start. On the CLI, `search --all --max-ms N` returns what it found within N ms and says how far it got.
 
 ## 2. HTTP
 
@@ -47,7 +48,7 @@ removed since are still found.
 | Tool | Arguments | |
 |---|---|---|
 | `compacks_pack` | `budget?` | the working state of this session |
-| `compacks_search` | `query`, `limit?`, `all?` | search this session (or every session of the project) |
+| `compacks_search` | `query`, `limit?`, `all?`, `max_ms?` | search this session (or every session of the project, within `max_ms`, default 20 000) |
 | `compacks_expand` | `n`, `around?` | the exact text of transcript event ‹n› |
 | `compacks_pin` | `kind`, `text`, `why?`, `scope?`, `replaces?` | keep something across compactions and sessions |
 | `compacks_handoff` | `task`, `budget?` | a brief for delegating `task` |

@@ -125,17 +125,50 @@ pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
     hits
 }
 
+/// Case-insensitive ASCII substring test without allocating.
+fn contains_ci(hay: &[u8], needle: &[u8]) -> bool {
+    let Some(&first) = needle.first() else { return true };
+    let (lo, up, n) = (first.to_ascii_lowercase(), first.to_ascii_uppercase(), needle.len());
+    let mut i = 0;
+    // Jump between candidates for the first byte, then compare the rest.
+    while i + n <= hay.len() {
+        match hay[i..=hay.len() - n].iter().position(|&c| c == lo || c == up) {
+            Some(p) if hay[i + p..i + p + n].eq_ignore_ascii_case(needle) => return true,
+            Some(p) => i += p + 1,
+            None => return false,
+        }
+    }
+    false
+}
+
 /// Search every transcript of this project (all sessions, all checkouts), newest sessions first.
-pub fn search_all(cwd: &Path, query: &str, limit: usize) -> String {
+/// With `budget`, stops when it runs out and says how far it got (partial results beat a killed call).
+pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::time::Duration>) -> String {
+    let start = std::time::Instant::now();
+    let late = || budget.is_some_and(|b| start.elapsed() > b);
     let mut out = vec![];
-    // Only lines that could match are parsed: memory stays flat across hundreds of large transcripts.
     let terms: Vec<String> = arabic(&query.to_lowercase()).split_whitespace().map(String::from).collect();
+    let ascii = terms.iter().all(|t| t.is_ascii());
+    // Only lines that could match are parsed, and ASCII terms are tested in place: no copy of each line.
     let keep = |line: &str| {
-        let low = arabic(&line.to_lowercase());
-        terms.iter().all(|t| low.contains(t.as_str()))
+        if late() {
+            return false;
+        }
+        if ascii {
+            terms.iter().all(|t| contains_ci(line.as_bytes(), t.as_bytes()))
+        } else {
+            let low = arabic(&line.to_lowercase());
+            terms.iter().all(|t| low.contains(t.as_str()))
+        }
     };
-    for p in store::all_transcripts(cwd) {
-        let Ok(t) = adapters::load_filtered(&p, None, &keep) else { continue };
+    let files = store::all_transcripts(cwd);
+    let mut searched = 0;
+    for p in &files {
+        if late() {
+            break;
+        }
+        searched += 1;
+        let Ok(t) = adapters::load_filtered(p, None, &keep) else { continue };
         let name = p.file_stem().map(|s| s.to_string_lossy().chars().take(8).collect::<String>()).unwrap_or_default();
         for h in search(&t.events, query, limit - out.len().min(limit)) {
             out.push(format!("{name} ‹{}› {}: {}", h.n, h.label, h.snippet));
@@ -144,7 +177,15 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize) -> String {
             break;
         }
     }
-    if out.is_empty() { "no matches in any session of this project".into() } else { out.join("\n") }
+    let mut text = if out.is_empty() { "no matches in any session of this project".to_string() } else { out.join("\n") };
+    if late() {
+        text.push_str(&format!(
+            "\n(stopped at the {} ms budget after {searched} of {} sessions, newest first: narrow the query or raise the budget)",
+            budget.unwrap().as_millis(),
+            files.len()
+        ));
+    }
+    text
 }
 
 /// The exact text of event `n` (and `around` events on each side).

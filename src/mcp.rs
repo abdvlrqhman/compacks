@@ -15,7 +15,7 @@ fn tools() -> Value {
         { "name": "compacks_pack", "description": "Your working state from this session's full transcript: the user's rules (verbatim), goal, decisions, dead ends, delegated work, plan, files, open errors, exact ids. Call it after a compaction, or whenever you are unsure what was already decided or tried.",
           "inputSchema": s(json!({ "budget": { "type": "integer", "description": "Max tokens (default 4000)" } }), &[]) },
         { "name": "compacks_search", "description": "Search the full session transcript, including everything compaction removed. All words must match. Returns event numbers ‹n› with snippets.",
-          "inputSchema": s(json!({ "query": { "type": "string" }, "limit": { "type": "integer" }, "all": { "type": "boolean", "description": "Search every earlier session of this project too" } }), &["query"]) },
+          "inputSchema": s(json!({ "query": { "type": "string" }, "limit": { "type": "integer" }, "all": { "type": "boolean", "description": "Search every earlier session of this project too" }, "max_ms": { "type": "integer", "description": "Time budget for all:true (default 20000); partial results past it" } }), &["query"]) },
         { "name": "compacks_expand", "description": "The exact original text of transcript event ‹n› (from a pack or a search), optionally with neighbours.",
           "inputSchema": s(json!({ "n": { "type": "integer" }, "around": { "type": "integer", "description": "Events on each side (default 0)" } }), &["n"]) },
         { "name": "compacks_pin", "description": "Pin something that must survive every compaction: a rule the user set, a decision and why, a dead end and why it failed, a fact. Scope 'project' (default) reaches every future session in this project; 'session' only this one.",
@@ -50,7 +50,8 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
         }
         "compacks_search" => {
             if a.get("all").and_then(Value::as_bool) == Some(true) {
-                return Ok(crate::search_all(&cwd(), st("query"), num("limit", 12)));
+                // MCP callers are usually killed at around a minute: answer within 20 s by default.
+                return Ok(crate::search_all(&cwd(), st("query"), num("limit", 12), Some(std::time::Duration::from_millis(num("max_ms", 20_000) as u64))));
             }
             let (_, t) = session()?;
             let hits = crate::search(&t.events, st("query"), num("limit", 12));

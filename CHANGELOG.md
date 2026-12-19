@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+- `search --all` is far cheaper on large histories: ASCII terms are matched in place (no copy per line), lines over
+  8 MB (pasted images, blobs) are skipped without being buffered. A rare-word search over 1.2 GB of transcripts:
+  24 s / 369 MB → 5.4 s / 22 MB.
+- Time budget: `search --all --max-ms N` (MCP `compacks_search` `max_ms`, default 20 s) stops when it runs out and
+  says how many sessions it searched, newest first.
+- Transcripts that record no cwd (older DevDash ones) count as the project's when they name one of its folders near
+  their start, as before 0.1.4.
+
 ## 0.1.4
 
 - Not-owner ids also match a queued message's `attachment.source_uuid` and a merged prompt's `mergedSendUuids`

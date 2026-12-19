@@ -332,6 +332,21 @@ fn search_all_finds_sessions_from_removed_worktrees() {
         std::env::set_var("CLAUDE_CONFIG_DIR", &claude);
         std::env::set_var("COMPACKS_PROJECT_DIRS", root.join("worktrees"));
     }
-    let hits = compacks::search_all(&here, "zebra protocol", 5);
+    let hits = compacks::search_all(&here, "zebra protocol", 5, None);
     assert!(hits.contains("zebra protocol decision"), "{hits}");
+
+    // An older transcript with no recorded cwd still belongs when it names the folder near its start.
+    let old_style = root.join("worktrees").join("older");
+    let enc2: String = old_style.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    std::fs::create_dir_all(claude.join("projects").join(&enc2)).unwrap();
+    let lines = [
+        serde_json::json!({ "type": "user", "message": { "role": "user", "content": format!("work in {}/src please", old_style.display()) } }),
+        serde_json::json!({ "type": "user", "message": { "role": "user", "content": "the okapi migration plan" } }),
+    ];
+    std::fs::write(claude.join("projects").join(&enc2).join("older.jsonl"), jsonl(&lines)).unwrap();
+    assert!(compacks::search_all(&here, "okapi migration", 5, None).contains("okapi migration plan"));
+
+    // A spent budget returns at once and says so.
+    let late = compacks::search_all(&here, "zebra", 5, Some(std::time::Duration::ZERO));
+    assert!(late.contains("budget"), "{late}");
 }

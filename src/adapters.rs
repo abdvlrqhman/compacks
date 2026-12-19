@@ -73,7 +73,7 @@ pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
 /// Like `load`, but JSONL lines for which `keep` is false are skipped before parsing (search across many
 /// large transcripts only needs the lines that could match).
 pub fn load_filtered(path: &Path, format: Option<Format>, keep: &dyn Fn(&str) -> bool) -> Result<Transcript, String> {
-    use std::io::{BufRead, BufReader, Read};
+    use std::io::{BufReader, Read};
     let err = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
     if path.as_os_str() == "-" {
         let mut raw = String::new();
@@ -86,7 +86,7 @@ pub fn load_filtered(path: &Path, format: Option<Format>, keep: &dyn Fn(&str) ->
     let k = f.read(&mut head).map_err(err)?;
     let format = format.unwrap_or_else(|| detect(&String::from_utf8_lossy(&head[..k])));
     let f = fs::File::open(path).map_err(err)?;
-    let lines = BufReader::new(f).lines().map_while(Result::ok).enumerate().filter(|(_, l)| keep(l));
+    let lines = Lines { r: BufReader::new(f) }.enumerate().filter(|(_, l)| keep(l));
     let events = match format {
         Format::Claude => claude(lines),
         Format::Codex => codex(lines),
@@ -95,6 +95,41 @@ pub fn load_filtered(path: &Path, format: Option<Format>, keep: &dyn Fn(&str) ->
         Format::Messages => messages(&fs::read_to_string(path).map_err(err)?),
     };
     Ok(Transcript { format, events, bytes })
+}
+
+/// Lines longer than this (pasted images, base64 blobs) are skipped without being held in memory.
+const MAX_LINE: usize = 8 * 1024 * 1024;
+
+/// A file's lines, read chunk by chunk: a line over MAX_LINE yields "" (numbering stays right) and is never buffered.
+struct Lines<R> {
+    r: R,
+}
+
+impl<R: std::io::BufRead> Iterator for Lines<R> {
+    type Item = String;
+    fn next(&mut self) -> Option<String> {
+        let (mut line, mut over, mut any) = (Vec::new(), false, false);
+        loop {
+            let Ok(buf) = self.r.fill_buf() else { return None };
+            if buf.is_empty() {
+                return any.then(|| if over { String::new() } else { String::from_utf8_lossy(&line).into_owned() });
+            }
+            any = true;
+            let end = buf.iter().position(|&b| b == b'\n');
+            let chunk = &buf[..end.unwrap_or(buf.len())];
+            if !over && line.len() + chunk.len() > MAX_LINE {
+                over = true;
+                line = Vec::new();
+            } else if !over {
+                line.extend_from_slice(chunk);
+            }
+            let used = end.map(|i| i + 1).unwrap_or(buf.len());
+            self.r.consume(used);
+            if end.is_some() {
+                return Some(if over { String::new() } else { String::from_utf8_lossy(&line).into_owned() });
+            }
+        }
+    }
 }
 
 pub fn parse(raw: &str, format: Format) -> Transcript {
