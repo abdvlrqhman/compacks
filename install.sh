@@ -15,7 +15,14 @@ if [ "$v" = latest ]; then base="https://github.com/abdvlrqhman/compacks/release
 dir="$HOME/.compacks/bin"
 mkdir -p "$dir"
 echo "compacks: downloading $t…"
-curl -fsSL "$base/compacks-$t.tar.gz" | tar -xz -C "$dir"
+if ! curl -fsSL "$base/compacks-$t.tar.gz" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then
+  # A private repository only serves releases to signed-in clients: use the GitHub CLI if it is there.
+  command -v gh >/dev/null 2>&1 || { echo "compacks: download failed (a private repository needs the GitHub CLI signed in)" >&2; exit 1; }
+  tmp=$(mktemp -d)
+  if [ "$v" = latest ]; then gh release download -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -D "$tmp"; else gh release download "$v" -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -D "$tmp"; fi
+  tar -xzf "$tmp/compacks-$t.tar.gz" -C "$dir"
+  rm -r "$tmp"
+fi
 chmod +x "$dir/compacks"
 case ":$PATH:" in *":$dir:"*) ;; *) echo "compacks: add it to your PATH:  export PATH=\"$dir:\$PATH\"" ;; esac
 [ "${COMPACKS_NO_INIT:-}" = 1 ] || "$dir/compacks" init
