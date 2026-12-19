@@ -4,7 +4,7 @@
 # Order: $COMPACKS_BIN, `compacks` on PATH, ~/.compacks/bin/compacks, then a one-time download of the
 # release binary for this platform (set COMPACKS_NO_DOWNLOAD=1 to forbid it).
 set -u
-for c in "${COMPACKS_BIN:-}" "$(command -v compacks 2>/dev/null)" "$HOME/.compacks/bin/compacks"; do
+for c in "${COMPACKS_BIN:-}" "$(command -v compacks 2>/dev/null)" "$HOME/.compacks/bin/compacks" "$HOME/.compacks/bin/compacks.exe"; do
   [ -n "$c" ] && [ -x "$c" ] && exec "$c" "$@"
 done
 [ "${COMPACKS_NO_DOWNLOAD:-}" = "1" ] && exit 0

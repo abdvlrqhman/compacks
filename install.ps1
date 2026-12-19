@@ -8,4 +8,6 @@ Invoke-WebRequest "https://github.com/abdvlrqhman/compacks/releases/latest/downl
 Expand-Archive $zip -DestinationPath $dir -Force
 $path = [Environment]::GetEnvironmentVariable("Path", "User")
 if ($path -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$dir;$path", "User") }
+# New terminals get the user PATH; this one needs it too.
+if ($env:Path -notlike "*$dir*") { $env:Path = "$dir;$env:Path" }
 & (Join-Path $dir "compacks.exe") init
