@@ -226,3 +226,15 @@ fn pins_can_replace_earlier_pins() {
     compacks::store::retire(&dir, None, "use sqlite for the queue").unwrap();
     assert!(compacks::store::pins(&dir, None).is_empty(), "retired by its text");
 }
+
+#[test]
+fn arabic_search_is_normalized_like_devdash() {
+    assert_eq!(compacks::arabic("والميموري"), "ميموري");
+    assert_eq!(compacks::arabic("الذّاكرة"), "ذاكره");
+    assert_eq!(compacks::arabic("إلى"), "الي");
+    assert_eq!(compacks::arabic("كتب"), "كتب", "short words keep their first letter");
+    assert_eq!(compacks::arabic("hello"), "hello");
+    let raw = jsonl(&[user("خلّي الذاكرة تشتغل مع كل الهارنيسز"), user("ok")]);
+    let (_, t) = compacks::build_from_str(&raw, None);
+    assert_eq!(compacks::search(&t.events, "والذاكره", 5).len(), 1, "prefix, tashkeel and ة all normalized on both sides");
+}
