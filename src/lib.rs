@@ -164,8 +164,8 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::tim
     };
     let files = store::all_transcripts(cwd);
     let mut searched = 0;
-    // (when, line): transcript hits are dated by their file, archive entries by their own time; newest first.
-    let mut hits: Vec<(i64, String)> = archive::hits(cwd, &terms);
+    // (when, line): transcript hits are dated by their file; newest first.
+    let mut hits: Vec<(i64, String)> = vec![];
     for p in &files {
         if late() {
             break;
@@ -187,8 +187,18 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::tim
             break;
         }
     }
+    // The archive gets its own share of the results (up to half, at most 8) so recent transcripts can't crowd it
+    // out; whichever side has fewer hits leaves its room to the other.
+    let arch = archive::hits(cwd, &terms, limit);
+    let share = limit.div_ceil(2).min(8);
+    let take_arch = arch.len().min(share.max(limit.saturating_sub(hits.len())));
     hits.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
-    hits.truncate(limit);
+    hits.truncate(limit - take_arch);
+    let (full, partial): (Vec<_>, Vec<_>) = arch.into_iter().take(take_arch).partition(|h| !h.partial);
+    hits.extend(full.into_iter().map(|h| (h.secs, h.line)));
+    hits.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
+    // Partial archive matches come last.
+    hits.extend(partial.into_iter().map(|h| (h.secs, h.line)));
     let mut text =
         if hits.is_empty() { "no matches in any session of this project".to_string() } else { hits.into_iter().map(|(_, l)| l).collect::<Vec<_>>().join("\n") };
     if late() {

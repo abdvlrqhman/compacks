@@ -385,3 +385,44 @@ fn archive_is_searchable_and_expandable_but_never_injected() {
     assert_eq!(compacks::archive::clear(&root).unwrap(), 2);
     assert!(compacks::archive::load(&root).is_empty());
 }
+
+#[test]
+fn archive_keeps_its_share_ranks_partial_matches_and_files_are_private() {
+    isolated();
+    let root = std::env::temp_dir().join(format!("compacks-share-{}", std::process::id()));
+    let codex = root.join("codex").join("sessions").join("2026").join("12").join("19");
+    std::fs::create_dir_all(&codex).unwrap();
+    // A recent session with many matching lines, newer than every archive entry.
+    let mut rollout = vec![serde_json::json!({ "type": "session_meta", "payload": { "id": "s", "cwd": root } }).to_string()];
+    for i in 0..15 {
+        rollout.push(serde_json::json!({ "type": "response_item", "payload": { "type": "message", "role": "user", "content": [{ "type": "input_text", "text": format!("queue backlog note {i}") }] } }).to_string());
+    }
+    std::fs::write(codex.join("rollout-x.jsonl"), rollout.join("\n")).unwrap();
+    // SAFETY: only this test sets this variable.
+    unsafe { std::env::set_var("CODEX_HOME", root.join("codex")) };
+    let file = root.join("old.jsonl");
+    let rows = [
+        serde_json::json!({ "id": "q1", "kind": "decision", "text": "queue backlog handled by a nightly job", "at": 1700000000 }),
+        serde_json::json!({ "id": "d1", "kind": "decision", "text": "the delegation bar design keeps three slots", "at": 1700000000 }),
+    ];
+    std::fs::write(&file, jsonl(&rows)).unwrap();
+    compacks::archive::import(&root, &file).unwrap();
+
+    let hits = compacks::search_all(&root, "queue backlog", 10, None);
+    assert!(hits.contains("archive:decision q1"), "old archive entry not crowded out by 15 newer transcript hits:\n{hits}");
+    assert_eq!(hits.lines().count(), 10);
+
+    let partial = compacks::search_all(&root, "delegation bar layout", 10, None);
+    assert!(partial.contains("archive:decision d1") && partial.contains("partial: 2/3 words"), "{partial}");
+    assert!(!compacks::search_all(&root, "delegation zebra okapi", 10, None).contains("d1"), "1 of 3 words is not enough");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&compacks::archive::path(&root)), 0o600);
+        compacks::store::add_pin(&root, None, compacks::store::Scope::Project, &Item::new(Kind::Note, "x").source(Source::Pin)).unwrap();
+        assert_eq!(mode(&compacks::archive::path(&root).with_file_name("pins.jsonl")), 0o600);
+        assert_eq!(mode(&compacks::store::root().join("projects")), 0o700);
+    }
+}
