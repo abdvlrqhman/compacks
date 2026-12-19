@@ -1,0 +1,24 @@
+#!/bin/sh
+# Plugin launcher: run the compacks binary, wherever it is. Never blocks the harness: if no binary can be
+# found or fetched, it exits 0 silently (hooks then do nothing).
+# Order: $COMPACKS_BIN, `compacks` on PATH, ~/.compacks/bin/compacks, then a one-time download of the
+# release binary for this platform (set COMPACKS_NO_DOWNLOAD=1 to forbid it).
+set -u
+for c in "${COMPACKS_BIN:-}" "$(command -v compacks 2>/dev/null)" "$HOME/.compacks/bin/compacks"; do
+  [ -n "$c" ] && [ -x "$c" ] && exec "$c" "$@"
+done
+[ "${COMPACKS_NO_DOWNLOAD:-}" = "1" ] && exit 0
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) t=x86_64-unknown-linux-musl ;;
+  Linux-aarch64|Linux-arm64) t=aarch64-unknown-linux-musl ;;
+  Darwin-x86_64) t=x86_64-apple-darwin ;;
+  Darwin-arm64) t=aarch64-apple-darwin ;;
+  *) exit 0 ;;
+esac
+dir="$HOME/.compacks/bin"; mkdir -p "$dir" || exit 0
+url="https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t.tar.gz"
+if command -v curl >/dev/null 2>&1; then curl -fsSL "$url" | tar -xz -C "$dir" 2>/dev/null || exit 0
+elif command -v wget >/dev/null 2>&1; then wget -qO- "$url" | tar -xz -C "$dir" 2>/dev/null || exit 0
+else exit 0; fi
+[ -x "$dir/compacks" ] && exec "$dir/compacks" "$@"
+exit 0

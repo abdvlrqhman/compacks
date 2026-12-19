@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/compacks-run\" hook", "timeout": 90, "statusMessage": "Compacks: packing the working state…" }] }
+    ],
+    "SessionStart": [
+      { "matcher": "startup|clear|compact", "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/compacks-run\" hook", "timeout": 20, "statusMessage": "Compacks: restoring what the summary left out…" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/compacks-run\" hook", "timeout": 20 }] }
+    ],
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/compacks-run\" hook", "timeout": 20 }] }
+    ]
+  }
+}

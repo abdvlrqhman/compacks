@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- Readers for Claude Code, Codex, OpenCode, DevDash ACP and OpenAI / Anthropic message arrays.
+- Deterministic extraction: rules (verbatim), every user message, decisions, dead ends, delegations, plan, files,
+  errors with fixed/unresolved status, identifiers; secrets redacted.
+- Budgeted, cache-stable rendering with a repair mode; verify linter; optional model distill with path checks.
+- Hooks (Claude Code, Codex), MCP server (6 tools), HTTP API, CLI, Rust library.
+- Pins (project or session, replaceable), search across every session of a project, last-session brief.
+- `compacks init` for Claude Code, Codex, Gemini CLI, OpenCode, Cursor; plugins for Claude Code, Codex, Gemini CLI.
+- Self-update from GitHub releases.
+- Benchmarks on 45 real compactions, every published compaction prompt, and planted-fact sessions.

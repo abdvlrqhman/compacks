@@ -1,0 +1,156 @@
+//! Turns a pack into the text an agent reads, inside a token budget.
+//! Rules and pinned items are never cut; everything else competes on weight. Sections come in a fixed
+//! order (least volatile first) so consecutive packs share a long common prefix, which keeps prompt
+//! caches warm.
+use crate::model::*;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    Markdown,
+    Json,
+}
+
+pub struct Options<'a> {
+    pub budget: usize,
+    pub format: Format,
+    /// Repair mode: only render what this text (a harness's own summary) is missing.
+    pub missing_from: Option<&'a str>,
+}
+
+impl Default for Options<'_> {
+    fn default() -> Self {
+        Options { budget: 4000, format: Format::Markdown, missing_from: None }
+    }
+}
+
+fn refs(r: &[usize]) -> String {
+    match r {
+        [] => String::new(),
+        [a] => format!(" ‹{a}›"),
+        [a, .., b] => format!(" ‹{a},{b}›"),
+    }
+}
+
+fn line(it: &Item) -> String {
+    let done = matches!(it.status, Status::Done | Status::Superseded);
+    let mark = if done { "✓ " } else { "" };
+    let detail = it.detail.as_deref().map(|d| format!(" — {d}")).unwrap_or_default();
+    match it.kind {
+        Kind::Goal | Kind::Ask | Kind::Note => {
+            let mut body = it.text.trim().lines().map(|l| format!("> {l}")).collect::<Vec<_>>().join("\n");
+            if let Some(d) = &it.detail {
+                body.push_str(&format!("\n> _({d})_"));
+            }
+            body + &refs(&it.refs)
+        }
+        Kind::File | Kind::Command => format!("- {mark}`{}`{detail}{}", it.text, refs(&it.refs)),
+        _ => format!("- {mark}{}{detail}{}", it.text, refs(&it.refs)),
+    }
+}
+
+/// The key text verify looks for: short enough to survive light reformatting.
+pub fn needle(it: &Item) -> String {
+    let t = one_line(&it.text);
+    t.chars().take(if it.kind == Kind::File { 200 } else { 60 }).collect()
+}
+
+/// Text as verify compares it: quote markers gone, whitespace collapsed, lowercased.
+pub fn normalize(text: &str) -> String {
+    one_line(&text.lines().map(|l| l.trim_start().trim_start_matches('>').trim_start()).collect::<Vec<_>>().join("\n")).to_lowercase()
+}
+
+/// Does `hay` (normalized) keep this item? A file also counts when named by its file name.
+pub fn kept(it: &Item, hay: &str) -> bool {
+    if hay.contains(&needle(it).to_lowercase()) {
+        return true;
+    }
+    it.kind == Kind::File && it.text.rsplit('/').next().is_some_and(|b| b.len() >= 6 && hay.contains(&b.to_lowercase()))
+}
+
+/// Items a summary must contain, or it lost something that matters.
+pub fn required(it: &Item) -> bool {
+    it.must_keep()
+        || match it.kind {
+            Kind::Goal => true,
+            Kind::File => it.detail.as_deref().is_some_and(|d| d.contains("edited") || d.contains("written")),
+            Kind::Error | Kind::Delegation | Kind::Task => it.status == Status::Active,
+            _ => false,
+        }
+}
+
+pub fn render(pack: &Pack, o: &Options) -> String {
+    let mut pool: Vec<&Item> = pack.items.iter().filter(|it| it.status != Status::Superseded).collect();
+    if let Some(summary) = o.missing_from {
+        let hay = normalize(summary);
+        pool.retain(|it| it.must_keep() || (required(it) && !kept(it, &hay)) || it.kind == Kind::DeadEnd || it.kind == Kind::Decision);
+    }
+    // Must-keep first, then by weight.
+    pool.sort_by_key(|it| (!it.must_keep(), -it.weight));
+    let header = header(pack, o.missing_from.is_some());
+    let mut used = tokens(&header) + tokens(pack.narrative.as_deref().unwrap_or("")) + 60;
+    let mut chosen: Vec<&Item> = vec![];
+    let mut dropped: BTreeMap<Kind, usize> = BTreeMap::new();
+    for it in pool {
+        let cost = tokens(&line(it)) + 1;
+        if it.must_keep() || used + cost <= o.budget {
+            used += cost;
+            chosen.push(it);
+        } else {
+            *dropped.entry(it.kind).or_default() += 1;
+        }
+    }
+    if o.format == Format::Json {
+        let mut p = pack.clone();
+        p.items = chosen.into_iter().cloned().collect();
+        return serde_json::to_string_pretty(&p).unwrap_or_default();
+    }
+    let mut by_kind: BTreeMap<Kind, Vec<&Item>> = BTreeMap::new();
+    for it in chosen {
+        by_kind.entry(it.kind).or_default().push(it);
+    }
+    let mut out = header;
+    for (kind, mut list) in by_kind {
+        list.sort_by_key(|it| -it.weight);
+        out.push_str(&format!("\n## {}\n", kind.title()));
+        for it in list {
+            out.push_str(&line(it));
+            out.push('\n');
+        }
+        if let Some(d) = dropped.remove(&kind) {
+            out.push_str(&format!("- … {d} more (compacks_search)\n"));
+        }
+    }
+    if let Some(n) = &pack.narrative {
+        out.push_str(&format!("\n## Where things stand\n{}\n", n.trim()));
+    }
+    let more: usize = dropped.values().sum();
+    if more > 0 {
+        out.push_str(&format!("\n_{more} lower-priority items left out to fit {} tokens; all of it is searchable._\n", o.budget));
+    }
+    out.push_str("</compact-pack>\n");
+    out
+}
+
+fn header(p: &Pack, repair: bool) -> String {
+    let mut env = vec![];
+    if let Some(c) = &p.env.cwd {
+        env.push(format!("cwd `{c}`"));
+    }
+    if let Some(b) = &p.env.branch {
+        env.push(format!("branch `{b}`"));
+    }
+    let what = if repair {
+        "Your context was just compacted. Below is what the summary above left out, read straight from the transcript"
+    } else {
+        "Your context was compacted. Below is the working state, read straight from the transcript"
+    };
+    format!(
+        "<compact-pack harness=\"{}\"{} events=\"{}\" compactions=\"{}\">\n{what}{}. `‹n›` points at transcript event n: call the `compacks_expand` tool (or run `compacks expand n`) for the exact text, `compacks_search` to find anything else.\n",
+        p.harness,
+        p.session.as_deref().map(|s| format!(" session=\"{s}\"")).unwrap_or_default(),
+        p.stats.events,
+        p.stats.compactions,
+        if env.is_empty() { String::new() } else { format!(" ({})", env.join(", ")) },
+    )
+}

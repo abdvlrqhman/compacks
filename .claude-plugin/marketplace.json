@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "compacks",
+  "owner": {
+    "name": "Spacie",
+    "url": "https://spacie.net"
+  },
+  "plugins": [
+    {
+      "name": "compacks",
+      "source": "./",
+      "description": "Compaction that keeps what matters, for Claude Code.",
+      "category": "productivity"
+    }
+  ],
+  "description": "Compaction that keeps what matters."
+}

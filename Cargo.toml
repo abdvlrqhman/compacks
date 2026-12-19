@@ -1,0 +1,26 @@
+[package]
+name = "compacks"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Compact packs: compaction that keeps what matters, for any AI agent harness."
+license = "Apache-2.0"
+authors = ["Spacie <support@spacie.net>"]
+homepage = "https://spacie.net"
+repository = "https://github.com/abdvlrqhman/compacks"
+readme = "README.md"
+keywords = ["ai", "agents", "context", "compaction", "mcp"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["assets/", "scripts/", "research/", "docs/", "npm/", "tests/fixtures/gen.py", ".github/"]
+
+[dependencies]
+regex-lite = "0.1.9"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

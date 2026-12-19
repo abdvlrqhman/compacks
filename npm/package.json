@@ -1,0 +1,13 @@
+{
+  "name": "compacks",
+  "version": "0.1.0",
+  "description": "Compaction that keeps what matters, for any AI agent harness. By Spacie.",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/abdvlrqhman/compacks",
+  "repository": { "type": "git", "url": "git+https://github.com/abdvlrqhman/compacks.git" },
+  "author": "Spacie (https://spacie.net)",
+  "keywords": ["ai", "agents", "context", "compaction", "memory", "mcp", "claude-code", "codex"],
+  "bin": { "compacks": "compacks.js" },
+  "files": ["compacks.js"],
+  "engines": { "node": ">=18" }
+}

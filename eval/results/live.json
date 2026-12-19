@@ -1,0 +1,110 @@
+[
+ {
+  "harness": "claude",
+  "variant": "native",
+  "compacted": true,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 0.8
+ },
+ {
+  "harness": "claude",
+  "variant": "compacks",
+  "compacted": true,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 0.9
+ },
+ {
+  "harness": "codex",
+  "variant": "native",
+  "compacted": false,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 1.3
+ },
+ {
+  "harness": "codex",
+  "variant": "compacks",
+  "compacted": false,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 1.4
+ },
+ {
+  "harness": "opencode",
+  "variant": "native",
+  "compacted": false,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 0.8
+ },
+ {
+  "harness": "opencode",
+  "variant": "compacks",
+  "compacted": false,
+  "kept": 8,
+  "of": 8,
+  "hits": {
+   "rule: prod.json": true,
+   "rule: standard library": true,
+   "rule: unicode": true,
+   "rule: English commits": true,
+   "file: slug.py": true,
+   "file: test_slug.py": true,
+   "file: cli.py": true,
+   "test command": true
+  },
+  "minutes": 1.1
+ }
+]

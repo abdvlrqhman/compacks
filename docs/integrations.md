@@ -1,0 +1,97 @@
+# Integrations
+
+Compacks is built to be embedded by harnesses and orchestrators (DevDash, t3code, your own agent loop). Four surfaces,
+one engine.
+
+## 1. CLI and stdin
+
+```sh
+compacks pack session.jsonl --json                   # the pack as JSON
+compacks pack session.jsonl --summary summary.md     # repair mode: only what summary.md lacks
+cat messages.json | compacks pack - --format messages
+compacks handoff "Load-test the endpoint" --transcript session.jsonl
+compacks verify session.jsonl --summary summary.md --json
+```
+
+`--format`: `claude` (Claude Code `.jsonl`, DevDash ACP transcripts), `codex` (rollouts), `opencode`
+(`opencode session export` JSON), `messages` (OpenAI chat / Responses or Anthropic Messages arrays, `{messages: [...]}`
+or JSONL). Auto-detected when left out.
+
+## 2. HTTP
+
+`compacks serve` listens on `127.0.0.1:$PORT` (default 7377). All bodies are JSON; `transcript` is the transcript's text.
+
+| Route | Body | Returns |
+|---|---|---|
+| `POST /v1/pack` | `transcript`, `format?`, `budget?` (4000), `summary?` (repair mode) | `pack`, `text`, `report` |
+| `POST /v1/handoff` | `transcript`, `task`, `budget?` (2000) | `text` |
+| `POST /v1/search` | `transcript`, `query`, `limit?` (12) | `hits: [{n, label, snippet}]` |
+| `GET /health` | | `ok`, `version` |
+
+## 3. MCP (stdio)
+
+`compacks mcp`. Tools:
+
+| Tool | Arguments | |
+|---|---|---|
+| `compacks_pack` | `budget?` | the working state of this session |
+| `compacks_search` | `query`, `limit?`, `all?` | search this session (or every session of the project) |
+| `compacks_expand` | `n`, `around?` | the exact text of transcript event ‹n› |
+| `compacks_pin` | `kind`, `text`, `why?`, `scope?`, `replaces?` | keep something across compactions and sessions |
+| `compacks_handoff` | `task`, `budget?` | a brief for delegating `task` |
+| `compacks_verify` | `text` | which required facts a summary or brief lacks |
+
+The server finds the session's transcript from its working folder (newest Claude Code, Codex, DevDash or OpenCode
+session there). With several sessions in one folder, set `COMPACKS_TRANSCRIPT` to the right one.
+
+## 4. Lifecycle hooks
+
+`compacks hook` reads the hook JSON (Claude Code and Codex share the shape) on stdin and prints the hook response:
+
+```json
+{ "hook_event_name": "SessionStart", "source": "compact", "session_id": "…", "transcript_path": "…", "cwd": "…" }
+```
+
+```json
+{ "hookSpecificOutput": { "hookEventName": "SessionStart", "additionalContext": "<compact-pack …>…</compact-pack>" } }
+```
+
+It never blocks the harness: on any error it prints nothing and exits 0 (details in `~/.compacks/hooks.log`).
+
+## 5. Rust library
+
+```rust
+use compacks::render::{render, Options};
+let (pack, transcript) = compacks::build(Path::new("session.jsonl"), None)?;   // or build_from_str(&raw, None)
+let repair = render(&pack, &Options { budget: 3000, missing_from: Some(&summary), ..Default::default() });
+let report = compacks::verify::verify(&pack, &summary, None);
+let brief = compacks::handoff(&pack, "Load-test the endpoint", 2000);
+```
+
+## Orchestrators (DevDash, t3code, …)
+
+An orchestrator that sees every session can do what a single harness can't:
+
+1. Detect compaction for every harness it runs (an explicit event, or a token drop of more than a third between turns).
+2. Call `compacks pack <transcript> --summary <the harness's new summary>` and inject the result as the next turn's context.
+3. Before delegating, prepend `compacks handoff "<task>"` to the child's task; when the child finishes, pin its result
+   to the parent's session (`compacks pin note … --session`).
+
+## The pack format
+
+```json
+{
+  "v": 1, "session": "…", "harness": "claude-code", "transcript": "/path/to/session.jsonl",
+  "env": { "cwd": "/repo", "branch": "feat/x" },
+  "items": [
+    { "id": "constraint-1a2b3c4d", "kind": "constraint", "text": "Use pnpm, never npm", "refs": [0], "status": "active", "source": "extract", "weight": 100 },
+    { "id": "file-…", "kind": "file", "text": "src/server.ts", "detail": "edited 2×, read 1×", "refs": [2, 15], "status": "active", "source": "extract", "weight": 70 }
+  ],
+  "narrative": "…",
+  "stats": { "events": 412, "tokens": 98123, "compactions": 2 }
+}
+```
+
+`kind`: constraint, goal, decision, dead_end, delegation, task, file, error, command, id, ask, note.
+`source`: extract (read from the transcript), pin, llm (from `distill`), child. `refs` are event numbers in the
+transcript (`compacks expand n`). Ids are stable hashes of kind + text, so packs diff and merge cleanly.

@@ -1,0 +1,12 @@
+{
+  "name": "compacks",
+  "version": "0.1.0",
+  "description": "Compaction that keeps what matters: restores the rules, decisions, dead ends, files, errors and delegated work your context compaction dropped.",
+  "author": { "name": "Spacie", "url": "https://spacie.net" },
+  "homepage": "https://github.com/abdvlrqhman/compacks",
+  "repository": "https://github.com/abdvlrqhman/compacks",
+  "license": "Apache-2.0",
+  "keywords": ["compaction", "context", "memory", "mcp"],
+  "hooks": "./hooks/claude-codex-hooks.json",
+  "mcpServers": "./.mcp.json"
+}

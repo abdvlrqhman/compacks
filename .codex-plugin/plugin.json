@@ -1,0 +1,22 @@
+{
+  "name": "compacks",
+  "version": "0.1.0",
+  "description": "Compaction that keeps what matters: restores the rules, decisions, dead ends, files, errors and delegated work your context compaction dropped.",
+  "author": { "name": "Spacie", "url": "https://spacie.net" },
+  "homepage": "https://github.com/abdvlrqhman/compacks",
+  "repository": "https://github.com/abdvlrqhman/compacks",
+  "license": "Apache-2.0",
+  "hooks": "./hooks/claude-codex-hooks.json",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Compacks",
+    "shortDescription": "Compaction that keeps what matters",
+    "longDescription": "After every compaction, Compacks puts back the user's rules (verbatim), decisions, dead ends, changed files, open errors and running delegations, read straight from the transcript.",
+    "developerName": "Spacie",
+    "category": "Productivity",
+    "capabilities": ["Lifecycle hooks", "MCP"],
+    "websiteURL": "https://spacie.net",
+    "brandColor": "#07e1fe",
+    "logo": "./assets/brand/compacks-mark.png"
+  }
+}

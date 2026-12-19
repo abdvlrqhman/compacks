@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "compacks": { "command": "sh", "args": ["${CLAUDE_PLUGIN_ROOT}/bin/compacks-run", "mcp"] }
+  }
+}

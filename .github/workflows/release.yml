@@ -1,0 +1,54 @@
+# Tag v*.*.* → binaries for 6 platforms on the GitHub release (what install.sh, the plugins and npm use).
+# crates.io and npm publish only when their tokens are set as repository secrets.
+name: release
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: { contents: write }
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/create-gh-release-action@v1
+        with: { token: "${{ secrets.GITHUB_TOKEN }}" }
+  binaries:
+    needs: create
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/upload-rust-binary-action@v1
+        with:
+          bin: compacks
+          target: ${{ matrix.target }}
+          archive: compacks-$target
+          checksum: sha256
+          token: ${{ secrets.GITHUB_TOKEN }}
+  crates:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - env: { CARGO_REGISTRY_TOKEN: "${{ secrets.CARGO_REGISTRY_TOKEN }}" }
+        if: env.CARGO_REGISTRY_TOKEN != ''
+        run: cargo publish
+  npm:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, registry-url: "https://registry.npmjs.org" }
+      - env: { NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}" }
+        if: env.NODE_AUTH_TOKEN != ''
+        working-directory: npm
+        run: npm version --no-git-tag-version "${GITHUB_REF_NAME#v}" && npm publish --provenance --access public
