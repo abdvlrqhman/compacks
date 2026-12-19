@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.2
+
+Every install path checked against the real agent CLIs (see docs/install.md):
+- Windows: hook commands use forward slashes and quotes (Claude Code runs hooks through Git Bash, which ate the
+  backslashes: `C:Usersabdvl.compacksbincompacks.exe: command not found`). Running `compacks init` again repairs
+  hooks an earlier version wrote.
+- Windows: `compacks init` registers the Claude Code MCP server itself (through `cmd`, which finds `claude.cmd`).
+- The installers put Compacks on PATH right away: PowerShell for the current window too; `install.sh` in your shell
+  profile (bash, zsh, fish, or ~/.profile).
+- OpenCode: the MCP server is written under `mcp.servers` (OpenCode 2.x).
+- Codex plugin: hooks only. Codex doesn't start MCP servers from plugins; the MCP server comes from `compacks init codex`.
+- Claude Code plugin: icon; the plugin launcher also finds `compacks.exe`.
+- README: one Install block per OS; the unpublished `npx` route removed.
+
 ## 0.2.1
 
 - Archive hits get their own share of project-wide search results (up to half, at most 8), so many recent transcript

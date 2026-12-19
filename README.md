@@ -26,23 +26,33 @@ same model. Method, raw numbers and how to re-run it on your own sessions: <a hr
 ## Install
 
 ```sh
+# macOS · Linux
 curl -fsSL https://raw.githubusercontent.com/abdvlrqhman/compacks/main/install.sh | sh
 ```
 
-That puts one binary in `~/.compacks/bin` and runs `compacks init`, which finds the agents on your machine and wires
-each of them in (every config it touches is merged, never replaced, and backed up once). Other ways:
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/abdvlrqhman/compacks/main/install.ps1 | iex
+```
 
-| | |
-|---|---|
-| Windows | `irm https://raw.githubusercontent.com/abdvlrqhman/compacks/main/install.ps1 \| iex` |
-| npm | `npx compacks init` |
-| Cargo | `cargo install --git https://github.com/abdvlrqhman/compacks && compacks init` |
-| Claude Code plugin | `/plugin marketplace add abdvlrqhman/compacks` then `/plugin install compacks@compacks` |
-| Codex plugin | `codex plugin marketplace add abdvlrqhman/compacks` then `codex plugin add compacks@compacks` |
-| Gemini CLI | `gemini extensions install https://github.com/abdvlrqhman/compacks` |
+That puts one binary in `~/.compacks/bin`, adds it to your PATH, and runs `compacks init`, which finds the agents on
+your machine and wires each of them in (every config it touches is merged, never replaced, and backed up once).
+Running it again repairs and updates that wiring. With Rust: `cargo install --git https://github.com/abdvlrqhman/compacks`,
+then `compacks init`.
+
+Prefer a plugin? Use it instead of `compacks init` for that agent (each wires the same hooks):
+
+```text
+Claude Code   /plugin marketplace add abdvlrqhman/compacks
+              /plugin install compacks@compacks
+Codex         codex plugin marketplace add abdvlrqhman/compacks      (hooks; MCP comes from compacks init codex)
+              codex plugin add compacks@compacks
+Gemini CLI    gemini extensions install https://github.com/abdvlrqhman/compacks
+```
 
 Compacks keeps itself up to date from this repository's releases (checked at most once a day, checksum-verified,
-off with `COMPACKS_NO_UPDATE=1`). Per-harness details: [docs/install.md](docs/install.md).
+off with `COMPACKS_NO_UPDATE=1`). Per-agent details, and which version of each agent every command was checked
+against: [docs/install.md](docs/install.md).
 
 ## What comes back after a compaction
 
