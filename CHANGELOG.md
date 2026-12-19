@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Windows: the installer works while an agent is running Compacks (its MCP server): the running `compacks.exe` is
+  renamed aside instead of overwritten, which Windows refuses ("Access to the path … is denied").
+- Self-update: when the previous old binary is still running, the current one is parked under another name.
+
 ## 0.2.3
 
 - `compacks report [--json]`: every compaction in this machine's Claude Code, Codex and DevDash history, and what
