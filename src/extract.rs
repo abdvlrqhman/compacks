@@ -60,7 +60,7 @@ pub fn command_of(name: &str, input: &Value) -> Option<String> {
     ) {
         return None;
     }
-    let c = input.get("command").or(input.get("cmd")).or(input.get("argv"))?;
+    let c = input.get("command").or(input.get("cmd")).or(input.get("argv")).or(input.get("CommandLine"))?;
     Some(match c {
         Value::String(s) => s.clone(),
         // codex: ["bash", "-lc", "<script>"]
@@ -99,7 +99,7 @@ fn files_of(name: &str, input: &Value) -> Vec<(String, &'static str)> {
             })
             .collect();
     }
-    let Some(path) = s(input, &["file_path", "notebook_path", "path", "filename", "target_file", "file"]) else { return vec![] };
+    let Some(path) = s(input, &["file_path", "notebook_path", "path", "Path", "filename", "target_file", "TargetFile", "file"]) else { return vec![] };
     let how = match n.as_str() {
         "read" | "view" | "read_file" | "open" | "cat" | "view_file" | "read_many_files" => "read",
         "write" | "write_file" | "create" | "create_file" | "writetofile" => "write",
@@ -296,8 +296,8 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         tasks_at = Some(n);
                     }
                 }
-                if tool == "todowrite" || tool == "todo_write" || tool == "update_plan" {
-                    let list = input.get("todos").or(input.get("plan")).and_then(Value::as_array);
+                if tool == "todowrite" || tool == "todo_write" || tool == "update_plan" || tool == "update_steps" {
+                    let list = input.get("todos").or(input.get("plan")).or(input.get("steps")).and_then(Value::as_array);
                     let items = list
                         .into_iter()
                         .flatten()
@@ -315,14 +315,29 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         pins.push(Item::new(kind, one_line(text)).detail(why).refs(vec![n]).source(Source::Pin).weight(95));
                     }
                 }
+                // `mcp_<server>_delegate_task`: harnesses that name MCP tools with single underscores.
                 if matches!(
                     tool.as_str(),
-                    "task" | "agent" | "delegate_task" | "spawn_agent" | "spawn_subagent" | "run_subagent" | "subagent" | "new_task" | "dispatch_agent"
-                ) {
-                    let who = [s(input, &["agent", "subagent_type"]), s(input, &["model"])].into_iter().flatten().collect::<Vec<_>>().join(" ");
+                    "task"
+                        | "agent"
+                        | "delegate_task"
+                        | "spawn_agent"
+                        | "spawn_subagent"
+                        | "run_subagent"
+                        | "subagent"
+                        | "new_task"
+                        | "dispatch_agent"
+                        | "invoke_subagent"
+                ) || tool.ends_with("_delegate_task")
+                {
+                    let who = [s(input, &["agent", "subagent_type", "TypeName", "Role"]), s(input, &["model", "Model"])]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join(" ");
                     let what = s(input, &["title", "description"])
                         .map(String::from)
-                        .or_else(|| s(input, &["prompt", "task", "message"]).map(|p| clip(&one_line(p), 160)))
+                        .or_else(|| s(input, &["prompt", "Prompt", "task", "message"]).map(|p| clip(&one_line(p), 160)))
                         .unwrap_or_default();
                     deleg_by_call.insert(id.clone(), delegs.len());
                     delegs.push(Deleg { n, who: if who.is_empty() { tool.clone() } else { who }, what, result: String::new(), id: None, done: false });

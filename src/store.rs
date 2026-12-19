@@ -90,6 +90,10 @@ pub enum Scope {
 }
 
 pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> Result<PathBuf, String> {
+    // A pin is stored and injected like everything else: no secrets in it.
+    let mut item = item.clone();
+    item.text = crate::redact::redact(&item.text);
+    item.detail = item.detail.as_deref().map(crate::redact::redact);
     let path = match (scope, session) {
         (Scope::Session, Some(s)) => root().join("sessions").join(s).join("pins.jsonl"),
         _ => project_dir(cwd).join("pins.jsonl"),
@@ -99,7 +103,7 @@ pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> 
     }
     use std::io::Write;
     let mut f = fs::OpenOptions::new().create(true).append(true).open(&path).map_err(|e| e.to_string())?;
-    writeln!(f, "{}", serde_json::to_string(item).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    writeln!(f, "{}", serde_json::to_string(&item).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     Ok(path)
 }
 
@@ -121,6 +125,16 @@ pub fn pins(cwd: &Path, session: Option<&str>) -> Vec<Item> {
     }
     out.retain(|i| i.status != Status::Superseded);
     out
+}
+
+/// A file's first line, without reading the rest (Codex rollouts can be hundreds of MB).
+fn first_line(p: &Path) -> String {
+    use std::io::BufRead;
+    let mut line = String::new();
+    if let Ok(f) = fs::File::open(p) {
+        let _ = std::io::BufReader::new(f).read_line(&mut line);
+    }
+    line
 }
 
 fn mtime(p: &Path) -> SystemTime {
@@ -158,7 +172,7 @@ pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
     codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
     let want = cwd.to_string_lossy();
     for p in codex.into_iter().take(40) {
-        let head = fs::read_to_string(&p).ok().and_then(|t| t.lines().next().map(String::from)).unwrap_or_default();
+        let head = first_line(&p);
         if head.contains(&format!("\"cwd\":\"{want}\"")) {
             found.push(p);
             break;
@@ -227,11 +241,32 @@ pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
     walk(&codex_dir().join("sessions"), &mut codex, 3);
     codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
     for p in codex.into_iter().take(400) {
-        let head = fs::read_to_string(&p).ok().and_then(|t| t.lines().next().map(String::from)).unwrap_or_default();
+        let head = first_line(&p);
         if dirs.iter().any(|d| head.contains(&format!("\"cwd\":\"{}\"", d.display()))) {
             found.push(p);
         }
     }
+    // DevDash's own transcripts (Claude-shaped, for every agent it runs) and Antigravity's step logs.
+    let head_has = |p: &Path, n: usize| {
+        let mut buf = vec![0u8; n];
+        let k = fs::File::open(p).and_then(|mut f| std::io::Read::read(&mut f, &mut buf)).unwrap_or(0);
+        let head = String::from_utf8_lossy(&buf[..k]).into_owned();
+        dirs.iter().any(|d| head.contains(&d.to_string_lossy().into_owned()))
+    };
+    let mut more = vec![];
+    walk(&home_dir().join(".local/share/devdash/sessions"), &mut more, 0);
+    let mut agy = vec![];
+    for b in fs::read_dir(home_dir().join(".gemini/antigravity-cli/brain")).into_iter().flatten().flatten() {
+        let p = b.path().join(".system_generated/logs/transcript.jsonl");
+        if p.exists() {
+            agy.push(p);
+        }
+    }
+    more.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    agy.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    // shortcut: matched on the folder appearing near the start of the file; a session that never names it is missed.
+    found.extend(more.into_iter().take(400).filter(|p| head_has(p, 16 * 1024)));
+    found.extend(agy.into_iter().take(200).filter(|p| head_has(p, 256 * 1024)));
     found.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
     found.dedup();
     found

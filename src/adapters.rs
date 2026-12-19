@@ -2,9 +2,12 @@
 //! Claude Code `.jsonl` (also DevDash's ACP transcripts, which are Claude-shaped), Codex CLI rollouts,
 //! and plain message arrays (OpenAI chat / Responses, Anthropic Messages) for everything else.
 use crate::model::{Event, EventKind};
+use regex_lite::Regex;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::sync::LazyLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
@@ -12,6 +15,8 @@ pub enum Format {
     Codex,
     /// `opencode session export <id>` JSON.
     OpenCode,
+    /// Antigravity's step log (`brain/<id>/.system_generated/logs/transcript.jsonl`).
+    Antigravity,
     Messages,
 }
 
@@ -21,6 +26,7 @@ impl Format {
             Format::Claude => "claude-code",
             Format::Codex => "codex",
             Format::OpenCode => "opencode",
+            Format::Antigravity => "antigravity",
             Format::Messages => "messages",
         }
     }
@@ -29,6 +35,7 @@ impl Format {
             "claude" | "claude-code" | "devdash" => Some(Format::Claude),
             "codex" => Some(Format::Codex),
             "opencode" => Some(Format::OpenCode),
+            "antigravity" | "agy" => Some(Format::Antigravity),
             "messages" | "openai" | "anthropic" => Some(Format::Messages),
             _ => None,
         }
@@ -60,6 +67,12 @@ fn cap(mut s: String) -> String {
 
 /// Read a transcript file. JSONL formats are streamed line by line.
 pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
+    load_filtered(path, format, &|_| true)
+}
+
+/// Like `load`, but JSONL lines for which `keep` is false are skipped before parsing (search across many
+/// large transcripts only needs the lines that could match).
+pub fn load_filtered(path: &Path, format: Option<Format>, keep: &dyn Fn(&str) -> bool) -> Result<Transcript, String> {
     use std::io::{BufRead, BufReader, Read};
     let err = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
     if path.as_os_str() == "-" {
@@ -73,10 +86,11 @@ pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
     let k = f.read(&mut head).map_err(err)?;
     let format = format.unwrap_or_else(|| detect(&String::from_utf8_lossy(&head[..k])));
     let f = fs::File::open(path).map_err(err)?;
-    let lines = BufReader::new(f).lines().map_while(Result::ok).enumerate();
+    let lines = BufReader::new(f).lines().map_while(Result::ok).enumerate().filter(|(_, l)| keep(l));
     let events = match format {
         Format::Claude => claude(lines),
         Format::Codex => codex(lines),
+        Format::Antigravity => antigravity(lines),
         Format::OpenCode => opencode(&fs::read_to_string(path).map_err(err)?),
         Format::Messages => messages(&fs::read_to_string(path).map_err(err)?),
     };
@@ -88,6 +102,7 @@ pub fn parse(raw: &str, format: Format) -> Transcript {
     let events = match format {
         Format::Claude => claude(lines()),
         Format::Codex => codex(lines()),
+        Format::Antigravity => antigravity(lines()),
         Format::OpenCode => opencode(raw),
         Format::Messages => messages(raw),
     };
@@ -110,6 +125,9 @@ pub fn detect(raw: &str) -> Format {
         }
         if v.get("payload").is_some() && v.get("type").is_some() {
             return Format::Codex;
+        }
+        if v.get("step_index").is_some() && v.get("type").is_some() {
+            return Format::Antigravity;
         }
         if v.get("sessionId").is_some() || v.get("uuid").is_some() || v.get("parentUuid").is_some() {
             return Format::Claude;
@@ -146,7 +164,8 @@ pub fn strip_injected(t: &str) -> String {
             }
         }
     }
-    s.trim().to_string()
+    static DEVDASH_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<devdash-[\w-]+\b[^>]*/>").unwrap());
+    DEVDASH_TAG.replace_all(&s, "").trim().to_string()
 }
 
 /// Messages a harness sends in the user's name that the user never typed.
@@ -168,6 +187,10 @@ fn machine(t: &str) -> bool {
         "(DevDash)",
     ];
     let t = t.trim_start();
+    // A delegated session opens with its task, relayed by DevDash: that brief is the session's goal.
+    if t.starts_with("(DevDash) A task from") {
+        return false;
+    }
     t.is_empty() || PREFIXES.iter().any(|p| t.starts_with(p))
 }
 
@@ -193,9 +216,21 @@ fn meta(out: &mut Vec<Event>, n: usize, last: &mut (Option<String>, Option<Strin
     }
 }
 
+/// Message uuids an orchestrator says are not the owner's (full-access teammates carry no note):
+/// `COMPACKS_NOT_OWNER` = uuids separated by commas or whitespace, or `@file` with one per line.
+fn not_owner() -> HashSet<String> {
+    let v = std::env::var("COMPACKS_NOT_OWNER").unwrap_or_default();
+    let list = match v.strip_prefix('@') {
+        Some(file) => fs::read_to_string(file).unwrap_or_default(),
+        None => v,
+    };
+    list.split(|c: char| c == ',' || c.is_whitespace()).filter(|u| !u.is_empty()).map(String::from).collect()
+}
+
 fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
     let mut out = Vec::new();
     let mut last = (None, None);
+    let others = not_owner();
     for (n, line) in lines {
         let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
         let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
@@ -204,6 +239,10 @@ fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
         }
         let s = |k: &str| v.get(k).and_then(Value::as_str);
         meta(&mut out, n, &mut last, s("cwd"), s("gitBranch"), s("sessionId"));
+        let theirs = s("uuid").is_some_and(|u| others.contains(u));
+        let user = |out: &mut Vec<Event>, t: &str| {
+            if theirs { out.push(Event { n, kind: EventKind::System(format!("teammate: {}", strip_injected(t))) }) } else { push_user(out, n, t) }
+        };
         match ty {
             "summary" => {
                 if let Some(t) = s("summary") {
@@ -213,7 +252,7 @@ fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
             "attachment" => {
                 let a = &v["attachment"];
                 if a.get("type").and_then(Value::as_str) == Some("queued_command") {
-                    push_user(&mut out, n, &text_of(&a["prompt"]));
+                    user(&mut out, &text_of(&a["prompt"]));
                 }
             }
             "user" | "assistant" => {
@@ -227,18 +266,20 @@ fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
                 }
                 if let Value::String(t) = content {
                     if ty == "user" {
-                        push_user(&mut out, n, t)
+                        user(&mut out, t)
                     } else {
                         out.push(Event { n, kind: EventKind::Assistant(t.clone()) })
                     }
                     continue;
                 }
+                // A user message's text blocks are one message: a teammate note in the first block covers the rest.
+                let mut said: Vec<&str> = vec![];
                 for b in content.as_array().into_iter().flatten() {
                     match b.get("type").and_then(Value::as_str).unwrap_or("") {
                         "text" => {
                             let t = b["text"].as_str().unwrap_or("");
                             if ty == "user" {
-                                push_user(&mut out, n, t)
+                                said.push(t)
                             } else if !t.trim().is_empty() {
                                 out.push(Event { n, kind: EventKind::Assistant(t.to_string()) })
                             }
@@ -262,7 +303,60 @@ fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
                         _ => {}
                     }
                 }
+                if !said.is_empty() {
+                    user(&mut out, &said.join("\n"));
+                }
             }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Antigravity: one JSON step per line (USER_INPUT, PLANNER_RESPONSE with tool_calls, GENERIC tool output in call
+/// order, SYSTEM_MESSAGE). Tool outputs carry no call id, so each is paired with the oldest call still waiting.
+fn antigravity(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
+    let mut out = Vec::new();
+    let mut waiting = std::collections::VecDeque::new();
+    for (n, line) in lines {
+        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+        let content = v["content"].as_str().unwrap_or("");
+        match v["type"].as_str().unwrap_or("") {
+            "USER_INPUT" => push_user(&mut out, n, &content.replace("<USER_REQUEST>", "").replace("</USER_REQUEST>", "")),
+            "PLANNER_RESPONSE" => {
+                if !content.trim().is_empty() {
+                    out.push(Event { n, kind: EventKind::Assistant(content.into()) });
+                }
+                for (k, c) in v["tool_calls"].as_array().into_iter().flatten().enumerate() {
+                    // Argument values that are JSON in a string (plans, task lists) are unpacked.
+                    let input = match &c["args"] {
+                        Value::Object(m) => Value::Object(
+                            m.iter()
+                                .map(|(key, val)| {
+                                    let val = val
+                                        .as_str()
+                                        .filter(|t| t.starts_with(['[', '{']))
+                                        .and_then(|t| serde_json::from_str(t).ok())
+                                        .unwrap_or_else(|| val.clone());
+                                    (key.clone(), val)
+                                })
+                                .collect(),
+                        ),
+                        other => other.clone(),
+                    };
+                    let id = format!("{n}-{k}");
+                    waiting.push_back(id.clone());
+                    out.push(Event { n, kind: EventKind::ToolCall { id, name: c["name"].as_str().unwrap_or("").into(), input } });
+                }
+            }
+            "GENERIC" => {
+                if let Some(id) = waiting.pop_front() {
+                    let (output, failed) = codex_output(&Value::String(content.into()));
+                    let error = failed || v["status"].as_str().is_some_and(|s| s != "DONE");
+                    out.push(Event { n, kind: EventKind::ToolResult { id, output: cap(output), error } });
+                }
+            }
+            "SYSTEM_MESSAGE" if !content.is_empty() => out.push(Event { n, kind: EventKind::System(cap(content.into())) }),
             _ => {}
         }
     }
