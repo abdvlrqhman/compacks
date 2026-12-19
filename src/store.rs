@@ -234,11 +234,9 @@ fn checkouts(cwd: &Path) -> Vec<PathBuf> {
     dirs
 }
 
-/// `cwd` is `dir` or inside it.
+/// `cwd` is `dir` or inside it (by path components, so it holds for Windows paths too).
 fn under(cwd: &str, dir: &Path) -> bool {
-    let d = dir.to_string_lossy();
-    let d = d.trim_end_matches('/');
-    cwd == d || cwd.starts_with(&format!("{d}/"))
+    Path::new(cwd).starts_with(dir)
 }
 
 /// The first `cwd` recorded in a transcript's opening lines (Claude Code, DevDash, Codex all record one).
