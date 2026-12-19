@@ -26,7 +26,13 @@ fn claude_extracts_every_planted_fact() {
     assert_eq!(p.stats.compactions, 1);
     assert_eq!(p.env.branch.as_deref(), Some("feat/stripe-webhooks"));
     let rules = texts(&p, Kind::Constraint).join("\n");
-    for r in ["Use pnpm, never npm", "Never edit migrations/0001_init.sql", "Keep the public API backwards compatible", "don't log full card data", "store event ids for 24h"] {
+    for r in [
+        "Use pnpm, never npm",
+        "Never edit migrations/0001_init.sql",
+        "Keep the public API backwards compatible",
+        "don't log full card data",
+        "store event ids for 24h",
+    ] {
         assert!(rules.contains(r), "missing rule {r:?} in\n{rules}");
     }
     let files = texts(&p, Kind::File);
@@ -121,7 +127,8 @@ fn search_expand_handoff() {
 #[test]
 fn hook_restores_after_compaction() {
     isolated();
-    let input = serde_json::json!({ "hook_event_name": "SessionStart", "source": "compact", "transcript_path": fixture("claude.jsonl"), "cwd": "/home/dev/acme" });
+    let input =
+        serde_json::json!({ "hook_event_name": "SessionStart", "source": "compact", "transcript_path": fixture("claude.jsonl"), "cwd": "/home/dev/acme" });
     let out = compacks::hooks::handle(&input.to_string()).unwrap().unwrap();
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
     let ctx = v["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
@@ -134,7 +141,8 @@ fn hook_restores_after_compaction() {
 #[test]
 fn mcp_and_http() {
     isolated();
-    let init = compacks::mcp::respond(&serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } })).unwrap();
+    let init = compacks::mcp::respond(&serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18" } }))
+        .unwrap();
     assert_eq!(init["result"]["serverInfo"]["name"], "compacks");
     let list = compacks::mcp::respond(&serde_json::json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
     assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 6);

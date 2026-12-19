@@ -66,7 +66,8 @@ struct Args {
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
-        const VALUED: [&str; 11] = ["--format", "--budget", "--summary", "--transcript", "--limit", "--around", "--why", "--llm", "--addr", "--text", "--timeout"];
+        const VALUED: [&str; 11] =
+            ["--format", "--budget", "--summary", "--transcript", "--limit", "--around", "--why", "--llm", "--addr", "--text", "--timeout"];
         let (mut pos, mut flags) = (vec![], vec![]);
         let mut it = raw.into_iter();
         while let Some(a) = it.next() {
@@ -157,7 +158,12 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let (pack, t) = compacks::build(&transcript(a, a.pos.first())?, format(a)?)?;
             let text = match a.get("--summary").or(a.get("--text")) {
                 Some(f) => std::fs::read_to_string(f).map_err(|e| e.to_string())?,
-                None => t.events.iter().rev().find_map(|e| if let EventKind::Summary(s) = &e.kind { Some(s.clone()) } else { None }).ok_or("this transcript has no compaction summary yet; pass --summary FILE")?,
+                None => t
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|e| if let EventKind::Summary(s) = &e.kind { Some(s.clone()) } else { None })
+                    .ok_or("this transcript has no compaction summary yet; pass --summary FILE")?,
             };
             let src: String = t.events.iter().map(|e| e.kind.text()).collect::<Vec<_>>().join("\n");
             let r = verify::verify(&pack, &text, Some(&src));
@@ -166,9 +172,21 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                 return Ok(());
             }
             let pct = format!("{:.0}%", r.score * 100.0);
-            println!("\n  {}  {} {}  {}\n", ui::bold("kept"), ui::bar(r.score, 28), ui::bold(&pct), ui::muted(&format!("{} of {} facts that must survive compaction", r.kept, r.required)));
+            println!(
+                "\n  {}  {} {}  {}\n",
+                ui::bold("kept"),
+                ui::bar(r.score, 28),
+                ui::bold(&pct),
+                ui::muted(&format!("{} of {} facts that must survive compaction", r.kept, r.required))
+            );
             for m in &r.missing {
-                println!("  {}  {}  {}{}", ui::red("lost"), ui::muted(&format!("{:<10}", format!("{:?}", m.kind).to_lowercase())), ui::text(&m.text), m.refs.first().map(|n| ui::dim(&format!("  ‹{n}›"))).unwrap_or_default());
+                println!(
+                    "  {}  {}  {}{}",
+                    ui::red("lost"),
+                    ui::muted(&format!("{:<10}", format!("{:?}", m.kind).to_lowercase())),
+                    ui::text(&m.text),
+                    m.refs.first().map(|n| ui::dim(&format!("  ‹{n}›"))).unwrap_or_default()
+                );
             }
             for p in &r.invented_paths {
                 println!("  {}  {}", ui::red("invented"), ui::text(p));
@@ -200,7 +218,11 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             }
             let item = Item::new(kind, one_line(&text)).detail(a.get("--why").unwrap_or("")).source(Source::Pin).weight(95);
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-            let session = if a.has("--session") { transcript(a, None).ok().and_then(|p| compacks::build(&p, None).ok()).map(|(p, _)| store::session_key(&p)) } else { None };
+            let session = if a.has("--session") {
+                transcript(a, None).ok().and_then(|p| compacks::build(&p, None).ok()).map(|(p, _)| store::session_key(&p))
+            } else {
+                None
+            };
             let scope = if session.is_some() { store::Scope::Session } else { store::Scope::Project };
             let path = store::add_pin(&cwd, session.as_deref(), scope, &item)?;
             println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
@@ -211,21 +233,39 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let task = a.pos.join(" ");
             let pack = match transcript(a, None) {
                 Ok(p) => compacks::build(&p, format(a)?)?.0,
-                Err(_) => Pack { v: PACK_VERSION, harness: "memory".into(), items: store::pins(&std::env::current_dir().unwrap_or_default(), None), ..Default::default() },
+                Err(_) => Pack {
+                    v: PACK_VERSION,
+                    harness: "memory".into(),
+                    items: store::pins(&std::env::current_dir().unwrap_or_default(), None),
+                    ..Default::default()
+                },
             };
             print!("{}", compacks::handoff(&pack, &task, a.num("--budget", 2000)?));
             Ok(())
         }
         "distill" => {
-            let llm = a.get("--llm").map(String::from).or_else(|| std::env::var("COMPACKS_LLM").ok()).ok_or("pass --llm 'claude -p' (or any command that reads a prompt on stdin), or set COMPACKS_LLM")?;
+            let llm = a
+                .get("--llm")
+                .map(String::from)
+                .or_else(|| std::env::var("COMPACKS_LLM").ok())
+                .ok_or("pass --llm 'claude -p' (or any command that reads a prompt on stdin), or set COMPACKS_LLM")?;
             let path = transcript(a, a.pos.first())?;
             let (mut pack, t) = compacks::build(&path, format(a)?)?;
-            let reply = distill::run(&llm, &distill::prompt(&pack, &distill::recent_text(&t.events, 40_000)), std::time::Duration::from_secs(a.num("--timeout", 180)? as u64))?;
+            let reply = distill::run(
+                &llm,
+                &distill::prompt(&pack, &distill::recent_text(&t.events, 40_000)),
+                std::time::Duration::from_secs(a.num("--timeout", 180)? as u64),
+            )?;
             let src: String = t.events.iter().map(|e| e.kind.text()).collect::<Vec<_>>().join("\n");
             let o = distill::apply(&mut pack, &reply, &src)?;
             store::save_pack(&pack)?;
             if !a.has("--quiet") {
-                println!("distilled: +{} items, {} retired{}", o.added, o.retired, if o.rejected.is_empty() { String::new() } else { format!(", {} rejected:\n  {}", o.rejected.len(), o.rejected.join("\n  ")) });
+                println!(
+                    "distilled: +{} items, {} retired{}",
+                    o.added,
+                    o.retired,
+                    if o.rejected.is_empty() { String::new() } else { format!(", {} rejected:\n  {}", o.rejected.len(), o.rejected.join("\n  ")) }
+                );
             }
             Ok(())
         }
@@ -246,7 +286,13 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             }
             for it in new.items.iter() {
                 if let Some(o) = old.items.iter().find(|o| o.id == it.id && (o.status != it.status || o.detail != it.detail)) {
-                    println!("~ {:<11} {} ({} → {})", format!("{:?}", it.kind).to_lowercase(), clip(&it.text, 80), o.detail.as_deref().unwrap_or("-"), it.detail.as_deref().unwrap_or("-"));
+                    println!(
+                        "~ {:<11} {} ({} → {})",
+                        format!("{:?}", it.kind).to_lowercase(),
+                        clip(&it.text, 80),
+                        o.detail.as_deref().unwrap_or("-"),
+                        it.detail.as_deref().unwrap_or("-")
+                    );
                 }
             }
             Ok(())

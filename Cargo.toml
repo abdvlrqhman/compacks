@@ -11,7 +11,7 @@ repository = "https://github.com/abdvlrqhman/compacks"
 readme = "README.md"
 keywords = ["ai", "agents", "context", "compaction", "mcp"]
 categories = ["command-line-utilities", "development-tools"]
-exclude = ["assets/", "scripts/", "research/", "docs/"]
+exclude = ["assets/", "scripts/", "research/", "docs/", "npm/", "tests/fixtures/gen.py", ".github/"]
 
 [dependencies]
 regex-lite = "0.1.9"

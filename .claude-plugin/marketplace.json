@@ -1,0 +1,7 @@
+{
+  "name": "compacks",
+  "owner": { "name": "Spacie", "url": "https://spacie.net" },
+  "plugins": [
+    { "name": "compacks", "source": "./", "description": "Compaction that keeps what matters, for Claude Code." }
+  ]
+}

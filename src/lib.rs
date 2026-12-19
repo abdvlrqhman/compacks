@@ -105,9 +105,18 @@ pub fn handoff(pack: &Pack, task: &str, budget: usize) -> String {
         words.iter().any(|w| t.contains(w.as_str()))
     };
     let mut p = pack.clone();
-    p.items.retain(|it| it.status == Status::Active && (it.must_keep() || matches!(it.kind, Kind::Decision | Kind::DeadEnd) || (matches!(it.kind, Kind::File | Kind::Error | Kind::Id | Kind::Task) && related(it))));
+    p.items.retain(|it| {
+        it.status == Status::Active
+            && (it.must_keep()
+                || matches!(it.kind, Kind::Decision | Kind::DeadEnd)
+                || (matches!(it.kind, Kind::File | Kind::Error | Kind::Id | Kind::Task) && related(it)))
+    });
     p.narrative = None;
     let body = render::render(&p, &render::Options { budget, ..Default::default() });
-    let body = body.replacen("Your context was compacted. Below is the working state, read straight from the transcript", "Handoff brief from the delegating session: its rules, decisions and dead ends, and what relates to your task", 1);
+    let body = body.replacen(
+        "Your context was compacted. Below is the working state, read straight from the transcript",
+        "Handoff brief from the delegating session: its rules, decisions and dead ends, and what relates to your task",
+        1,
+    );
     format!("## Task\n{task}\n\n{body}")
 }

@@ -32,7 +32,10 @@ fn cwd() -> PathBuf {
 }
 
 fn session() -> Result<(Pack, crate::adapters::Transcript), String> {
-    let path = std::env::var_os("COMPACKS_TRANSCRIPT").map(PathBuf::from).or_else(|| store::find_transcript(&cwd())).ok_or("no transcript found for this folder (set COMPACKS_TRANSCRIPT)")?;
+    let path = std::env::var_os("COMPACKS_TRANSCRIPT")
+        .map(PathBuf::from)
+        .or_else(|| store::find_transcript(&cwd()))
+        .ok_or("no transcript found for this folder (set COMPACKS_TRANSCRIPT)")?;
     crate::build(&path, None)
 }
 
@@ -48,7 +51,11 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
         "compacks_search" => {
             let (_, t) = session()?;
             let hits = crate::search(&t.events, st("query"), num("limit", 12));
-            Ok(if hits.is_empty() { "no matches".into() } else { hits.iter().map(|h| format!("‹{}› {}: {}", h.n, h.label, h.snippet)).collect::<Vec<_>>().join("\n") })
+            Ok(if hits.is_empty() {
+                "no matches".into()
+            } else {
+                hits.iter().map(|h| format!("‹{}› {}: {}", h.n, h.label, h.snippet)).collect::<Vec<_>>().join("\n")
+            })
         }
         "compacks_expand" => {
             let (_, t) = session()?;

@@ -51,7 +51,12 @@ fn handle(mut s: TcpStream) -> std::io::Result<()> {
         route(method, path, &buf)
     };
     let text = body.to_string();
-    write!(s, "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}", if code == 200 { "OK" } else { "Error" }, text.len())
+    write!(
+        s,
+        "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+        if code == 200 { "OK" } else { "Error" },
+        text.len()
+    )
 }
 
 pub fn route(method: &str, path: &str, body: &[u8]) -> (u16, Value) {
@@ -79,7 +84,10 @@ pub fn route(method: &str, path: &str, body: &[u8]) -> (u16, Value) {
         }
         "/v1/handoff" => (200, json!({ "text": crate::handoff(&pack, req["task"].as_str().unwrap_or(""), num("budget", 2000)) })),
         "/v1/search" => {
-            let hits: Vec<Value> = crate::search(&t.events, req["query"].as_str().unwrap_or(""), num("limit", 12)).into_iter().map(|h| json!({ "n": h.n, "label": h.label, "snippet": h.snippet })).collect();
+            let hits: Vec<Value> = crate::search(&t.events, req["query"].as_str().unwrap_or(""), num("limit", 12))
+                .into_iter()
+                .map(|h| json!({ "n": h.n, "label": h.label, "snippet": h.snippet }))
+                .collect();
             (200, json!({ "hits": hits }))
         }
         _ => (404, json!({ "error": "not found" })),

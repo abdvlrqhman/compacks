@@ -17,14 +17,26 @@ pub enum EventKind {
     User(String),
     /// The agent's visible reply.
     Assistant(String),
-    ToolCall { id: String, name: String, input: Value },
-    ToolResult { id: String, output: String, error: bool },
+    ToolCall {
+        id: String,
+        name: String,
+        input: Value,
+    },
+    ToolResult {
+        id: String,
+        output: String,
+        error: bool,
+    },
     /// A summary the harness wrote when it compacted (a compaction boundary).
     Summary(String),
     /// Text a harness injected in the user's turn (task notifications, command output): searchable,
     /// never treated as the user's words.
     System(String),
-    Meta { cwd: Option<String>, branch: Option<String>, session: Option<String> },
+    Meta {
+        cwd: Option<String>,
+        branch: Option<String>,
+        session: Option<String>,
+    },
 }
 
 impl EventKind {
@@ -34,12 +46,9 @@ impl EventKind {
             EventKind::User(t) | EventKind::Assistant(t) | EventKind::Summary(t) | EventKind::System(t) => t.clone(),
             EventKind::ToolCall { name, input, .. } => format!("{name} {input}"),
             EventKind::ToolResult { output, .. } => output.clone(),
-            EventKind::Meta { cwd, branch, session } => format!(
-                "cwd={} branch={} session={}",
-                cwd.as_deref().unwrap_or("-"),
-                branch.as_deref().unwrap_or("-"),
-                session.as_deref().unwrap_or("-")
-            ),
+            EventKind::Meta { cwd, branch, session } => {
+                format!("cwd={} branch={} session={}", cwd.as_deref().unwrap_or("-"), branch.as_deref().unwrap_or("-"), session.as_deref().unwrap_or("-"))
+            }
         }
     }
     pub fn label(&self) -> &'static str {

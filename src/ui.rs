@@ -108,7 +108,13 @@ pub fn bar(frac: f64, width: usize) -> String {
     let full = ((frac.clamp(0.0, 1.0)) * width as f64).round() as usize;
     let fill = "█".repeat(full);
     let rest = "░".repeat(width - full);
-    let fill = if frac >= 0.9 { cyan(&fill) } else if frac >= 0.5 { text(&fill) } else { red(&fill) };
+    let fill = if frac >= 0.9 {
+        cyan(&fill)
+    } else if frac >= 0.5 {
+        text(&fill)
+    } else {
+        red(&fill)
+    };
     format!("{}{fill}{}{}", dim("▕"), dim(&rest), dim("▏"))
 }
 

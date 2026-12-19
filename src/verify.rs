@@ -30,11 +30,8 @@ pub struct Missing {
 pub fn verify(pack: &Pack, text: &str, transcript_text: Option<&str>) -> Report {
     let hay = one_line(text).to_lowercase();
     let req: Vec<&Item> = pack.items.iter().filter(|it| required(it) && it.status != Status::Superseded).collect();
-    let missing: Vec<Missing> = req
-        .iter()
-        .filter(|it| !kept(it, &hay))
-        .map(|it| Missing { kind: it.kind, text: clip(&it.text, 160), refs: it.refs.clone() })
-        .collect();
+    let missing: Vec<Missing> =
+        req.iter().filter(|it| !kept(it, &hay)).map(|it| Missing { kind: it.kind, text: clip(&it.text, 160), refs: it.refs.clone() }).collect();
     let invented_paths = match transcript_text {
         Some(src) => {
             let mut v: Vec<String> = PATHLIKE.find_iter(text).map(|m| m.as_str().to_string()).filter(|p| !src.contains(p.as_str())).collect();

@@ -58,6 +58,11 @@ fn cap(mut s: String) -> String {
 pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
     use std::io::{BufRead, BufReader, Read};
     let err = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
+    if path.as_os_str() == "-" {
+        let mut raw = String::new();
+        std::io::stdin().read_to_string(&mut raw).map_err(err)?;
+        return Ok(parse(&raw, format.unwrap_or_else(|| detect(&raw))));
+    }
     let mut f = fs::File::open(path).map_err(err)?;
     let bytes = f.metadata().map(|m| m.len() as usize).unwrap_or(0);
     let mut head = vec![0u8; 64 * 1024];
@@ -138,9 +143,20 @@ pub fn strip_injected(t: &str) -> String {
 /// Messages a harness sends in the user's name that the user never typed.
 fn machine(t: &str) -> bool {
     const PREFIXES: [&str; 14] = [
-        "<command-name>", "<command-message>", "<local-command-", "<task-notification>", "<bash-", "<user-prompt-submit-hook>",
-        "Caveat: The messages below", "[Request interrupted", "Base directory for this skill:", "# AGENTS.md", "<INSTRUCTIONS>",
-        "<permissions", "This session is being continued from a previous conversation", "(DevDash)",
+        "<command-name>",
+        "<command-message>",
+        "<local-command-",
+        "<task-notification>",
+        "<bash-",
+        "<user-prompt-submit-hook>",
+        "Caveat: The messages below",
+        "[Request interrupted",
+        "Base directory for this skill:",
+        "# AGENTS.md",
+        "<INSTRUCTIONS>",
+        "<permissions",
+        "This session is being continued from a previous conversation",
+        "(DevDash)",
     ];
     let t = t.trim_start();
     t.is_empty() || PREFIXES.iter().any(|p| t.starts_with(p))
@@ -324,11 +340,17 @@ fn messages(raw: &str) -> Vec<Event> {
         match ty {
             "function_call" => {
                 let input = m["arguments"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
-                out.push(Event { n, kind: EventKind::ToolCall { id: m["call_id"].as_str().unwrap_or("").into(), name: m["name"].as_str().unwrap_or("").into(), input } });
+                out.push(Event {
+                    n,
+                    kind: EventKind::ToolCall { id: m["call_id"].as_str().unwrap_or("").into(), name: m["name"].as_str().unwrap_or("").into(), input },
+                });
                 continue;
             }
             "function_call_output" => {
-                out.push(Event { n, kind: EventKind::ToolResult { id: m["call_id"].as_str().unwrap_or("").into(), output: text_of(&m["output"]), error: false } });
+                out.push(Event {
+                    n,
+                    kind: EventKind::ToolResult { id: m["call_id"].as_str().unwrap_or("").into(), output: text_of(&m["output"]), error: false },
+                });
                 continue;
             }
             _ => {}
@@ -359,11 +381,19 @@ fn messages(raw: &str) -> Vec<Event> {
                         }
                         "tool_use" => out.push(Event {
                             n,
-                            kind: EventKind::ToolCall { id: b["id"].as_str().unwrap_or("").into(), name: b["name"].as_str().unwrap_or("").into(), input: b["input"].clone() },
+                            kind: EventKind::ToolCall {
+                                id: b["id"].as_str().unwrap_or("").into(),
+                                name: b["name"].as_str().unwrap_or("").into(),
+                                input: b["input"].clone(),
+                            },
                         }),
                         "tool_result" => out.push(Event {
                             n,
-                            kind: EventKind::ToolResult { id: b["tool_use_id"].as_str().unwrap_or("").into(), output: text_of(&b["content"]), error: b["is_error"].as_bool().unwrap_or(false) },
+                            kind: EventKind::ToolResult {
+                                id: b["tool_use_id"].as_str().unwrap_or("").into(),
+                                output: text_of(&b["content"]),
+                                error: b["is_error"].as_bool().unwrap_or(false),
+                            },
                         }),
                         _ => {}
                     }
@@ -371,7 +401,10 @@ fn messages(raw: &str) -> Vec<Event> {
                 for c in m.get("tool_calls").and_then(Value::as_array).into_iter().flatten() {
                     let f = &c["function"];
                     let input = f["arguments"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
-                    out.push(Event { n, kind: EventKind::ToolCall { id: c["id"].as_str().unwrap_or("").into(), name: f["name"].as_str().unwrap_or("").into(), input } });
+                    out.push(Event {
+                        n,
+                        kind: EventKind::ToolCall { id: c["id"].as_str().unwrap_or("").into(), name: f["name"].as_str().unwrap_or("").into(), input },
+                    });
                 }
             }
             _ => {}

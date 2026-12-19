@@ -38,7 +38,8 @@ pub struct Outcome {
 
 pub fn prompt(pack: &Pack, recent: &str) -> String {
     let current = render::render(pack, &Options { budget: 6000, ..Default::default() });
-    let llm_items: Vec<String> = pack.items.iter().filter(|i| i.source == Source::Llm && i.status == Status::Active).map(|i| format!("{} [{:?}] {}", i.id, i.kind, i.text)).collect();
+    let llm_items: Vec<String> =
+        pack.items.iter().filter(|i| i.source == Source::Llm && i.status == Status::Active).map(|i| format!("{} [{:?}] {}", i.id, i.kind, i.text)).collect();
     format!(
         r#"You maintain the working memory of a coding agent whose context will be compacted. Below are (1) the facts already extracted from its transcript, (2) items you added earlier, (3) the most recent part of the transcript.
 
@@ -64,7 +65,14 @@ Rules: copy file paths, identifiers and error messages exactly; never invent a p
 /// Run `cmd` through the shell with `input` on stdin; stop it after `timeout`.
 pub fn run(cmd: &str, input: &str, timeout: Duration) -> Result<String, String> {
     let (sh, flag) = if cfg!(windows) { ("cmd", "/C") } else { ("sh", "-c") };
-    let mut child = Command::new(sh).arg(flag).arg(cmd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| format!("cannot run `{cmd}`: {e}"))?;
+    let mut child = Command::new(sh)
+        .arg(flag)
+        .arg(cmd)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("cannot run `{cmd}`: {e}"))?;
     let mut stdin = child.stdin.take().unwrap();
     let data = input.to_string();
     let writer = std::thread::spawn(move || {

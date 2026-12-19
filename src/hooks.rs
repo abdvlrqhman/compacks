@@ -56,8 +56,11 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
                 return Ok(None);
             }
             let pack = Pack { v: PACK_VERSION, harness: "memory".into(), items: pins, ..Default::default() };
-            let text = render::render(&pack, &Options { budget, ..Default::default() })
-                .replacen("Your context was compacted. Below is the working state, read straight from the transcript", "Project memory pinned in earlier sessions (Compacks)", 1);
+            let text = render::render(&pack, &Options { budget, ..Default::default() }).replacen(
+                "Your context was compacted. Below is the working state, read straight from the transcript",
+                "Project memory pinned in earlier sessions (Compacks)",
+                1,
+            );
             Ok(Some(context("SessionStart", text)))
         }
         ("SessionStart", "compact") | ("PostCompact", _) => {
@@ -77,7 +80,11 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
             let (mut pack, t) = crate::build(&path, None)?;
             if std::env::var("COMPACKS_DISTILL_ON_COMPACT").is_ok_and(|v| v == "1") {
                 if let Ok(cmd) = std::env::var("COMPACKS_LLM") {
-                    let reply = crate::distill::run(&cmd, &crate::distill::prompt(&pack, &crate::distill::recent_text(&t.events, 40_000)), std::time::Duration::from_secs(50))?;
+                    let reply = crate::distill::run(
+                        &cmd,
+                        &crate::distill::prompt(&pack, &crate::distill::recent_text(&t.events, 40_000)),
+                        std::time::Duration::from_secs(50),
+                    )?;
                     let src: String = t.events.iter().map(|e| e.kind.text()).collect::<Vec<_>>().join("\n");
                     crate::distill::apply(&mut pack, &reply, &src)?;
                 }

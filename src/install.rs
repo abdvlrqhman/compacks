@@ -14,11 +14,14 @@ fn note(msg: &str) {
     println!("  {}", crate::ui::muted(msg.trim_start()));
 }
 
+pub const AGENT_INSTRUCTIONS: &str = include_str!("../plugins/AGENT_INSTRUCTIONS.md");
+
 pub const HARNESSES: [&str; 5] = ["claude", "codex", "gemini", "opencode", "cursor"];
 
 /// How hooks and MCP configs should call us: `compacks` when it is on PATH, else this binary's full path.
 fn exe() -> String {
-    let on_path = std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(if cfg!(windows) { "compacks.exe" } else { "compacks" }).is_file()));
+    let on_path =
+        std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(if cfg!(windows) { "compacks.exe" } else { "compacks" }).is_file()));
     if on_path {
         return "compacks".into();
     }
@@ -27,7 +30,9 @@ fn exe() -> String {
 
 fn read_json(p: &Path) -> Result<Value, String> {
     match fs::read_to_string(p) {
-        Ok(t) if !t.trim().is_empty() => serde_json::from_str(&t).map_err(|e| format!("{} is not plain JSON ({e}); add Compacks by hand, see docs/install.md", p.display())),
+        Ok(t) if !t.trim().is_empty() => {
+            serde_json::from_str(&t).map_err(|e| format!("{} is not plain JSON ({e}); add Compacks by hand, see docs/install.md", p.display()))
+        }
         _ => Ok(json!({})),
     }
 }
@@ -116,8 +121,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                     m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
                     write_json(&p, &m, dry)?;
                     ok(&format!("Claude Code: MCP server in {}", p.display()));
-                } else if !dry && std::process::Command::new("claude").args(["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"]).output().is_ok_and(|o| o.status.success()) {
-                    ok(&format!("Claude Code: MCP server added (user scope)"));
+                } else if !dry
+                    && std::process::Command::new("claude")
+                        .args(["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"])
+                        .output()
+                        .is_ok_and(|o| o.status.success())
+                {
+                    ok("Claude Code: MCP server added (user scope)");
                 } else {
                     note(&format!("  Claude Code MCP: run `claude mcp add --scope user compacks -- {cmd} mcp`"));
                 }
@@ -132,7 +142,7 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                     write(&p, &(cur + &block), dry)?;
                     ok(&format!("Codex: MCP server in {}", p.display()));
                 }
-                note(&format!("  Codex hooks: install the plugin for automatic restore after compaction (see docs/install.md#codex)"));
+                note("  Codex hooks: install the plugin for automatic restore after compaction (see docs/install.md#codex)");
             }
             "gemini" | "cursor" => {
                 let p = if h == "gemini" { home.join(".gemini/settings.json") } else { home.join(".cursor/mcp.json") };
@@ -144,7 +154,16 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
             "opencode" => {
                 let p = home.join(".config/opencode/opencode.json");
                 let mut m = read_json(&p)?;
-                m.as_object_mut().unwrap().entry("mcp").or_insert_with(|| json!({}))["compacks"] = json!({ "type": "local", "command": [cmd, "mcp"], "enabled": true });
+                m.as_object_mut().unwrap().entry("mcp").or_insert_with(|| json!({}))["compacks"] =
+                    json!({ "type": "local", "command": [cmd, "mcp"], "enabled": true });
+                // OpenCode has no compaction hook to restore from, so it gets standing instructions instead.
+                let guide = crate::store::root().join("AGENT_INSTRUCTIONS.md");
+                write(&guide, AGENT_INSTRUCTIONS, dry)?;
+                let list = m.as_object_mut().unwrap().entry("instructions").or_insert_with(|| json!([]));
+                let g = json!(guide.to_string_lossy());
+                if let Some(a) = list.as_array_mut().filter(|a| !a.contains(&g)) {
+                    a.push(g);
+                }
                 write_json(&p, &m, dry)?;
                 ok(&format!("OpenCode: MCP server in {}", p.display()));
             }

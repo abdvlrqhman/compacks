@@ -14,11 +14,11 @@ static CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
 static DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(didn'?t work|did not work|doesn'?t work|does not work|failed because|dead end|won'?t work|not possible|ruled out|reverted|reverting|abandon(ed)?|gave up on|hangs?\b|broken because)").unwrap()
 });
-static DECISION: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(decided to|decision:|going with|chose|we'?ll use|switching to|switched to|instead of|settled on|picked)\b").unwrap()
-});
+static DECISION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\b(decided to|decision:|going with|chose|we'?ll use|switching to|switched to|instead of|settled on|picked)\b").unwrap());
 static ERROR_LINE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(^|\s)(error(\[\w+\])?:|exception|traceback|panicked|failed|fatal:|cannot |can't |not found|denied|undefined|segmentation fault|assert)").unwrap()
+    Regex::new(r"(?i)(^|\s)(error(\[\w+\])?:|exception|traceback|panicked|failed|fatal:|cannot |can't |not found|denied|undefined|segmentation fault|assert)")
+        .unwrap()
 });
 static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://[^\s)>\]"'`,|]+"#).unwrap());
 static SHA_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*(?:\*\s+)?(?:\[[\w./-]+ )?([0-9a-f]{7,12})\]?\s+(\S.{0,80})").unwrap());
@@ -42,7 +42,10 @@ pub fn command_of(name: &str, input: &Value) -> Option<String> {
     if matches!(n.as_str(), "exec" | "js" | "javascript" | "python" | "code") {
         return input.as_str().or_else(|| s(input, &["code", "source", "input"])).map(String::from);
     }
-    if !matches!(n.as_str(), "bash" | "shell" | "exec_command" | "run_terminal_cmd" | "execute_command" | "local_shell" | "terminal" | "run_command" | "shell_command") {
+    if !matches!(
+        n.as_str(),
+        "bash" | "shell" | "exec_command" | "run_terminal_cmd" | "execute_command" | "local_shell" | "terminal" | "run_command" | "shell_command"
+    ) {
         return None;
     }
     let c = input.get("command").or(input.get("cmd")).or(input.get("argv"))?;
@@ -88,7 +91,16 @@ fn files_of(name: &str, input: &Value) -> Vec<(String, &'static str)> {
     let how = match n.as_str() {
         "read" | "view" | "read_file" | "open" | "cat" | "view_file" | "read_many_files" => "read",
         "write" | "write_file" | "create" | "create_file" | "writetofile" => "write",
-        "edit" | "multiedit" | "notebookedit" | "edit_file" | "str_replace" | "str_replace_editor" | "str_replace_based_edit_tool" | "replace" | "patch" | "search_replace" => "edit",
+        "edit"
+        | "multiedit"
+        | "notebookedit"
+        | "edit_file"
+        | "str_replace"
+        | "str_replace_editor"
+        | "str_replace_based_edit_tool"
+        | "replace"
+        | "patch"
+        | "search_replace" => "edit",
         _ if n.contains("read") || n.contains("view") => "read",
         _ if n.contains("write") || n.contains("create") => "write",
         _ if n.contains("edit") || n.contains("replace") => "edit",
@@ -250,9 +262,15 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         pins.push(Item::new(kind, one_line(text)).detail(why).refs(vec![n]).source(Source::Pin).weight(95));
                     }
                 }
-                if matches!(tool.as_str(), "task" | "agent" | "delegate_task" | "spawn_agent" | "spawn_subagent" | "run_subagent" | "subagent" | "new_task" | "dispatch_agent") {
+                if matches!(
+                    tool.as_str(),
+                    "task" | "agent" | "delegate_task" | "spawn_agent" | "spawn_subagent" | "run_subagent" | "subagent" | "new_task" | "dispatch_agent"
+                ) {
                     let who = [s(input, &["agent", "subagent_type"]), s(input, &["model"])].into_iter().flatten().collect::<Vec<_>>().join(" ");
-                    let what = s(input, &["title", "description"]).map(String::from).or_else(|| s(input, &["prompt", "task", "message"]).map(|p| clip(&one_line(p), 160))).unwrap_or_default();
+                    let what = s(input, &["title", "description"])
+                        .map(String::from)
+                        .or_else(|| s(input, &["prompt", "task", "message"]).map(|p| clip(&one_line(p), 160)))
+                        .unwrap_or_default();
                     deleg_by_call.insert(id.clone(), delegs.len());
                     delegs.push(Deleg { n, who: if who.is_empty() { tool.clone() } else { who }, what, result: String::new(), id: None, done: false });
                 }
@@ -367,7 +385,15 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     if let Some((n, list)) = &todos {
         for (t, st) in list {
             let done = st == "completed" || st == "done";
-            items.push(Item::new(Kind::Task, t.clone()).detail(st.clone()).refs(vec![*n]).status(if done { Status::Done } else { Status::Active }).weight(if done { 20 } else if st == "in_progress" { 80 } else { 70 }));
+            items.push(Item::new(Kind::Task, t.clone()).detail(st.clone()).refs(vec![*n]).status(if done { Status::Done } else { Status::Active }).weight(
+                if done {
+                    20
+                } else if st == "in_progress" {
+                    80
+                } else {
+                    70
+                },
+            ));
         }
     }
 
@@ -385,7 +411,13 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             how.push(format!("read {}×", f.read));
         }
         let scratch = p.starts_with("/tmp/") || p.starts_with("/var/folders/");
-        let w = if scratch { 4 } else if changed { 58 } else { 22 + f.read.min(8) as i32 } + recency(f.last);
+        let w = if scratch {
+            4
+        } else if changed {
+            58
+        } else {
+            22 + f.read.min(8) as i32
+        } + recency(f.last);
         items.push(Item::new(Kind::File, rel(p, cwd.as_deref())).detail(how.join(", ")).refs(f.refs.clone()).weight(w));
     }
 
