@@ -1,5 +1,4 @@
-// Shared drawing kit for the images in assets/: Spacie palette, fonts turned into vector paths
-// (so every image looks identical on any machine), and the Compacks mark.
+// Shared kit for the images in assets/: Spacie palette, Spacie's fonts (fetched once into .fonts/), the Compacks mark.
 import opentype from 'opentype.js'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
@@ -31,24 +30,6 @@ export function font(name) {
   if (!existsSync(file)) execFileSync('curl', ['-fsSL', FONTS[name], '-o', file])
   return (cache[name] = opentype.loadSync(file))
 }
-
-/** Width of `s` in px. */
-export const measure = (s, f, size, spacing = 0) => font(f).getAdvanceWidth(s, size) + spacing * Math.max(0, [...s].length - 1)
-
-/** Text as a <path>. anchor: start | middle | end. spacing: extra px between letters. */
-export function text(s, x, y, { f = 'geist-400', size = 16, fill = C.text, anchor = 'start', spacing = 0, opacity } = {}) {
-  const w = measure(s, f, size, spacing)
-  let cx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x
-  const fo = font(f)
-  let d = ''
-  if (!spacing) d = fo.getPath(s, cx, y, size).toPathData(1)
-  else for (const ch of s) { d += fo.getPath(ch, cx, y, size).toPathData(1); cx += fo.getAdvanceWidth(ch, size) + spacing }
-  return `<path d="${d}" fill="${fill}"${opacity ? ` opacity="${opacity}"` : ''}/>`
-}
-
-/** ✓ and ✕ as strokes (the fonts don't carry them). (x, y) is the text baseline, like text(). */
-export const check = (x, y, color = C.cyan, s = 14) => `<path d="M${x} ${y - s * 0.42} L${x + s * 0.36} ${y - s * 0.06} L${x + s * 0.95} ${y - s * 0.78}" stroke="${color}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
-export const cross = (x, y, color = C.red, s = 14) => `<path d="M${x + s * 0.1} ${y - s * 0.8} L${x + s * 0.8} ${y - s * 0.1} M${x + s * 0.8} ${y - s * 0.8} L${x + s * 0.1} ${y - s * 0.1}" stroke="${color}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
 
 // The mark: a pixel "C" drawn with ASCII glyphs going loose → dense, with a stream of glyphs pouring
 // into a solid cyan core. Glyphs are vector rects, not font text.
