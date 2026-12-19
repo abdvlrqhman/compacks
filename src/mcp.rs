@@ -16,8 +16,8 @@ fn tools() -> Value {
           "inputSchema": s(json!({ "budget": { "type": "integer", "description": "Max tokens (default 4000)" } }), &[]) },
         { "name": "compacks_search", "description": "Search the full session transcript, including everything compaction removed. All words must match. Returns event numbers ‹n› with snippets.",
           "inputSchema": s(json!({ "query": { "type": "string" }, "limit": { "type": "integer" }, "all": { "type": "boolean", "description": "Search every earlier session of this project too" }, "max_ms": { "type": "integer", "description": "Time budget for all:true (default 20000); partial results past it" } }), &["query"]) },
-        { "name": "compacks_expand", "description": "The exact original text of transcript event ‹n› (from a pack or a search), optionally with neighbours.",
-          "inputSchema": s(json!({ "n": { "type": "integer" }, "around": { "type": "integer", "description": "Events on each side (default 0)" } }), &["n"]) },
+        { "name": "compacks_expand", "description": "The exact original text of transcript event ‹n› (from a pack or a search), optionally with neighbours; or of an archive entry by its id (search results marked archive:).",
+          "inputSchema": s(json!({ "n": { "type": "integer" }, "around": { "type": "integer", "description": "Events on each side (default 0)" }, "id": { "type": "string", "description": "An archive entry's id instead of n" } }), &[]) },
         { "name": "compacks_pin", "description": "Pin something that must survive every compaction: a rule the user set, a decision and why, a dead end and why it failed, a fact. Scope 'project' (default) reaches every future session in this project; 'session' only this one.",
           "inputSchema": s(json!({ "kind": { "type": "string", "enum": ["constraint", "decision", "dead_end", "note", "task", "id"] }, "text": { "type": "string" }, "why": { "type": "string" }, "scope": { "type": "string", "enum": ["project", "session"] }, "replaces": { "type": "string", "description": "id or exact text of an earlier pin this one replaces" } }), &["kind", "text"]) },
         { "name": "compacks_handoff", "description": "A brief to paste into a task you delegate to another agent: the user's rules, pins, decisions, dead ends, and the files/errors/ids related to the task.",
@@ -62,6 +62,9 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
             })
         }
         "compacks_expand" => {
+            if let Some(id) = a.get("id").and_then(Value::as_str) {
+                return crate::archive::get(&cwd(), id).map(|e| crate::archive::show(&e)).ok_or_else(|| format!("no archive entry {id}"));
+            }
             let (_, t) = session()?;
             Ok(crate::expand(&t.events, num("n", 0), num("around", 0)))
         }

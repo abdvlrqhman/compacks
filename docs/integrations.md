@@ -49,13 +49,30 @@ start. On the CLI, `search --all --max-ms N` returns what it found within N ms a
 |---|---|---|
 | `compacks_pack` | `budget?` | the working state of this session |
 | `compacks_search` | `query`, `limit?`, `all?`, `max_ms?` | search this session (or every session of the project, within `max_ms`, default 20 000) |
-| `compacks_expand` | `n`, `around?` | the exact text of transcript event ‹n› |
+| `compacks_expand` | `n`, `around?` or `id` | the exact text of transcript event ‹n›, or of an archive entry |
 | `compacks_pin` | `kind`, `text`, `why?`, `scope?`, `replaces?` | keep something across compactions and sessions |
 | `compacks_handoff` | `task`, `budget?` | a brief for delegating `task` |
 | `compacks_verify` | `text` | which required facts a summary or brief lacks |
 
 The server finds the session's transcript from its working folder (newest Claude Code, Codex, DevDash or OpenCode
 session there). With several sessions in one folder, set `COMPACKS_TRANSCRIPT` to the right one.
+
+## The archive
+
+Memory from elsewhere that should be findable but never injected (an older memory store, notes, past session
+cards) goes in the project's archive:
+
+```sh
+compacks archive import old-memory.jsonl     # {id, kind, text, detail?, at?, session_id?, agent?, files?} per line
+compacks archive list --json --limit 100
+compacks archive remove <id> [<id>…]
+compacks archive clear
+```
+
+Import is idempotent by id and redacts secrets. `at` is Unix seconds or milliseconds. Entries appear in project-wide
+search (`search --all`, `compacks_search {all: true}`) mixed in by date with transcript hits, marked `archive:<kind>
+<id>`; `compacks expand <id>` or `compacks_expand {id}` shows the whole entry. Packs, handoff briefs and the startup
+brief never include them: that's what pins are for.
 
 ## 4. Lifecycle hooks
 

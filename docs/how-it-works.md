@@ -56,7 +56,9 @@ it lost, and any file path it invented.
   all its git worktrees, gets them at startup. A pin can replace an earlier one (`replaces`).
 - **The last session's open work** (its goal, plan, open errors, running delegations) is offered at the next session's start.
 - **Search across sessions**: `compacks search --all` / `compacks_search {all: true}` reads every transcript of the
-  project, in every checkout and harness.
+  project, in every checkout and harness, plus its archive.
+- **The archive** holds memory imported from elsewhere (an older memory store, notes): searchable and expandable,
+  never injected.
 
 ## Where state lives
 
