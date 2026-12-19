@@ -1,0 +1,381 @@
+//! Readers that turn each harness's transcript into the same `Event` stream.
+//! Claude Code `.jsonl` (also DevDash's ACP transcripts, which are Claude-shaped), Codex CLI rollouts,
+//! and plain message arrays (OpenAI chat / Responses, Anthropic Messages) for everything else.
+use crate::model::{Event, EventKind};
+use serde_json::Value;
+use std::fs;
+use std::path::Path;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    Claude,
+    Codex,
+    Messages,
+}
+
+impl Format {
+    pub fn name(self) -> &'static str {
+        match self {
+            Format::Claude => "claude-code",
+            Format::Codex => "codex",
+            Format::Messages => "messages",
+        }
+    }
+    pub fn parse(s: &str) -> Option<Format> {
+        match s {
+            "claude" | "claude-code" | "devdash" => Some(Format::Claude),
+            "codex" => Some(Format::Codex),
+            "messages" | "openai" | "anthropic" => Some(Format::Messages),
+            _ => None,
+        }
+    }
+}
+
+pub struct Transcript {
+    pub format: Format,
+    pub events: Vec<Event>,
+    /// Size of the source in bytes (for stats).
+    pub bytes: usize,
+}
+
+/// Tool output kept per event. Longer output is cut here so huge transcripts stay light in memory.
+const MAX_OUTPUT: usize = 32 * 1024;
+
+fn cap(mut s: String) -> String {
+    if s.len() > MAX_OUTPUT {
+        let mut at = MAX_OUTPUT;
+        while !s.is_char_boundary(at) {
+            at -= 1;
+        }
+        let total = s.len();
+        s.truncate(at);
+        s.push_str(&format!("\n… [{} more bytes]", total - at));
+    }
+    s
+}
+
+/// Read a transcript file. JSONL formats are streamed line by line.
+pub fn load(path: &Path, format: Option<Format>) -> Result<Transcript, String> {
+    use std::io::{BufRead, BufReader, Read};
+    let err = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
+    let mut f = fs::File::open(path).map_err(err)?;
+    let bytes = f.metadata().map(|m| m.len() as usize).unwrap_or(0);
+    let mut head = vec![0u8; 64 * 1024];
+    let k = f.read(&mut head).map_err(err)?;
+    let format = format.unwrap_or_else(|| detect(&String::from_utf8_lossy(&head[..k])));
+    let f = fs::File::open(path).map_err(err)?;
+    let lines = BufReader::new(f).lines().map_while(Result::ok).enumerate();
+    let events = match format {
+        Format::Claude => claude(lines),
+        Format::Codex => codex(lines),
+        Format::Messages => messages(&fs::read_to_string(path).map_err(err)?),
+    };
+    Ok(Transcript { format, events, bytes })
+}
+
+pub fn parse(raw: &str, format: Format) -> Transcript {
+    let lines = || raw.lines().map(String::from).enumerate();
+    let events = match format {
+        Format::Claude => claude(lines()),
+        Format::Codex => codex(lines()),
+        Format::Messages => messages(raw),
+    };
+    Transcript { format, events, bytes: raw.len() }
+}
+
+/// Guess the format from the first lines.
+pub fn detect(raw: &str) -> Format {
+    let t = raw.trim_start();
+    if t.starts_with('[') {
+        return Format::Messages;
+    }
+    for line in t.lines().take(20) {
+        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        if v.get("messages").is_some() {
+            return Format::Messages;
+        }
+        if v.get("payload").is_some() && v.get("type").is_some() {
+            return Format::Codex;
+        }
+        if v.get("sessionId").is_some() || v.get("uuid").is_some() || v.get("parentUuid").is_some() {
+            return Format::Claude;
+        }
+        if v.get("role").is_some() {
+            return Format::Messages;
+        }
+    }
+    if serde_json::from_str::<Value>(t).is_ok_and(|v| v.get("messages").is_some()) {
+        return Format::Messages;
+    }
+    Format::Claude
+}
+
+/// Text of a content field: a string, or blocks with `text`.
+pub fn text_of(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        Value::Array(a) => a.iter().filter_map(|b| b.get("text").and_then(Value::as_str).or_else(|| b.as_str())).collect::<Vec<_>>().join("\n"),
+        Value::Object(_) => v.get("text").or_else(|| v.get("content")).or_else(|| v.get("output")).map(text_of).unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// Remove harness-injected notes (`<system-reminder>` and friends) from a user message.
+pub fn strip_injected(t: &str) -> String {
+    let mut s = t.to_string();
+    for tag in ["system-reminder", "environment_context", "user_instructions", "ide_selection", "ide_opened_file"] {
+        let (open, close) = (format!("<{tag}"), format!("</{tag}>"));
+        while let Some(a) = s.find(&open) {
+            match s[a..].find(&close) {
+                Some(b) => s.replace_range(a..a + b + close.len(), ""),
+                None => break,
+            }
+        }
+    }
+    s.trim().to_string()
+}
+
+/// Messages a harness sends in the user's name that the user never typed.
+fn machine(t: &str) -> bool {
+    const PREFIXES: [&str; 14] = [
+        "<command-name>", "<command-message>", "<local-command-", "<task-notification>", "<bash-", "<user-prompt-submit-hook>",
+        "Caveat: The messages below", "[Request interrupted", "Base directory for this skill:", "# AGENTS.md", "<INSTRUCTIONS>",
+        "<permissions", "This session is being continued from a previous conversation", "(DevDash)",
+    ];
+    let t = t.trim_start();
+    t.is_empty() || PREFIXES.iter().any(|p| t.starts_with(p))
+}
+
+fn push_user(out: &mut Vec<Event>, n: usize, raw: &str) {
+    let t = strip_injected(raw);
+    if !machine(&t) {
+        out.push(Event { n, kind: EventKind::User(t) });
+    } else if !t.is_empty() {
+        out.push(Event { n, kind: EventKind::System(t) });
+    }
+}
+
+fn meta(out: &mut Vec<Event>, n: usize, last: &mut (Option<String>, Option<String>), cwd: Option<&str>, branch: Option<&str>, session: Option<&str>) {
+    let cur = (cwd.map(String::from), branch.filter(|b| !b.is_empty()).map(String::from));
+    if cur.0.is_some() && cur != *last {
+        *last = cur.clone();
+        out.push(Event { n, kind: EventKind::Meta { cwd: cur.0, branch: cur.1, session: session.map(String::from) } });
+    }
+}
+
+fn claude(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
+    let mut out = Vec::new();
+    let mut last = (None, None);
+    for (n, line) in lines {
+        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+        let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
+        if v.get("isSidechain").and_then(Value::as_bool) == Some(true) {
+            continue;
+        }
+        let s = |k: &str| v.get(k).and_then(Value::as_str);
+        meta(&mut out, n, &mut last, s("cwd"), s("gitBranch"), s("sessionId"));
+        match ty {
+            "summary" => {
+                if let Some(t) = s("summary") {
+                    out.push(Event { n, kind: EventKind::Summary(t.to_string()) });
+                }
+            }
+            "attachment" => {
+                let a = &v["attachment"];
+                if a.get("type").and_then(Value::as_str) == Some("queued_command") {
+                    push_user(&mut out, n, &text_of(&a["prompt"]));
+                }
+            }
+            "user" | "assistant" => {
+                let content = &v["message"]["content"];
+                if v.get("isCompactSummary").and_then(Value::as_bool) == Some(true) {
+                    out.push(Event { n, kind: EventKind::Summary(text_of(content)) });
+                    continue;
+                }
+                if v.get("isMeta").and_then(Value::as_bool) == Some(true) {
+                    continue;
+                }
+                if let Value::String(t) = content {
+                    if ty == "user" {
+                        push_user(&mut out, n, t)
+                    } else {
+                        out.push(Event { n, kind: EventKind::Assistant(t.clone()) })
+                    }
+                    continue;
+                }
+                for b in content.as_array().into_iter().flatten() {
+                    match b.get("type").and_then(Value::as_str).unwrap_or("") {
+                        "text" => {
+                            let t = b["text"].as_str().unwrap_or("");
+                            if ty == "user" {
+                                push_user(&mut out, n, t)
+                            } else if !t.trim().is_empty() {
+                                out.push(Event { n, kind: EventKind::Assistant(t.to_string()) })
+                            }
+                        }
+                        "tool_use" => out.push(Event {
+                            n,
+                            kind: EventKind::ToolCall {
+                                id: b["id"].as_str().unwrap_or("").into(),
+                                name: b["name"].as_str().unwrap_or("").into(),
+                                input: b["input"].clone(),
+                            },
+                        }),
+                        "tool_result" => out.push(Event {
+                            n,
+                            kind: EventKind::ToolResult {
+                                id: b["tool_use_id"].as_str().unwrap_or("").into(),
+                                output: cap(text_of(&b["content"])),
+                                error: b["is_error"].as_bool().unwrap_or(false),
+                            },
+                        }),
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Codex tool output: a string, a list of text parts, or JSON with `output` and `metadata.exit_code`.
+fn codex_output(v: &Value) -> (String, bool) {
+    let text = match v {
+        Value::String(s) => s.clone(),
+        other => text_of(other),
+    };
+    if let Ok(j) = serde_json::from_str::<Value>(&text) {
+        if let Some(o) = j.get("output").and_then(Value::as_str) {
+            let code = j["metadata"]["exit_code"].as_i64().unwrap_or(0);
+            return (o.to_string(), code != 0);
+        }
+    }
+    let error = text.lines().take(3).any(|l| {
+        let l = l.trim();
+        (l.starts_with("Exit code:") || l.starts_with("Process exited with code")) && !l.ends_with(" 0")
+    });
+    (text, error)
+}
+
+fn codex(lines: impl Iterator<Item = (usize, String)>) -> Vec<Event> {
+    let mut out = Vec::new();
+    let mut last = (None, None);
+    for (n, line) in lines {
+        let Ok(v) = serde_json::from_str::<Value>(&line) else { continue };
+        let p = &v["payload"];
+        let ps = |k: &str| p.get(k).and_then(Value::as_str);
+        match v.get("type").and_then(Value::as_str).unwrap_or("") {
+            "session_meta" => {
+                let branch = p["git"]["branch"].as_str();
+                meta(&mut out, n, &mut last, ps("cwd"), branch, ps("id").or(ps("session_id")));
+            }
+            "turn_context" => {
+                let branch = last.1.clone();
+                meta(&mut out, n, &mut last, ps("cwd"), branch.as_deref(), None)
+            }
+            "compacted" => {
+                if let Some(m) = ps("message").filter(|m| !m.is_empty()) {
+                    out.push(Event { n, kind: EventKind::Summary(m.to_string()) });
+                }
+            }
+            "response_item" => match ps("type").unwrap_or("") {
+                "message" => {
+                    let t = text_of(&p["content"]);
+                    match ps("role") {
+                        Some("user") => push_user(&mut out, n, &t),
+                        Some("assistant") if !t.trim().is_empty() => out.push(Event { n, kind: EventKind::Assistant(t) }),
+                        _ => {}
+                    }
+                }
+                "function_call" | "custom_tool_call" | "local_shell_call" => {
+                    let input = match p.get("arguments").or(p.get("input")).or(p.get("action")) {
+                        Some(Value::String(s)) => serde_json::from_str(s).unwrap_or(Value::String(s.clone())),
+                        Some(o) => o.clone(),
+                        None => Value::Null,
+                    };
+                    let name = ps("name").unwrap_or(if ps("type") == Some("local_shell_call") { "shell" } else { "" });
+                    out.push(Event { n, kind: EventKind::ToolCall { id: ps("call_id").unwrap_or("").into(), name: name.into(), input } });
+                }
+                "function_call_output" | "custom_tool_call_output" | "local_shell_call_output" => {
+                    let (output, error) = codex_output(&p["output"]);
+                    out.push(Event { n, kind: EventKind::ToolResult { id: ps("call_id").unwrap_or("").into(), output: cap(output), error } });
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    out
+}
+
+/// OpenAI chat / Responses and Anthropic Messages arrays: `[...]`, `{"messages": [...]}`, or JSONL of messages.
+fn messages(raw: &str) -> Vec<Event> {
+    let list: Vec<Value> = match serde_json::from_str::<Value>(raw.trim()) {
+        Ok(Value::Array(a)) => a,
+        Ok(Value::Object(o)) => o.get("messages").or(o.get("input")).and_then(Value::as_array).cloned().unwrap_or_default(),
+        _ => raw.lines().filter_map(|l| serde_json::from_str(l).ok()).collect(),
+    };
+    let mut out = Vec::new();
+    for (n, m) in list.iter().enumerate() {
+        let role = m.get("role").and_then(Value::as_str).unwrap_or("");
+        let ty = m.get("type").and_then(Value::as_str).unwrap_or("");
+        // Responses API items
+        match ty {
+            "function_call" => {
+                let input = m["arguments"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+                out.push(Event { n, kind: EventKind::ToolCall { id: m["call_id"].as_str().unwrap_or("").into(), name: m["name"].as_str().unwrap_or("").into(), input } });
+                continue;
+            }
+            "function_call_output" => {
+                out.push(Event { n, kind: EventKind::ToolResult { id: m["call_id"].as_str().unwrap_or("").into(), output: text_of(&m["output"]), error: false } });
+                continue;
+            }
+            _ => {}
+        }
+        match role {
+            "tool" => out.push(Event {
+                n,
+                kind: EventKind::ToolResult { id: m["tool_call_id"].as_str().unwrap_or("").into(), output: text_of(&m["content"]), error: false },
+            }),
+            "user" | "assistant" => {
+                let content = &m["content"];
+                if let Value::String(t) = content {
+                    if role == "user" {
+                        push_user(&mut out, n, t)
+                    } else if !t.trim().is_empty() {
+                        out.push(Event { n, kind: EventKind::Assistant(t.clone()) })
+                    }
+                }
+                for b in content.as_array().into_iter().flatten() {
+                    match b.get("type").and_then(Value::as_str).unwrap_or("") {
+                        "text" | "input_text" | "output_text" => {
+                            let t = b["text"].as_str().unwrap_or("");
+                            if role == "user" {
+                                push_user(&mut out, n, t)
+                            } else if !t.trim().is_empty() {
+                                out.push(Event { n, kind: EventKind::Assistant(t.into()) })
+                            }
+                        }
+                        "tool_use" => out.push(Event {
+                            n,
+                            kind: EventKind::ToolCall { id: b["id"].as_str().unwrap_or("").into(), name: b["name"].as_str().unwrap_or("").into(), input: b["input"].clone() },
+                        }),
+                        "tool_result" => out.push(Event {
+                            n,
+                            kind: EventKind::ToolResult { id: b["tool_use_id"].as_str().unwrap_or("").into(), output: text_of(&b["content"]), error: b["is_error"].as_bool().unwrap_or(false) },
+                        }),
+                        _ => {}
+                    }
+                }
+                for c in m.get("tool_calls").and_then(Value::as_array).into_iter().flatten() {
+                    let f = &c["function"];
+                    let input = f["arguments"].as_str().and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
+                    out.push(Event { n, kind: EventKind::ToolCall { id: c["id"].as_str().unwrap_or("").into(), name: f["name"].as_str().unwrap_or("").into(), input } });
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}

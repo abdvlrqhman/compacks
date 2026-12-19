@@ -1,0 +1,112 @@
+//! Compacks: compaction that keeps what matters, for any AI agent harness.
+//!
+//! ```text
+//! transcript ──adapters──▶ events ──extract──▶ pack ──distill (optional LLM)──▶ pack
+//!                                                │
+//!                                   render (budget) ──▶ text the agent reads ──verify──▶ report
+//! ```
+//! Library entry points: [`build`], [`render::render`], [`verify::verify`], [`search`], [`expand`], [`handoff`].
+pub mod adapters;
+pub mod distill;
+pub mod extract;
+pub mod hooks;
+pub mod install;
+pub mod mcp;
+pub mod model;
+pub mod render;
+pub mod serve;
+pub mod store;
+pub mod verify;
+
+use adapters::{Format, Transcript};
+use model::*;
+use std::path::Path;
+
+/// Build the pack for a transcript: extract, then add the pins and earlier model output saved for it.
+pub fn build(path: &Path, format: Option<Format>) -> Result<(Pack, Transcript), String> {
+    let t = adapters::load(path, format)?;
+    let mut pack = extract::extract(&t.events, t.format.name());
+    pack.transcript = Some(path.to_string_lossy().into_owned());
+    attach(&mut pack);
+    Ok((pack, t))
+}
+
+/// Build a pack from transcript text already in memory (HTTP server, library callers).
+pub fn build_from_str(raw: &str, format: Option<Format>) -> (Pack, Transcript) {
+    let t = adapters::parse(raw, format.unwrap_or_else(|| adapters::detect(raw)));
+    let pack = extract::extract(&t.events, t.format.name());
+    (pack, t)
+}
+
+/// Add stored pins (project + session) and keep what `distill` and child agents added earlier.
+pub fn attach(pack: &mut Pack) {
+    let key = store::session_key(pack);
+    if let Some(old) = store::load_pack(&key) {
+        pack.narrative = old.narrative;
+        let kept: Vec<Item> = old.items.into_iter().filter(|i| matches!(i.source, Source::Llm | Source::Child)).collect();
+        pack.items.extend(kept);
+    }
+    let cwd = pack.env.cwd.clone().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+    pack.items.extend(store::pins(&cwd, Some(&key)));
+    extract::dedupe(&mut pack.items);
+}
+
+pub struct Hit {
+    pub n: usize,
+    pub label: &'static str,
+    pub snippet: String,
+}
+
+/// Every event containing all the words of `query` (case-insensitive), newest first.
+pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
+    let terms: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    if terms.is_empty() {
+        return vec![];
+    }
+    let mut hits = vec![];
+    for e in events.iter().rev() {
+        let text = e.kind.text();
+        let low = text.to_lowercase();
+        if !terms.iter().all(|t| low.contains(t.as_str())) {
+            continue;
+        }
+        let at = low.find(terms[0].as_str()).unwrap_or(0);
+        let start = text.char_indices().map(|(i, _)| i).take_while(|i| *i + 120 <= at).last().unwrap_or(0);
+        let snippet: String = text[start..].chars().take(260).collect();
+        hits.push(Hit { n: e.n, label: e.kind.label(), snippet: one_line(&snippet) });
+        if hits.len() >= limit {
+            break;
+        }
+    }
+    hits
+}
+
+/// The exact text of event `n` (and `around` events on each side).
+pub fn expand(events: &[Event], n: usize, around: usize) -> String {
+    let lo = n.saturating_sub(around);
+    let hi = n + around;
+    let mut out = String::new();
+    for e in events.iter().filter(|e| e.n >= lo && e.n <= hi) {
+        out.push_str(&format!("── ‹{}› {} ──\n{}\n", e.n, e.kind.label(), clip(&e.kind.text(), 20_000)));
+    }
+    if out.is_empty() {
+        out = format!("no event ‹{n}› in this transcript\n");
+    }
+    out
+}
+
+/// A brief for handing a task to another agent: every rule, pin, decision and dead end, plus the
+/// files, errors and identifiers that share words with the task.
+pub fn handoff(pack: &Pack, task: &str, budget: usize) -> String {
+    let words: Vec<String> = task.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '.').filter(|w| w.len() > 3).map(str::to_lowercase).collect();
+    let related = |it: &Item| {
+        let t = format!("{} {}", it.text, it.detail.as_deref().unwrap_or("")).to_lowercase();
+        words.iter().any(|w| t.contains(w.as_str()))
+    };
+    let mut p = pack.clone();
+    p.items.retain(|it| it.status == Status::Active && (it.must_keep() || matches!(it.kind, Kind::Decision | Kind::DeadEnd) || (matches!(it.kind, Kind::File | Kind::Error | Kind::Id | Kind::Task) && related(it))));
+    p.narrative = None;
+    let body = render::render(&p, &render::Options { budget, ..Default::default() });
+    let body = body.replacen("Your context was compacted. Below is the working state, read straight from the transcript", "Handoff brief from the delegating session: its rules, decisions and dead ends, and what relates to your task", 1);
+    format!("## Task\n{task}\n\n{body}")
+}

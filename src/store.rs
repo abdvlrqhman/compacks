@@ -1,0 +1,175 @@
+//! Where packs, checkpoints and pins live (`$COMPACKS_HOME`, default `~/.compacks`), and how a session's
+//! transcript is found from a folder. Plain JSON files: readable, diffable, no database.
+use crate::model::*;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn root() -> PathBuf {
+    std::env::var_os("COMPACKS_HOME").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".compacks"))
+}
+
+/// A session's folder name: its id when known, else a hash of its transcript path.
+pub fn session_key(pack: &Pack) -> String {
+    let raw = pack.session.clone().unwrap_or_else(|| format!("t{:016x}", fnv(pack.transcript.as_deref().unwrap_or("-"))));
+    raw.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect()
+}
+
+/// The project a folder belongs to: the nearest folder with `.git` (file or dir), else the folder itself.
+pub fn project_root(cwd: &Path) -> PathBuf {
+    let mut p = Some(cwd);
+    while let Some(d) = p {
+        if d.join(".git").exists() {
+            // A git worktree's `.git` is a file pointing at the main checkout: use the main checkout so
+            // project pins are shared across a project's worktrees.
+            if let Ok(t) = fs::read_to_string(d.join(".git")) {
+                if let Some(g) = t.trim().strip_prefix("gitdir: ") {
+                    if let Some(main) = Path::new(g).ancestors().find(|a| a.file_name().is_some_and(|n| n == ".git")).and_then(Path::parent) {
+                        return main.to_path_buf();
+                    }
+                }
+            }
+            return d.to_path_buf();
+        }
+        p = d.parent();
+    }
+    cwd.to_path_buf()
+}
+
+fn project_dir(cwd: &Path) -> PathBuf {
+    let r = project_root(cwd);
+    let name: String = r.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    root().join("projects").join(format!("{}-{:08x}", name, fnv(&r.to_string_lossy()) as u32))
+}
+
+fn write_atomic(path: &Path, data: &str) -> Result<(), String> {
+    if let Some(d) = path.parent() {
+        fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, data).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+pub fn load_pack(key: &str) -> Option<Pack> {
+    serde_json::from_str(&fs::read_to_string(root().join("sessions").join(key).join("pack.json")).ok()?).ok()
+}
+
+/// Save the pack; when its items changed, also keep a numbered checkpoint (for `compacks diff`).
+pub fn save_pack(pack: &Pack) -> Result<PathBuf, String> {
+    let dir = root().join("sessions").join(session_key(pack));
+    let path = dir.join("pack.json");
+    let json = serde_json::to_string_pretty(pack).map_err(|e| e.to_string())?;
+    let changed = fs::read_to_string(&path).ok().and_then(|o| serde_json::from_str::<Pack>(&o).ok()).is_none_or(|old| {
+        let ids = |p: &Pack| p.items.iter().map(|i| (i.id.clone(), i.status as u8, i.detail.clone())).collect::<Vec<_>>();
+        ids(&old) != ids(pack) || old.narrative != pack.narrative
+    });
+    if changed {
+        let n = fs::read_dir(dir.join("checkpoints")).map(|d| d.count()).unwrap_or(0) + 1;
+        write_atomic(&dir.join("checkpoints").join(format!("{n:04}.json")), &json)?;
+    }
+    write_atomic(&path, &json)?;
+    Ok(path)
+}
+
+pub fn checkpoints(key: &str) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(root().join("sessions").join(key).join("checkpoints")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    v.sort();
+    v
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Every future session in this project (and its worktrees) sees it.
+    Project,
+    Session,
+}
+
+pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> Result<PathBuf, String> {
+    let path = match (scope, session) {
+        (Scope::Session, Some(s)) => root().join("sessions").join(s).join("pins.jsonl"),
+        _ => project_dir(cwd).join("pins.jsonl"),
+    };
+    if let Some(d) = path.parent() {
+        fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    use std::io::Write;
+    let mut f = fs::OpenOptions::new().create(true).append(true).open(&path).map_err(|e| e.to_string())?;
+    writeln!(f, "{}", serde_json::to_string(item).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+/// Pins for a folder (project scope) and a session. A later pin with the same id replaces an earlier one;
+/// a pin with status `superseded` retires it.
+pub fn pins(cwd: &Path, session: Option<&str>) -> Vec<Item> {
+    let mut files = vec![project_dir(cwd).join("pins.jsonl")];
+    if let Some(s) = session {
+        files.push(root().join("sessions").join(s).join("pins.jsonl"));
+    }
+    let mut out: Vec<Item> = vec![];
+    for f in files {
+        for line in fs::read_to_string(f).unwrap_or_default().lines() {
+            if let Ok(it) = serde_json::from_str::<Item>(line) {
+                out.retain(|o| o.id != it.id);
+                out.push(it);
+            }
+        }
+    }
+    out.retain(|i| i.status != Status::Superseded);
+    out
+}
+
+fn mtime(p: &Path) -> SystemTime {
+    fs::metadata(p).and_then(|m| m.modified()).unwrap_or(SystemTime::UNIX_EPOCH)
+}
+
+fn claude_dir() -> PathBuf {
+    std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".claude"))
+}
+
+fn codex_dir() -> PathBuf {
+    std::env::var_os("CODEX_HOME").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".codex"))
+}
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() && depth > 0 {
+            walk(&p, out, depth - 1);
+        } else if p.extension().is_some_and(|x| x == "jsonl") {
+            out.push(p);
+        }
+    }
+}
+
+/// The newest transcript of a session started in `cwd`, across the harnesses Compacks can read.
+pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
+    let mut found: Vec<PathBuf> = vec![];
+    // Claude Code: ~/.claude/projects/<cwd with every non-alphanumeric char as '-'>/<session>.jsonl
+    let enc: String = cwd.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    walk(&claude_dir().join("projects").join(enc), &mut found, 0);
+    // Codex: ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl, matched on the cwd in its first line.
+    let mut codex = vec![];
+    walk(&codex_dir().join("sessions"), &mut codex, 3);
+    codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    let want = cwd.to_string_lossy();
+    for p in codex.into_iter().take(40) {
+        let head = fs::read_to_string(&p).ok().and_then(|t| t.lines().next().map(String::from)).unwrap_or_default();
+        if head.contains(&format!("\"cwd\":\"{want}\"")) {
+            found.push(p);
+            break;
+        }
+    }
+    // DevDash: its own Claude-shaped transcripts for ACP harnesses.
+    if let Ok(id) = std::env::var("DEVDASH_SESSION_ID") {
+        let p = home_dir().join(".local/share/devdash/sessions").join(format!("{id}.jsonl"));
+        if p.exists() {
+            found.push(p);
+        }
+    }
+    found.into_iter().max_by_key(|p| mtime(p))
+}
