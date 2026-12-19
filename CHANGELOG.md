@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.3
+
+- `compacks report [--json]`: every compaction in this machine's Claude Code, Codex and DevDash history, and what
+  the harness summary, the Compacks pack and summary + repair kept, overall, by kind and across whole sessions.
+  Numbers only, so the output is safe to share.
+- `compacks init`: a Claude Code MCP server added earlier counts as done ("already added"), not as a failure.
+- Arabic: rules, decisions and dead ends are recognized in Arabic (formal and the common dialects); `؟` ends a
+  sentence. More English dead-end and decision phrasings too.
+- The token budget reserves a share per section (errors, files, plan, delegations, decisions, dead ends, …) before
+  filling the rest by weight, so a session with hundreds of changed files can't push its open errors out. Tool
+  errors that aren't commands rank higher.
+- An older rule that closely matches a newer one is marked "older: a newer rule above may replace it"; rules are
+  listed newest first and the section says a newer rule wins.
+- Redaction catches Google API keys of non-standard length.
+- On the 45 real compactions: pack 97% → 98% (76 Arabic rules now counted), changed files 92% → 94%.
+
 ## 0.2.2
 
 Every install path checked against the real agent CLIs (see docs/install.md):

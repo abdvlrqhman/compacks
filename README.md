@@ -119,6 +119,7 @@ its id and folder, until it is done.
 ```text
 compacks init                     wire every agent on this machine
 compacks verify                   how much did my last compaction lose?
+compacks report                   …and every compaction on this machine?
 compacks pack [--budget 4000]     the working state, now
 compacks search <query> [--all]   search everything, compacted parts and past sessions too
 compacks pin decision "…"         keep something across every compaction and session

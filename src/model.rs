@@ -93,7 +93,7 @@ pub enum Kind {
 impl Kind {
     pub fn title(self) -> &'static str {
         match self {
-            Kind::Constraint => "Rules the user set (verbatim, always follow)",
+            Kind::Constraint => "Rules the user set (verbatim, newest first; a newer rule wins)",
             Kind::Goal => "Goal",
             Kind::Decision => "Decisions",
             Kind::DeadEnd => "Dead ends (do not retry)",

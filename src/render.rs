@@ -89,12 +89,45 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     pool.sort_by_key(|it| (!it.must_keep(), -it.weight));
     let header = header(pack, o.missing_from.is_some());
     let mut used = tokens(&header) + tokens(pack.narrative.as_deref().unwrap_or("")) + 60;
+    // Must-keep items always go in. Then each kind gets a reserved share of what is left, so one long section
+    // (a session with hundreds of files) can't push out another (its open errors); then the rest by weight.
+    let cost = |it: &Item| tokens(&line(it)) + 1;
+    let mut taken = vec![false; pool.len()];
+    for (i, it) in pool.iter().enumerate().filter(|(_, it)| it.must_keep()) {
+        used += cost(it);
+        taken[i] = true;
+    }
+    let left = o.budget.saturating_sub(used);
+    let share = |k: Kind| -> usize {
+        let pct = match k {
+            Kind::Error | Kind::File => 18,
+            Kind::Task | Kind::Delegation | Kind::Ask => 10,
+            Kind::Decision | Kind::DeadEnd => 8,
+            Kind::Goal => 6,
+            Kind::Id => 4,
+            _ => 0,
+        };
+        left * pct / 100
+    };
+    let mut per_kind: BTreeMap<Kind, usize> = BTreeMap::new();
+    for (i, it) in pool.iter().enumerate() {
+        let (c, spent) = (cost(it), per_kind.get(&it.kind).copied().unwrap_or(0));
+        if !taken[i] && spent + c <= share(it.kind) && used + c <= o.budget {
+            used += c;
+            *per_kind.entry(it.kind).or_default() += c;
+            taken[i] = true;
+        }
+    }
+    for (i, it) in pool.iter().enumerate() {
+        if !taken[i] && used + cost(it) <= o.budget {
+            used += cost(it);
+            taken[i] = true;
+        }
+    }
     let mut chosen: Vec<&Item> = vec![];
     let mut dropped: BTreeMap<Kind, usize> = BTreeMap::new();
-    for it in pool {
-        let cost = tokens(&line(it)) + 1;
-        if it.must_keep() || used + cost <= o.budget {
-            used += cost;
+    for (i, it) in pool.into_iter().enumerate() {
+        if taken[i] {
             chosen.push(it);
         } else {
             *dropped.entry(it.kind).or_default() += 1;

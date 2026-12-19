@@ -16,6 +16,7 @@ pub mod mcp;
 pub mod model;
 pub mod redact;
 pub mod render;
+pub mod report;
 pub mod serve;
 pub mod store;
 pub mod ui;

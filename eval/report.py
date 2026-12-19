@@ -141,6 +141,8 @@ md += """
 
 ## Re-run it
 
+On your own machine, `compacks report` runs section 1 over every compaction in your history (numbers only).
+
 ```sh
 cargo build --release --examples
 ./target/release/examples/bench /tmp/compacks-bench ~/.claude/projects/*/*.jsonl   # needs sessions that compacted

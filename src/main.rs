@@ -9,6 +9,7 @@ const HELP: &str = "USAGE
   compacks init [harness…]       wire Compacks into your agents (all found)
   compacks pack [transcript]     the compact pack for a session
   compacks verify [transcript]   what the harness's own summary lost
+  compacks report [--json]       what every compaction on this machine lost
   compacks search <query>        this session, compacted parts too (--all)
   compacks expand <n>            exact text of transcript event ‹n›
   compacks pin <kind> <text>     constraint · decision · dead_end · note
@@ -284,6 +285,56 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                 }
                 Some(other) => return Err(format!("unknown `archive {other}` (import, list, remove, clear)")),
             }
+            Ok(())
+        }
+        "report" => {
+            let files = if a.pos.is_empty() { compacks::report::discover() } else { a.pos.iter().map(PathBuf::from).collect() };
+            let t = compacks::report::report(&files);
+            if a.has("--json") {
+                println!("{}", serde_json::to_string_pretty(&t).unwrap());
+                return Ok(());
+            }
+            if t.compactions == 0 {
+                println!("{}", ui::muted("no compactions with a readable summary found on this machine yet"));
+                return Ok(());
+            }
+            let f = t.facts.max(1) as f64;
+            let harnesses = t.by_harness.iter().map(|(h, n)| format!("{h} {n}")).collect::<Vec<_>>().join(", ");
+            println!(
+                "\n  {}  {}",
+                ui::bold(&format!("{} compactions", t.compactions)),
+                ui::muted(&format!("in {} sessions ({harnesses}) · {} facts that had to survive them", t.sessions, t.facts))
+            );
+            println!();
+            for (label, k, extra) in [
+                ("the harness summary", &t.native, format!("{} tokens", t.native.median_tokens)),
+                ("the Compacks pack", &t.pack, format!("{} tokens, no model", t.pack.median_tokens)),
+                ("summary + Compacks repair", &t.summary_plus_repair, format!("+{} tokens", t.summary_plus_repair.median_tokens)),
+            ] {
+                let frac = k.kept as f64 / f;
+                println!(
+                    "  {:<27} {} {}  {}",
+                    ui::text(label),
+                    ui::bar(frac, 24),
+                    ui::bold(&format!("{:>4.0}%", frac * 100.0)),
+                    ui::muted(&format!("median {extra}"))
+                );
+            }
+            println!("\n  {}", ui::muted("by kind                    summary   compacks"));
+            for (kind, (n, p, total)) in &t.by_kind {
+                let pct = |x: &usize| format!("{:.0}%", 100.0 * *x as f64 / (*total).max(1) as f64);
+                println!("  {:<27}{:>7}   {:>8}   {}", ui::text(kind), pct(n), pct(p), ui::dim(&format!("of {total}")));
+            }
+            let (req, sn, sp) = t.cumulative;
+            println!(
+                "\n  {}",
+                ui::muted(&format!(
+                    "across whole sessions: summaries keep {:.0}% of {req} facts, Compacks {:.0}%",
+                    100.0 * sn as f64 / req.max(1) as f64,
+                    100.0 * sp as f64 / req.max(1) as f64
+                ))
+            );
+            println!("  {}\n", ui::dim("numbers only: safe to share (compacks report --json)"));
             Ok(())
         }
         "pins" => {
