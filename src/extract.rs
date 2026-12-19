@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
 static CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(never|don'?t|do not|must( not)?|always|only use|avoid|stop|no more|make sure|prefer|should ?n[o']?t|shouldn't|without|not allowed|forbidden|required|keep it|has to|have to|should|make it|prefer|recommend|we want|i want)\b").unwrap()
+    Regex::new(r"(?i)\b(never|don'?t|do not|must( not)?|always|only use|avoid|stop|no more|make sure|prefer|should ?n[o']?t|shouldn't|without|not allowed|forbidden|required|keep|has to|have to|should|make it|prefer|recommend|we want|i want)\b").unwrap()
 });
 static DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(didn'?t work|did not work|doesn'?t work|does not work|failed because|dead end|won'?t work|not possible|ruled out|reverted|reverting|abandon(ed)?|gave up on|hangs?\b|broken because)").unwrap()
@@ -21,7 +21,7 @@ static ERROR_LINE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(^|\s)(error(\[\w+\])?:|exception|traceback|panicked|failed|fatal:|cannot |can't |not found|denied|undefined|segmentation fault|assert)").unwrap()
 });
 static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://[^\s)>\]"'`,|]+"#).unwrap());
-static SHA_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*(?:\*\s+)?([0-9a-f]{7,12})\s+(\S.{0,80})").unwrap());
+static SHA_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*(?:\*\s+)?(?:\[[\w./-]+ )?([0-9a-f]{7,12})\]?\s+(\S.{0,80})").unwrap());
 static PR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:PR|pull request|issue|task)\s?#\d+\b").unwrap());
 static BRANCH_CMD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"git (?:checkout -b|switch -c|branch|worktree add\s+\S+\s+-b)\s+([\w./-]+)").unwrap());
 static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?]\s+|\n+").unwrap());
@@ -289,9 +289,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         d.id = s(&j, &["id", "task_id", "session_id", "agentId"]).map(String::from);
                         let st = s(&j, &["status"]).unwrap_or("");
                         d.done = matches!(st, "done" | "completed" | "finished");
-                        if let Some(f) = s(&j, &["folder", "worktree", "branch"]) {
-                            d.result = format!("{st} · {f}");
-                        }
+                        d.result = s(&j, &["folder", "worktree", "branch"]).unwrap_or("").to_string();
                     } else {
                         // Claude Code's Task returns when the subagent is done
                         d.done = !output.contains("started") && !output.contains("running in the background");

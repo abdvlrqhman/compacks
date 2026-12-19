@@ -1,0 +1,33 @@
+[
+ {
+  "role": "system",
+  "content": "You are a coding agent."
+ },
+ {
+  "role": "user",
+  "content": "Add Stripe webhooks to services/billing. Use pnpm, never npm."
+ },
+ {
+  "role": "assistant",
+  "content": null,
+  "tool_calls": [
+   {
+    "id": "t1",
+    "type": "function",
+    "function": {
+     "name": "write_file",
+     "arguments": "{\"path\": \"services/billing/src/webhooks.ts\", \"content\": \"...\"}"
+    }
+   }
+  ]
+ },
+ {
+  "role": "tool",
+  "tool_call_id": "t1",
+  "content": "ok"
+ },
+ {
+  "role": "assistant",
+  "content": "Created the webhook handler. Going with express.raw() for signature checks."
+ }
+]

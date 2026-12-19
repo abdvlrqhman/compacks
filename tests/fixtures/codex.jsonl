@@ -1,0 +1,12 @@
+{"type": "session_meta", "payload": {"id": "5d0c6a52-9f1e-4c2b-8a77-3e1f0b9d2c41", "cwd": "/home/dev/acme", "git": {"branch": "main"}}}
+{"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<environment_context>cwd: /home/dev/acme</environment_context>"}]}}
+{"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Add Stripe webhooks to services/billing. Use pnpm, never npm. Never edit migrations/0001_init.sql."}]}}
+{"type": "response_item", "payload": {"type": "function_call", "name": "shell", "call_id": "c1", "arguments": "{\"command\": [\"bash\", \"-lc\", \"pnpm test\"]}"}}
+{"type": "response_item", "payload": {"type": "function_call_output", "call_id": "c1", "output": "{\"output\": \"Error: No signatures found matching the expected signature\", \"metadata\": {\"exit_code\": 1}}"}}
+{"type": "response_item", "payload": {"type": "custom_tool_call", "name": "apply_patch", "call_id": "c2", "input": "*** Begin Patch\n*** Update File: services/billing/src/server.ts\n@@\n-app.use(express.json())\n+app.use(express.raw())\n*** Add File: services/billing/src/idempotency.ts\n+export {}\n*** End Patch"}}
+{"type": "response_item", "payload": {"type": "custom_tool_call_output", "call_id": "c2", "output": "Success"}}
+{"type": "response_item", "payload": {"type": "function_call", "name": "shell", "call_id": "c3", "arguments": "{\"command\": [\"bash\", \"-lc\", \"pnpm test\"]}"}}
+{"type": "response_item", "payload": {"type": "function_call_output", "call_id": "c3", "output": "{\"output\": \"Tests 31 passed\", \"metadata\": {\"exit_code\": 0}}"}}
+{"type": "response_item", "payload": {"type": "function_call", "name": "update_plan", "call_id": "c4", "arguments": "{\"plan\": [{\"step\": \"Verify signatures\", \"status\": \"completed\"}, {\"step\": \"Idempotency store with 24h TTL\", \"status\": \"in_progress\"}]}"}}
+{"type": "compacted", "payload": {"message": "Added webhooks; tests pass."}}
+{"type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Signature verification works now; the idempotency store is next."}]}}

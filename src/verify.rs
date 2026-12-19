@@ -2,7 +2,7 @@
 //! narrative) still contain what matters? Deterministic substring checks against the pack's facts,
 //! plus a hallucination check for file paths the transcript never mentioned.
 use crate::model::*;
-use crate::render::{needle, required};
+use crate::render::{kept, required};
 use regex_lite::Regex;
 use serde::Serialize;
 use std::sync::LazyLock;
@@ -28,11 +28,11 @@ pub struct Missing {
 }
 
 pub fn verify(pack: &Pack, text: &str, transcript_text: Option<&str>) -> Report {
-    let hay = text.to_lowercase();
+    let hay = one_line(text).to_lowercase();
     let req: Vec<&Item> = pack.items.iter().filter(|it| required(it) && it.status != Status::Superseded).collect();
     let missing: Vec<Missing> = req
         .iter()
-        .filter(|it| !hay.contains(&needle(it).to_lowercase()))
+        .filter(|it| !kept(it, &hay))
         .map(|it| Missing { kind: it.kind, text: clip(&it.text, 160), refs: it.refs.clone() })
         .collect();
     let invented_paths = match transcript_text {

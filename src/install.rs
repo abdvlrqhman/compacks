@@ -6,6 +6,14 @@ use serde_json::{Value, json};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+fn ok(msg: &str) {
+    println!("  {} {}", crate::ui::cyan("✓"), crate::ui::text(msg));
+}
+
+fn note(msg: &str) {
+    println!("  {}", crate::ui::muted(msg.trim_start()));
+}
+
 pub const HARNESSES: [&str; 5] = ["claude", "codex", "gemini", "opencode", "cursor"];
 
 /// How hooks and MCP configs should call us: `compacks` when it is on PATH, else this binary's full path.
@@ -97,9 +105,9 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                 let mut s = read_json(&settings_path)?;
                 if add_hooks(&mut s, &cmd) {
                     write_json(&settings_path, &s, dry)?;
-                    println!("✓ Claude Code: hooks (PreCompact, SessionStart, Stop, SubagentStart) in {}", settings_path.display());
+                    ok(&format!("Claude Code: hooks (PreCompact, SessionStart, Stop, SubagentStart) in {}", settings_path.display()));
                 } else {
-                    println!("✓ Claude Code: hooks already in {}", settings_path.display());
+                    ok(&format!("Claude Code: hooks already in {}", settings_path.display()));
                 }
                 // MCP: project scope is a plain file; user scope belongs to the `claude` CLI.
                 if project {
@@ -107,40 +115,40 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                     let mut m = read_json(&p)?;
                     m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
                     write_json(&p, &m, dry)?;
-                    println!("✓ Claude Code: MCP server in {}", p.display());
+                    ok(&format!("Claude Code: MCP server in {}", p.display()));
                 } else if !dry && std::process::Command::new("claude").args(["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"]).output().is_ok_and(|o| o.status.success()) {
-                    println!("✓ Claude Code: MCP server added (user scope)");
+                    ok(&format!("Claude Code: MCP server added (user scope)"));
                 } else {
-                    println!("  Claude Code MCP: run `claude mcp add --scope user compacks -- {cmd} mcp`");
+                    note(&format!("  Claude Code MCP: run `claude mcp add --scope user compacks -- {cmd} mcp`"));
                 }
             }
             "codex" => {
                 let p = home.join(".codex/config.toml");
                 let cur = fs::read_to_string(&p).unwrap_or_default();
                 if cur.contains("[mcp_servers.compacks]") {
-                    println!("✓ Codex: MCP server already in {}", p.display());
+                    ok(&format!("Codex: MCP server already in {}", p.display()));
                 } else {
                     let block = format!("\n[mcp_servers.compacks]\ncommand = {}\nargs = [\"mcp\"]\n", json!(cmd));
                     write(&p, &(cur + &block), dry)?;
-                    println!("✓ Codex: MCP server in {}", p.display());
+                    ok(&format!("Codex: MCP server in {}", p.display()));
                 }
-                println!("  Codex hooks: install the plugin for automatic restore after compaction (see docs/install.md#codex)");
+                note(&format!("  Codex hooks: install the plugin for automatic restore after compaction (see docs/install.md#codex)"));
             }
             "gemini" | "cursor" => {
                 let p = if h == "gemini" { home.join(".gemini/settings.json") } else { home.join(".cursor/mcp.json") };
                 let mut m = read_json(&p)?;
                 m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
                 write_json(&p, &m, dry)?;
-                println!("✓ {}: MCP server in {}", if h == "gemini" { "Gemini CLI" } else { "Cursor" }, p.display());
+                ok(&format!("{}: MCP server in {}", if h == "gemini" { "Gemini CLI" } else { "Cursor" }, p.display()));
             }
             "opencode" => {
                 let p = home.join(".config/opencode/opencode.json");
                 let mut m = read_json(&p)?;
                 m.as_object_mut().unwrap().entry("mcp").or_insert_with(|| json!({}))["compacks"] = json!({ "type": "local", "command": [cmd, "mcp"], "enabled": true });
                 write_json(&p, &m, dry)?;
-                println!("✓ OpenCode: MCP server in {}", p.display());
+                ok(&format!("OpenCode: MCP server in {}", p.display()));
             }
-            other => println!("  unknown harness `{other}` (known: {})", HARNESSES.join(", ")),
+            other => note(&format!("  unknown harness `{other}` (known: {})", HARNESSES.join(", "))),
         }
     }
     Ok(())

@@ -1,37 +1,63 @@
 use compacks::adapters::Format;
 use compacks::model::*;
 use compacks::render::{self, Options};
-use compacks::{distill, hooks, install, mcp, serve, store, verify};
+use compacks::{distill, hooks, install, mcp, serve, store, ui, verify};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const HELP: &str = "compacks — compaction that keeps what matters, for any AI agent harness
+const HELP: &str = "USAGE
+  compacks init [harness…]       wire Compacks into your agents (all found)
+  compacks pack [transcript]     the compact pack for a session
+  compacks verify [transcript]   what the harness's own summary lost
+  compacks search <query>        search everything, compacted parts too
+  compacks expand <n>            exact text of transcript event ‹n›
+  compacks pin <kind> <text>     constraint · decision · dead_end · note
+  compacks handoff <task>        brief for delegating to another agent
+  compacks distill --llm <cmd>   add a narrative with any CLI model
+  compacks diff                  what changed since the last saved pack
+  compacks prompt                drop-in prompt for a harness's compactor
+  compacks mcp · hook · serve    MCP server · lifecycle hooks · HTTP API
 
-USAGE
-  compacks init [claude|codex|gemini|opencode|cursor|all] [--project] [--dry-run]
-                                      wire Compacks into your harnesses (default: every one found)
-  compacks pack [TRANSCRIPT]          the compact pack for a session (default: newest in this folder)
-        --budget N   token budget (4000)      --json        pack as JSON
-        --format F   claude|codex|messages    --summary F   repair mode: only what file F lacks
-        --save       store it (for diff, restore)
-  compacks verify [TRANSCRIPT] [--summary FILE]
-                                      what a summary lost (default: the harness's own last summary)
-  compacks search QUERY [--limit N]   search the full transcript, compacted parts included
-  compacks expand N [--around K]      exact text of transcript event ‹N›
-  compacks pin KIND TEXT [--why W] [--session]
-                                      pin a constraint|decision|dead_end|note|task|id (project scope by default)
-  compacks handoff TASK [--budget N]  brief for delegating TASK to another agent
-  compacks distill [TRANSCRIPT] --llm CMD
-                                      add the model half (narrative, decisions, dead ends) with any CLI model,
-                                      e.g. --llm 'claude -p' | 'codex exec' | 'gemini -p' | 'ollama run qwen3'
-  compacks diff [TRANSCRIPT]          what changed between the last two saved packs
-  compacks prompt                     a compaction prompt for harnesses that accept a custom one
-  compacks hook                       lifecycle hook entry (Claude Code, Codex): JSON on stdin
-  compacks mcp                        MCP server on stdio
-  compacks serve [--addr HOST:PORT]   HTTP API (default 127.0.0.1:$PORT or :7377)
+OPTIONS
+  --transcript <path>   which session (default: newest in this folder)
+  --budget <tokens>     size of the pack (4000)
+  --summary <file>      compare or repair against a summary
+  --format <f>          claude · codex · messages (auto-detected)
+  --json                machine-readable output
+  --project, --dry-run  init: this project only · show, change nothing
 
-Every command that reads a transcript takes --transcript PATH (or $COMPACKS_TRANSCRIPT).
-Docs: https://github.com/abdvlrqhman/compacks · by Spacie, https://spacie.net";
+HARNESSES
+  claude · codex · gemini · opencode · cursor · any MCP client
+
+EXAMPLES
+  compacks init                       one command, every agent on this machine
+  compacks verify                     how much did my last compaction lose?
+  compacks distill --llm 'claude -p'  or 'codex exec', 'gemini -p', 'ollama run'
+
+  https://github.com/abdvlrqhman/compacks";
+
+/// Help with the mark on top; command names in cyan, flags muted.
+fn help() -> String {
+    let body = HELP
+        .lines()
+        .map(|l| {
+            if !l.is_empty() && l.chars().all(|c| c.is_ascii_uppercase()) {
+                ui::accent(l)
+            } else if let Some(rest) = l.strip_prefix("  compacks ") {
+                let (usage, desc) = rest.split_at(rest.find("  ").unwrap_or(rest.len()));
+                let (cmd, args) = usage.split_once(' ').unwrap_or((usage, ""));
+                format!("  {} {} {}{}", ui::dim("compacks"), ui::cyan(cmd), ui::text(args), ui::muted(desc))
+            } else if let Some(rest) = l.strip_prefix("  --") {
+                let (flag, desc) = rest.split_at(rest.find("  ").unwrap_or(rest.len()));
+                format!("  {}{}", ui::text(&format!("--{flag}")), ui::muted(desc))
+            } else {
+                ui::muted(l)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("\n{}\n\n{body}\n\n", ui::banner())
+}
 
 struct Args {
     pos: Vec<String>,
@@ -96,7 +122,7 @@ fn main() -> ExitCode {
             Ok(())
         }
         "" | "help" | "-h" | "--help" => {
-            println!("{HELP}");
+            print!("{}", help());
             Ok(())
         }
         "-V" | "--version" | "version" => {
@@ -108,7 +134,7 @@ fn main() -> ExitCode {
     match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("compacks: {e}");
+            eprintln!("{} {e}", ui::red("compacks:"));
             ExitCode::FAILURE
         }
     }
@@ -123,7 +149,8 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             }
             let summary = a.get("--summary").map(std::fs::read_to_string).transpose().map_err(|e| e.to_string())?;
             let fmt = if a.has("--json") { render::Format::Json } else { render::Format::Markdown };
-            print!("{}", render::render(&pack, &Options { budget: a.num("--budget", 4000)?, format: fmt, missing_from: summary.as_deref() }));
+            let out = render::render(&pack, &Options { budget: a.num("--budget", 4000)?, format: fmt, missing_from: summary.as_deref() });
+            print!("{}", if fmt == render::Format::Markdown { ui::pack(&out) } else { out });
             Ok(())
         }
         "verify" => {
@@ -138,12 +165,16 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                 println!("{}", serde_json::to_string_pretty(&r).unwrap());
                 return Ok(());
             }
-            println!("kept {}/{} required facts ({:.0}%)", r.kept, r.required, r.score * 100.0);
+            let pct = format!("{:.0}%", r.score * 100.0);
+            println!("\n  {}  {} {}  {}\n", ui::bold("kept"), ui::bar(r.score, 28), ui::bold(&pct), ui::muted(&format!("{} of {} facts that must survive compaction", r.kept, r.required)));
             for m in &r.missing {
-                println!("  lost  {:<11} {}{}", format!("{:?}", m.kind).to_lowercase(), m.text, m.refs.first().map(|n| format!("  ‹{n}›")).unwrap_or_default());
+                println!("  {}  {}  {}{}", ui::red("lost"), ui::muted(&format!("{:<10}", format!("{:?}", m.kind).to_lowercase())), ui::text(&m.text), m.refs.first().map(|n| ui::dim(&format!("  ‹{n}›"))).unwrap_or_default());
             }
             for p in &r.invented_paths {
-                println!("  invented path  {p}");
+                println!("  {}  {}", ui::red("invented"), ui::text(p));
+            }
+            if !r.missing.is_empty() {
+                println!("\n  {}", ui::muted("Compacks restores every one of these after compaction: compacks init"));
             }
             Ok(())
         }
@@ -151,7 +182,7 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let q = a.pos.join(" ");
             let t = compacks::adapters::load(&transcript(a, None)?, format(a)?)?;
             for h in compacks::search(&t.events, &q, a.num("--limit", 12)?) {
-                println!("‹{}› {:<11} {}", h.n, h.label, h.snippet);
+                println!("{} {} {}", ui::cyan(&format!("‹{}›", h.n)), ui::muted(&format!("{:<11}", h.label)), ui::text(&h.snippet));
             }
             Ok(())
         }
@@ -171,7 +202,9 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
             let session = if a.has("--session") { transcript(a, None).ok().and_then(|p| compacks::build(&p, None).ok()).map(|(p, _)| store::session_key(&p)) } else { None };
             let scope = if session.is_some() { store::Scope::Session } else { store::Scope::Project };
-            println!("pinned → {}", store::add_pin(&cwd, session.as_deref(), scope, &item)?.display());
+            let path = store::add_pin(&cwd, session.as_deref(), scope, &item)?;
+            println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
+            println!("  {}", ui::dim(&path.display().to_string()));
             Ok(())
         }
         "handoff" => {
@@ -226,7 +259,10 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let addr = a.get("--addr").map(String::from).unwrap_or_else(|| format!("127.0.0.1:{}", std::env::var("PORT").unwrap_or_else(|_| "7377".into())));
             serve::run(&addr)
         }
-        "init" => install::init(&a.pos, a.has("--project"), a.has("--dry-run")),
+        "init" => {
+            println!("\n{}\n", ui::banner());
+            install::init(&a.pos, a.has("--project"), a.has("--dry-run"))
+        }
         other => Err(format!("unknown command `{other}` (compacks --help)")),
     }
 }

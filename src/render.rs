@@ -38,8 +38,11 @@ fn line(it: &Item) -> String {
     let detail = it.detail.as_deref().map(|d| format!(" — {d}")).unwrap_or_default();
     match it.kind {
         Kind::Goal | Kind::Ask | Kind::Note => {
-            let body = it.text.lines().map(|l| format!("> {l}")).collect::<Vec<_>>().join("\n");
-            format!("{body}\n> {}{}", detail.trim_start_matches(" — "), refs(&it.refs)).trim_end_matches("\n> ").to_string()
+            let mut body = it.text.trim().lines().map(|l| format!("> {l}")).collect::<Vec<_>>().join("\n");
+            if let Some(d) = &it.detail {
+                body.push_str(&format!("\n> _({d})_"));
+            }
+            body + &refs(&it.refs)
         }
         Kind::File | Kind::Command => format!("- {mark}`{}`{detail}{}", it.text, refs(&it.refs)),
         _ => format!("- {mark}{}{detail}{}", it.text, refs(&it.refs)),
@@ -50,6 +53,14 @@ fn line(it: &Item) -> String {
 pub fn needle(it: &Item) -> String {
     let t = one_line(&it.text);
     t.chars().take(if it.kind == Kind::File { 200 } else { 60 }).collect()
+}
+
+/// Does `hay` (lowercased) keep this item? A file also counts when named by its file name.
+pub fn kept(it: &Item, hay: &str) -> bool {
+    if hay.contains(&needle(it).to_lowercase()) {
+        return true;
+    }
+    it.kind == Kind::File && it.text.rsplit('/').next().is_some_and(|b| b.len() >= 6 && hay.contains(&b.to_lowercase()))
 }
 
 /// Items a summary must contain, or it lost something that matters.
@@ -66,8 +77,8 @@ pub fn required(it: &Item) -> bool {
 pub fn render(pack: &Pack, o: &Options) -> String {
     let mut pool: Vec<&Item> = pack.items.iter().filter(|it| it.status != Status::Superseded).collect();
     if let Some(summary) = o.missing_from {
-        let hay = summary.to_lowercase();
-        pool.retain(|it| it.must_keep() || (required(it) && !hay.contains(&needle(it).to_lowercase())) || it.kind == Kind::DeadEnd || it.kind == Kind::Decision);
+        let hay = one_line(summary).to_lowercase();
+        pool.retain(|it| it.must_keep() || (required(it) && !kept(it, &hay)) || it.kind == Kind::DeadEnd || it.kind == Kind::Decision);
     }
     // Must-keep first, then by weight.
     pool.sort_by_key(|it| (!it.must_keep(), -it.weight));

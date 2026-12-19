@@ -16,6 +16,7 @@ pub mod model;
 pub mod render;
 pub mod serve;
 pub mod store;
+pub mod ui;
 pub mod verify;
 
 use adapters::{Format, Transcript};
