@@ -68,8 +68,21 @@ struct Args {
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
-        const VALUED: [&str; 12] =
-            ["--format", "--budget", "--summary", "--transcript", "--limit", "--around", "--why", "--llm", "--addr", "--text", "--timeout", "--replaces"];
+        const VALUED: [&str; 13] = [
+            "--format",
+            "--budget",
+            "--summary",
+            "--transcript",
+            "--limit",
+            "--around",
+            "--why",
+            "--llm",
+            "--addr",
+            "--text",
+            "--timeout",
+            "--replaces",
+            "--max-ms",
+        ];
         let (mut pos, mut flags) = (vec![], vec![]);
         let mut it = raw.into_iter();
         while let Some(a) = it.next() {
@@ -201,7 +214,8 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         "search" => {
             let q = a.pos.join(" ");
             if a.has("--all") {
-                println!("{}", compacks::search_all(&std::env::current_dir().map_err(|e| e.to_string())?, &q, a.num("--limit", 20)?));
+                let budget = a.get("--max-ms").map(|_| a.num("--max-ms", 0).map(|ms| std::time::Duration::from_millis(ms as u64))).transpose()?;
+                println!("{}", compacks::search_all(&std::env::current_dir().map_err(|e| e.to_string())?, &q, a.num("--limit", 20)?, budget));
                 return Ok(());
             }
             let t = compacks::adapters::load(&transcript(a, None)?, format(a)?)?;
