@@ -130,23 +130,39 @@ pub fn show(e: &Entry) -> String {
     out
 }
 
-/// Entries containing every term (case-insensitive, Arabic normalized): (Unix seconds, result line).
-pub fn hits(cwd: &Path, terms: &[String]) -> Vec<(i64, String)> {
-    let mut out = vec![];
+pub struct Hit {
+    pub secs: i64,
+    pub line: String,
+    /// Only some of the query's words matched.
+    pub partial: bool,
+}
+
+/// Entries containing every term (case-insensitive, Arabic normalized), newest first; then, when those are fewer
+/// than `max`, entries containing at least half of the terms, most matched words first, marked partial.
+pub fn hits(cwd: &Path, terms: &[String], max: usize) -> Vec<Hit> {
+    if terms.is_empty() {
+        return vec![];
+    }
+    let mut scored: Vec<(usize, Hit)> = vec![];
     for e in load(cwd) {
         let hay = e.haystack();
         let low = arabic(&hay.to_lowercase());
-        if terms.is_empty() || !terms.iter().all(|t| low.contains(t.as_str())) {
+        let matched: Vec<&String> = terms.iter().filter(|t| low.contains(t.as_str())).collect();
+        let partial = matched.len() < terms.len();
+        if matched.is_empty() || (partial && (terms.len() < 2 || matched.len() * 2 < terms.len())) {
             continue;
         }
         // Quoted as written unless Arabic normalization changed the text's length.
         let shown = if low.len() == hay.to_lowercase().len() { &hay } else { &low };
-        let at = low.find(terms[0].as_str()).unwrap_or(0);
+        let at = low.find(matched[0].as_str()).unwrap_or(0);
         let start = shown.char_indices().map(|(i, _)| i).take_while(|i| *i + 120 <= at).last().unwrap_or(0);
         let snippet = clip(&one_line(&shown[start..]), 260);
-        out.push((e.secs(), format!("archive:{} {}{}: {snippet}", e.kind, e.id, date(e.secs()).map(|d| format!(" · {d}")).unwrap_or_default())));
+        let note = if partial { format!(" (partial: {}/{} words)", matched.len(), terms.len()) } else { String::new() };
+        let line = format!("archive:{} {}{}{note}: {snippet}", e.kind, e.id, date(e.secs()).map(|d| format!(" · {d}")).unwrap_or_default());
+        scored.push((matched.len(), Hit { secs: e.secs(), line, partial }));
     }
-    out
+    scored.sort_by_key(|(m, h)| (std::cmp::Reverse(*m), std::cmp::Reverse(h.secs)));
+    scored.into_iter().map(|(_, h)| h).take(max).collect()
 }
 
 /// "YYYY-MM-DD" for Unix seconds (UTC), none for 0.

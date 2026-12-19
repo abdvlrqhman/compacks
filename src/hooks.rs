@@ -32,8 +32,9 @@ fn log(msg: &str) {
     use std::io::Write;
     let p = store::root().join("hooks.log");
     let _ = std::fs::create_dir_all(store::root());
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&p) {
         let _ = writeln!(f, "{msg}");
+        store::private(&p);
     }
 }
 
@@ -147,7 +148,7 @@ fn maybe_distill_in_background(pack: &Pack, transcript: &Path) {
     if pack.stats.events < last + env_num("COMPACKS_DISTILL_EVERY", 80) {
         return;
     }
-    let _ = std::fs::write(&mark, pack.stats.events.to_string());
+    let _ = store::write_atomic(&mark, &pack.stats.events.to_string());
     if let Ok(me) = std::env::current_exe() {
         let _ = std::process::Command::new(me)
             .args(["distill", &transcript.to_string_lossy(), "--quiet"])

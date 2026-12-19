@@ -52,7 +52,24 @@ pub(crate) fn write_atomic(path: &Path, data: &str) -> Result<(), String> {
     }
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, data).map_err(|e| e.to_string())?;
+    private(&tmp);
     fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+/// Compacks keeps verbatim session text: a file it writes is readable by its owner only (0600), and so is the
+/// top-level folder it sits in under $COMPACKS_HOME (0700). $COMPACKS_HOME itself is left as it is.
+pub(crate) fn private(path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+        let r = root();
+        if let Some(top) = path.strip_prefix(&r).ok().and_then(|rel| rel.components().next()).map(|c| r.join(c)).filter(|t| t.is_dir()) {
+            let _ = fs::set_permissions(top, fs::Permissions::from_mode(0o700));
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = path;
 }
 
 pub fn load_pack(key: &str) -> Option<Pack> {
@@ -104,6 +121,7 @@ pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> 
     use std::io::Write;
     let mut f = fs::OpenOptions::new().create(true).append(true).open(&path).map_err(|e| e.to_string())?;
     writeln!(f, "{}", serde_json::to_string(&item).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    private(&path);
     Ok(path)
 }
 
@@ -199,8 +217,7 @@ fn opencode_export(cwd: &Path) -> Option<PathBuf> {
     let id = list.as_array()?.first()?.get("id")?.as_str()?.to_string();
     let data = run(&["session", "export", &id])?;
     let path = root().join("cache").join(format!("opencode-{id}.json"));
-    fs::create_dir_all(path.parent()?).ok()?;
-    fs::write(&path, data).ok()?;
+    write_atomic(&path, &String::from_utf8_lossy(&data)).ok()?;
     Some(path)
 }
 

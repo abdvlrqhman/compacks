@@ -71,7 +71,9 @@ compacks archive clear
 
 Import is idempotent by id and redacts secrets. `at` is Unix seconds or milliseconds. Entries appear in project-wide
 search (`search --all`, `compacks_search {all: true}`) mixed in by date with transcript hits, marked `archive:<kind>
-<id>`; `compacks expand <id>` or `compacks_expand {id}` shows the whole entry. Packs, handoff briefs and the startup
+<id>`, with up to half of the results (at most 8) kept for them; when too few match every word, entries matching at
+least half of the words fill in, marked `(partial: m/n words)`. `compacks expand <id>` or `compacks_expand {id}`
+shows the whole entry. Packs, handoff briefs and the startup
 brief never include them: that's what pins are for.
 
 ## 4. Lifecycle hooks

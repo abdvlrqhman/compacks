@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+- Archive hits get their own share of project-wide search results (up to half, at most 8), so many recent transcript
+  hits can't crowd them out; unused room goes to the other side.
+- When fewer archive entries match every word than fit, entries matching at least half of the words fill in, most
+  matched words first, marked `(partial: m/n words)`.
+- Files Compacks writes (packs, checkpoints, pins, the archive, the hooks log) are created readable by their owner
+  only (0600), in owner-only folders (0700). `$COMPACKS_HOME` itself is left as it is.
+
 ## 0.2.0
 
 - **Archive**: memory brought in from elsewhere (an older memory store, notes, past session cards) that is searchable
