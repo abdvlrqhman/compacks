@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Search normalizes Arabic on both sides (tashkeel and tatweel stripped, أإآ→ا, ى→ي, ة→ه, article and one-letter
+  prefixes off when four letters remain), matching DevDash's memory search.
+
 ## 0.1.1
 
 - Self-update downloads release assets through the GitHub API, so it also works while the repository is private

@@ -60,16 +60,57 @@ pub struct Hit {
     pub snippet: String,
 }
 
-/// Every event containing all the words of `query` (case-insensitive), newest first.
+/// Arabic as searched (same rules as DevDash's memory): no tashkeel or tatweel, one alef, ى as ي, ة as ه, and a
+/// word's article or one-letter prefix off when four letters or more are left (والميموري → ميموري). Other text unchanged.
+pub fn arabic(t: &str) -> String {
+    if !t.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) {
+        return t.to_string();
+    }
+    let tashkeel = |c: char| matches!(c, '\u{0610}'..='\u{061A}' | '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{06D6}'..='\u{06DC}' | '\u{06DF}'..='\u{06E8}' | '\u{06EA}'..='\u{06ED}' | '\u{0640}');
+    let letters: String = t
+        .chars()
+        .filter(|c| !tashkeel(*c))
+        .map(|c| match c {
+            'أ' | 'إ' | 'آ' => 'ا',
+            'ى' => 'ي',
+            'ة' => 'ه',
+            c => c,
+        })
+        .collect();
+    const PREFIXES: [&str; 11] = ["وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ل", "ك"];
+    let is_letter = |c: char| ('\u{0621}'..='\u{064A}').contains(&c);
+    let mut out = String::with_capacity(letters.len());
+    let mut word = String::new();
+    let flush = |word: &mut String, out: &mut String| {
+        let n = word.chars().count();
+        let cut = PREFIXES.iter().find(|p| word.starts_with(*p) && n - p.chars().count() >= 4).map(|p| p.len()).unwrap_or(0);
+        out.push_str(&word[cut..]);
+        word.clear();
+    };
+    for c in letters.chars() {
+        if is_letter(c) {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out);
+    out
+}
+
+/// Every event containing all the words of `query` (case-insensitive, Arabic normalized), newest first.
 pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
-    let terms: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+    let terms: Vec<String> = arabic(&query.to_lowercase()).split_whitespace().map(String::from).collect();
     if terms.is_empty() {
         return vec![];
     }
     let mut hits = vec![];
     for e in events.iter().rev() {
-        let text = e.kind.text();
-        let low = text.to_lowercase();
+        let raw = e.kind.text();
+        let low = arabic(&raw.to_lowercase());
+        // Arabic text is matched and quoted in its normalized form; anything else as written.
+        let text = if low.len() == raw.to_lowercase().len() { raw } else { low.clone() };
         if !terms.iter().all(|t| low.contains(t.as_str())) {
             continue;
         }
