@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Compacks"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</svg>

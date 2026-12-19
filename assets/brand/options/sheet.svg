@@ -1,340 +1,237 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1230" width="1600" height="1230">
-  <rect width="1600" height="1230" fill="#03070b"/>
-  <text x="40" y="72" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#f2f0eb">Compacks: logo concepts <tspan fill="#8b98a5" font-weight="400">· compact + packs, round 2</tspan></text>
-  <g transform="translate(40 110)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">E · Vacuum Pack</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <path d="M30 34 H98 Q88 72 98 110 H30 Q40 72 30 34 Z" fill="#1b2732" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M38 44 q4 10 0 20 M38 82 q4 8 0 16 M90 50 q-4 10 0 20 M90 86 q-4 8 0 14" fill="none" stroke="#3a4652" stroke-width="3" stroke-linecap="round"/>
-      <rect x="24" y="18" width="80" height="16" rx="4" fill="#f2f0eb"/>
-      <path d="M28 34 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" fill="#f2f0eb"/>
-      <path d="M46 56 h36 a6 6 0 0 1 6 6 v18 a6 6 0 0 1 -6 6 h-22 l-10 8 v-8 h-4 a6 6 0 0 1 -6 -6 v-18 a6 6 0 0 1 6 -6 z" fill="#03070b" stroke="#9ff4ff" stroke-width="3" stroke-linejoin="round"/>
-      <rect x="48" y="64" width="32" height="6" rx="3" fill="#07e1fe"/>
-      <rect x="48" y="74" width="18" height="6" rx="3" fill="#3a4652"/></g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">The conversation vacuum-sealed: the pouch</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">shrinks tight around it, but the message</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">inside is still whole and readable.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1320" width="1600" height="1320">
+  <rect width="1600" height="1320" fill="#03070b"/>
+  <text x="30" y="70" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#f2f0eb">Compacks: logo concepts <tspan fill="#8b98a5" font-weight="400">· round 3 · four directions</tspan></text>
+  <text x="34" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="20" fill="#07e1fe">1 · Wordmark</text><text x="424" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="20" fill="#07e1fe">2 · Spacie ASCII</text><text x="814" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="20" fill="#07e1fe">3 · Geometric</text><text x="1204" y="132" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="20" fill="#07e1fe">4 · Mascot</text>
+  <g transform="translate(30 150)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">Squeeze</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text transform="translate(16 92) scale(1 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#3a4652">c</text>
+      <text transform="translate(46 92) scale(0.72 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text>
+      <text transform="translate(72 92) scale(0.46 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">c</text></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text transform="translate(16 92) scale(1 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#3a4652">c</text>
+      <text transform="translate(46 92) scale(0.72 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text>
+      <text transform="translate(72 92) scale(0.46 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">c</text></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text transform="translate(16 92) scale(1 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#3a4652">c</text>
+      <text transform="translate(46 92) scale(0.72 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text>
+      <text transform="translate(72 92) scale(0.46 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">c</text></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text transform="translate(16 92) scale(1 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#3a4652">c</text>
+      <text transform="translate(46 92) scale(0.72 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text>
+      <text transform="translate(72 92) scale(0.46 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">c</text></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text transform="translate(16 92) scale(1 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#3a4652">c</text>
+      <text transform="translate(46 92) scale(0.72 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text>
+      <text transform="translate(72 92) scale(0.46 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">c</text></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 300) scale(0.6957446808510638)"><text transform="translate(0.0 74) scale(1.000 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text><text transform="translate(55.4 74) scale(0.935 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">o</text><text transform="translate(110.7 74) scale(0.870 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">m</text><text transform="translate(181.2 74) scale(0.805 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">p</text><text transform="translate(225.9 74) scale(0.740 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">a</text><text transform="translate(263.0 74) scale(0.675 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">c</text><text transform="translate(293.9 74) scale(0.610 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#f2f0eb">k</text><text transform="translate(319.9 74) scale(0.545 1)" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="84" font-weight="800" fill="#07e1fe">s</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">The name compacts itself: every</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">letter is narrower and tighter than</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">the one before. The last letter, in</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">cyan, is what survives.</text>
   </g>
-<g transform="translate(555 110)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">F · Fold</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <path d="M56 22 h12 v26 l-6 -5 l-6 5 z" fill="#07e1fe"/>
-      <path d="M18 34 L40 44 V104 L18 94 Z" fill="#f2f0eb"/>
-      <path d="M40 44 L62 34 V94 L40 104 Z" fill="#8b98a5"/>
-      <path d="M62 34 L84 44 V104 L62 94 Z" fill="#f2f0eb"/>
-      <path d="M84 44 L106 34 V94 L84 104 Z" fill="#8b98a5"/>
-      <g stroke="#3a4652" stroke-width="3" stroke-linecap="round">
-        <path d="M23 50 L35 55.5 M23 60 L35 65.5 M23 70 L31 73.7"/>
-        <path d="M67 50 L79 55.5 M67 60 L79 65.5 M67 70 L75 73.7"/>
-        <path d="M45 55.5 L57 50 M45 65.5 L57 60 M45 75.5 L53 71.8"/>
-        <path d="M89 55.5 L101 50 M89 65.5 L101 60 M89 75.5 L97 71.8"/></g></g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">Compaction that folds instead of cuts: the</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">long transcript is pleated into a small</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">block, and it can always be unfolded. The</text><text x="30" y="492" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">cyan tab marks what is pinned.</text>
+<g transform="translate(30 730)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">com▌packs</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text x="18" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#8b98a5">c</text>
+      <rect x="57" y="34" width="12" height="62" rx="3" fill="#07e1fe"/>
+      <text x="72" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f0eb">p</text></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text x="18" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#8b98a5">c</text>
+      <rect x="57" y="34" width="12" height="62" rx="3" fill="#07e1fe"/>
+      <text x="72" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f0eb">p</text></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text x="18" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#8b98a5">c</text>
+      <rect x="57" y="34" width="12" height="62" rx="3" fill="#07e1fe"/>
+      <text x="72" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f0eb">p</text></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text x="18" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#8b98a5">c</text>
+      <rect x="57" y="34" width="12" height="62" rx="3" fill="#07e1fe"/>
+      <text x="72" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f0eb">p</text></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><text x="18" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#8b98a5">c</text>
+      <rect x="57" y="34" width="12" height="62" rx="3" fill="#07e1fe"/>
+      <text x="72" y="88" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#f2f0eb">p</text></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 300) scale(0.6957446808510638)"><text x="0" y="72" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-2" fill="#8b98a5">com</text>
+      <rect x="148" y="10" width="13" height="80" rx="3" fill="#07e1fe"/>
+      <text x="166" y="72" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-2" fill="#f2f0eb">packs</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">COM and PACKS pressed together by a</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">cyan bar, which doubles as a</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">terminal cursor: the moment of</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">compaction, inside your agent.</text>
   </g>
-<g transform="translate(1070 110)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">G · Packing Cubes</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <path d="M50 30 V20 a4 4 0 0 1 4 -4 h20 a4 4 0 0 1 4 4 V30" fill="none" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="16" y="30" width="96" height="80" rx="14" fill="#1b2732" stroke="#f2f0eb" stroke-width="6"/>
-      <rect x="27" y="41" width="42" height="28" rx="6" fill="#3a4652"/>
-      <rect x="73" y="41" width="28" height="28" rx="6" fill="#07e1fe"/>
-      <rect x="27" y="73" width="28" height="26" rx="6" fill="#3a4652"/>
-      <rect x="59" y="73" width="42" height="26" rx="6" fill="#3a4652"/>
-      <g stroke="#1b2732" stroke-width="2.5" stroke-dasharray="3 3"><path d="M31 47 H65 M31 79 H51 M63 79 H97"/></g>
-      <path d="M77 47 H97" stroke="#03070b" stroke-width="2.5" stroke-dasharray="3 3"/></g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">Packing cubes in a case: context is packed</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">into typed compartments (decisions, files,</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">constraints...), not squashed into one blob.</text><text x="30" y="492" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">One cube is the critical one.</text>
+<g transform="translate(420 150)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">ASCII Funnel</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-weight="700" text-anchor="middle">
+      <text x="64" y="30" font-size="13" fill="#3a4652" xml:space="preserve">. : - = + * %</text>
+      <text x="64" y="50" font-size="13" fill="#8b98a5" xml:space="preserve">:-=+*%@</text>
+      <text x="64" y="70" font-size="13" fill="#f2f0eb" xml:space="preserve">=*%@#</text></g>
+      <rect x="50" y="80" width="28" height="28" rx="3" fill="#07e1fe"/></g><text x="78" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="40" font-weight="700" letter-spacing="0" fill="#f2f0eb">compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">spacie.net's ASCII texture: loose</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">characters pour in, get denser row</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">by row, and end as one solid cyan</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">block.</text>
   </g>
-<g transform="translate(40 670)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">H · Zip C</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <path d="M93.7 34.3 A42 42 0 1 0 93.7 93.7" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5"/>
-      <path d="M88 40 A34 34 0 1 0 88 88" fill="none" stroke="#f2f0eb" stroke-width="8" stroke-dasharray="5 5" stroke-dashoffset="5"/>
-      <g transform="rotate(-45 98 30)"><rect x="88" y="20" width="20" height="30" rx="6" fill="#07e1fe"/><rect x="94" y="36" width="8" height="10" rx="3" fill="#03070b"/></g></g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">A "C" made of a zipper: zip is how files get</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">compacted, and a zip is how a pack gets</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">closed. The cyan pull opens it back up.</text>
+<g transform="translate(420 730)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">ASCII C</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="700"><text x="44" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="20" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="30" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="30" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="30" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="40" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="40" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="40" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="40" text-anchor="middle" fill="#8b98a5">=</text><text x="14" y="50" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="50" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="50" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="50" text-anchor="middle" fill="#f2f0eb">%</text><text x="14" y="60" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="60" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="60" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="51.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="51.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="70" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="70" text-anchor="middle" fill="#8b98a5">+</text><text x="34" y="70" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="61.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="61.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="80" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="80" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="80" text-anchor="middle" fill="#f2f0eb">%</text><rect x="49" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="59" y="71.5" width="10" height="10" fill="#07e1fe"/><rect x="69" y="71.5" width="10" height="10" fill="#07e1fe"/><text x="14" y="90" text-anchor="middle" fill="#8b98a5">:</text><text x="24" y="90" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="90" text-anchor="middle" fill="#f2f0eb">*</text><text x="44" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="90" text-anchor="middle" fill="#f2f0eb">%</text><text x="24" y="100" text-anchor="middle" fill="#8b98a5">:</text><text x="34" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="44" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="54" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="64" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="74" y="100" text-anchor="middle" fill="#f2f0eb">%</text><text x="84" y="100" text-anchor="middle" fill="#f2f0eb">*</text><text x="94" y="100" text-anchor="middle" fill="#8b98a5">=</text><text x="34" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="54" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="64" y="110" text-anchor="middle" fill="#8b98a5">+</text><text x="74" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="84" y="110" text-anchor="middle" fill="#8b98a5">=</text><text x="94" y="110" text-anchor="middle" fill="#8b98a5">:</text><text x="44" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="54" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="64" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="74" y="120" text-anchor="middle" fill="#8b98a5">:</text><text x="84" y="120" text-anchor="middle" fill="#8b98a5">:</text></g></g><text x="78" y="46" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="40" font-weight="700" letter-spacing="0" fill="#f2f0eb">compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">A "C" drawn in characters, getting</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">denser toward the middle, wrapped</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">around a solid cyan core: noise</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">outside, signal inside.</text>
   </g>
-<g transform="translate(555 670)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">I · Pressure Gem</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <g stroke="#3a4652" stroke-width="5" stroke-linecap="round"><path d="M28 18 H100 M38 28 H90"/></g>
-      <path d="M48 38 L64 46 L80 38" fill="none" stroke="#f2f0eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="#07e1fe"/>
-      <path d="M40 56 H88 L64 106 Z" fill="#05b6cf"/>
-      <path d="M52 46 L58 56 L64 46 L70 56 L76 46" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 H88 M58 56 L64 106 L70 56" fill="none" stroke="#03070b" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M40 56 L52 46 H76 L88 56 L64 106 Z" fill="none" stroke="#f2f0eb" stroke-width="4" stroke-linejoin="round"/></g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">Pressure turns coal into a diamond:</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">compaction should make context more</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">valuable, not less. Loose lines go in, a cut</text><text x="30" y="492" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">gem comes out.</text>
+<g transform="translate(810 150)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">C-Box</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M104 52 V42 L64 19 L24 42 V86 L64 109 L104 86 V76" fill="none" stroke="#f2f0eb" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M64 44 L82 54 L64 64 L46 54 Z" fill="#07e1fe"/>
+      <path d="M46 54 L64 64 V85 L46 75 Z" fill="#05b6cf"/>
+      <path d="M64 64 L82 54 V75 L64 85 Z" fill="#048a9e"/></g><text x="78" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">A box (the pack) whose outline is</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">cut open into a "C", holding a small</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">cyan cube: the compacted pack inside</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">Compacks.</text>
   </g>
-<g transform="translate(1070 670)">
-    <rect width="490" height="530" rx="24" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
-    <text x="30" y="52" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#f2f0eb">J · Capsule</text>
-    <g transform="translate(30 76) scale(1.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-    <g transform="translate(250 76) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-    <g transform="translate(330 76) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-    <g transform="translate(370 76) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-    <g transform="translate(250 170)"><rect width="210" height="64" rx="12" fill="#f2f0eb"/>
-      <g transform="translate(6 4) scale(0.44)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/>
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-      <text x="70" y="42" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="-0.5" fill="#03070b">Compacks</text></g>
-    <g transform="translate(30 300)"><g transform="scale(0.5)">
-      <g transform="rotate(-35 64 60)">
-        <path d="M64 38 H40 a22 22 0 0 0 0 44 H64 Z" fill="#f2f0eb"/>
-        <path d="M64 38 H88 a22 22 0 0 1 0 44 H64 Z" fill="#07e1fe"/>
-        <path d="M34 50 a12 12 0 0 1 10 -5" fill="none" stroke="#03070b" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
-      </g>
-      <path d="M38 88 L28 110 L54 96 Z" fill="#f2f0eb"/>
-</g>
-      <text x="72" y="44" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
-    <text x="30" y="408" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">A chat bubble that is also a capsule: the</text><text x="30" y="436" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">whole conversation in one small dose an</text><text x="30" y="464" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="19" fill="#8b98a5">agent can swallow after compaction.</text>
+<g transform="translate(810 730)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">Nested C</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M97.2 30.8 A47 47 0 1 0 97.2 97.2" fill="none" stroke="#3a4652" stroke-width="9" stroke-linecap="round"/>
+      <path d="M86.6 41.4 A32 32 0 1 0 86.6 86.6" fill="none" stroke="#f2f0eb" stroke-width="10" stroke-linecap="round"/>
+      <path d="M79.5 48.5 A22 22 0 1 0 79.5 79.5" fill="none" stroke="#07e1fe" stroke-width="11" stroke-linecap="round"/></g><text x="78" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">Three "C"s packed inside each other,</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">gaps shrinking toward the center:</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">loose context outside, compact core</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">(cyan) inside.</text>
+  </g>
+<g transform="translate(1200 150)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">Packy the Box</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M64 22 L104 42 L64 62 L24 42 Z" fill="#07e1fe"/>
+      <path d="M24 42 L64 62 V108 L24 88 Z" fill="#f2f0eb"/>
+      <path d="M64 62 L104 42 V88 L64 108 Z" fill="#c9ced3"/>
+      <ellipse cx="38" cy="66" rx="4.5" ry="6.5" fill="#03070b"/><ellipse cx="52" cy="73" rx="4.5" ry="6.5" fill="#03070b"/>
+      <path d="M38 82 q7 8 14 7" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M64 22 L104 42 V88 L64 108 L24 88 V42 Z M24 42 L64 62 L104 42 M64 62 V108" fill="none" stroke="#03070b" stroke-width="2" stroke-linejoin="round"/></g><text x="78" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">A little box creature with a cyan</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">lid: it swallows a long conversation</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">and keeps every important bit safe</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">inside.</text>
+  </g>
+<g transform="translate(1200 730)">
+    <rect width="375" height="560" rx="22" fill="#0a1118" stroke="#16212b" stroke-width="2"/>
+    <text x="24" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#f2f0eb">Backpack Buddy</text>
+    <g transform="translate(24 68) scale(1.4)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g>
+    <g transform="translate(222 68) scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g>
+    <g transform="translate(294 68) scale(0.25)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g>
+    <g transform="translate(334 68) scale(0.125)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g>
+    <g transform="translate(222 150)"><rect width="128" height="96" rx="16" fill="#f2f0eb"/><g transform="translate(24 8) scale(0.625)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g></g>
+    <path d="M24 280 H351" stroke="#16212b" stroke-width="2"/>
+    <g transform="translate(24 296)"><g transform="scale(0.5)"><rect width="128" height="128" rx="28" fill="#03070b"/><rect x="1" y="1" width="126" height="126" rx="27" fill="none" stroke="#16212b" stroke-width="2"/><path d="M50 36 V28 a14 14 0 0 1 28 0 V36" fill="none" stroke="#f2f0eb" stroke-width="7"/>
+      <rect x="28" y="34" width="72" height="78" rx="24" fill="#f2f0eb"/>
+      <circle cx="52" cy="58" r="5.5" fill="#03070b"/><circle cx="76" cy="58" r="5.5" fill="#03070b"/>
+      <path d="M58 66 q6 5 12 0" fill="none" stroke="#03070b" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="38" y="76" width="52" height="28" rx="10" fill="#07e1fe"/>
+      <path d="M44 84 H84" stroke="#048a9e" stroke-width="3" stroke-dasharray="4 3"/></g><text x="78" y="46" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1" fill="#f2f0eb">Compacks</text></g>
+    <text x="24" y="420" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">A pack, literally: a friendly</text><text x="24" y="446" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">backpack whose cyan front pocket</text><text x="24" y="472" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">holds what your agent must never</text><text x="24" y="498" font-family="Inter, 'Segoe UI', -apple-system, Helvetica, Arial, sans-serif" font-size="17.5" fill="#8b98a5">forget.</text>
   </g>
 </svg>
