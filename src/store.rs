@@ -40,13 +40,13 @@ pub fn project_root(cwd: &Path) -> PathBuf {
     cwd.to_path_buf()
 }
 
-fn project_dir(cwd: &Path) -> PathBuf {
+pub(crate) fn project_dir(cwd: &Path) -> PathBuf {
     let r = project_root(cwd);
     let name: String = r.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     root().join("projects").join(format!("{}-{:08x}", name, fnv(&r.to_string_lossy()) as u32))
 }
 
-fn write_atomic(path: &Path, data: &str) -> Result<(), String> {
+pub(crate) fn write_atomic(path: &Path, data: &str) -> Result<(), String> {
     if let Some(d) = path.parent() {
         fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }

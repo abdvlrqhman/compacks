@@ -13,6 +13,7 @@ const HELP: &str = "USAGE
   compacks expand <n>            exact text of transcript event ‹n›
   compacks pin <kind> <text>     constraint · decision · dead_end · note
   compacks pins                  this project's pins (pin --replaces <id>)
+  compacks archive import <file> searchable memory, never injected (list, remove, clear)
   compacks handoff <task>        brief for delegating to another agent
   compacks distill --llm <cmd>   add a narrative with any CLI model
   compacks diff                  what changed since the last saved pack
@@ -225,7 +226,13 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             Ok(())
         }
         "expand" => {
-            let n = a.pos.first().and_then(|s| s.trim_matches(['‹', '›']).parse().ok()).ok_or("usage: compacks expand N")?;
+            let arg = a.pos.first().ok_or("usage: compacks expand N (a transcript event) or an archive id")?;
+            let Ok(n) = arg.trim_matches(['‹', '›']).parse::<usize>() else {
+                let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+                let e = compacks::archive::get(&cwd, arg).ok_or_else(|| format!("no transcript event or archive entry `{arg}`"))?;
+                print!("{}", compacks::archive::show(&e));
+                return Ok(());
+            };
             let t = compacks::adapters::load(&transcript(a, None)?, format(a)?)?;
             print!("{}", compacks::expand(&t.events, n, a.num("--around", 0)?));
             Ok(())
@@ -251,6 +258,32 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let path = store::add_pin(&cwd, session.as_deref(), scope, &item)?;
             println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
             println!("  {}", ui::dim(&path.display().to_string()));
+            Ok(())
+        }
+        "archive" => {
+            let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+            match a.pos.first().map(String::as_str) {
+                Some("import") => {
+                    let file = a.pos.get(1).ok_or("usage: compacks archive import <file.jsonl>")?;
+                    let r = compacks::archive::import(&cwd, std::path::Path::new(file))?;
+                    println!("{} archive: {} added, {} updated, {} skipped", ui::cyan("✓"), r.added, r.updated, r.skipped);
+                    println!("  {}", ui::dim(&compacks::archive::path(&cwd).display().to_string()));
+                }
+                Some("remove") => println!("{} removed {}", ui::cyan("✓"), compacks::archive::remove(&cwd, &a.pos[1..])?),
+                Some("clear") => println!("{} cleared {} entries", ui::cyan("✓"), compacks::archive::clear(&cwd)?),
+                Some("list") | None => {
+                    let mut entries = compacks::archive::load(&cwd);
+                    entries.sort_by_key(|e| std::cmp::Reverse(e.secs()));
+                    for e in entries.iter().take(a.num("--limit", 50)?) {
+                        if a.has("--json") {
+                            println!("{}", serde_json::to_string(e).unwrap_or_default());
+                        } else {
+                            println!("{}  {:<9} {}", ui::dim(&e.id), ui::cyan(&e.kind), ui::text(&clip(&one_line(&e.text), 100)));
+                        }
+                    }
+                }
+                Some(other) => return Err(format!("unknown `archive {other}` (import, list, remove, clear)")),
+            }
             Ok(())
         }
         "pins" => {

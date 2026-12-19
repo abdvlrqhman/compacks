@@ -7,6 +7,7 @@
 //! ```
 //! Library entry points: [`build`], [`render::render`], [`verify::verify`], [`search`], [`expand`], [`handoff`].
 pub mod adapters;
+pub mod archive;
 pub mod distill;
 pub mod extract;
 pub mod hooks;
@@ -146,7 +147,7 @@ fn contains_ci(hay: &[u8], needle: &[u8]) -> bool {
 pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::time::Duration>) -> String {
     let start = std::time::Instant::now();
     let late = || budget.is_some_and(|b| start.elapsed() > b);
-    let mut out = vec![];
+    let mut found = 0usize;
     let terms: Vec<String> = arabic(&query.to_lowercase()).split_whitespace().map(String::from).collect();
     let ascii = terms.iter().all(|t| t.is_ascii());
     // Only lines that could match are parsed, and ASCII terms are tested in place: no copy of each line.
@@ -163,6 +164,8 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::tim
     };
     let files = store::all_transcripts(cwd);
     let mut searched = 0;
+    // (when, line): transcript hits are dated by their file, archive entries by their own time; newest first.
+    let mut hits: Vec<(i64, String)> = archive::hits(cwd, &terms);
     for p in &files {
         if late() {
             break;
@@ -170,14 +173,24 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::tim
         searched += 1;
         let Ok(t) = adapters::load_filtered(p, None, &keep) else { continue };
         let name = p.file_stem().map(|s| s.to_string_lossy().chars().take(8).collect::<String>()).unwrap_or_default();
-        for h in search(&t.events, query, limit - out.len().min(limit)) {
-            out.push(format!("{name} ‹{}› {}: {}", h.n, h.label, h.snippet));
+        let when = std::fs::metadata(p)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        for h in search(&t.events, query, limit - found.min(limit)) {
+            found += 1;
+            hits.push((when, format!("{name} ‹{}› {}: {}", h.n, h.label, h.snippet)));
         }
-        if out.len() >= limit {
+        if found >= limit {
             break;
         }
     }
-    let mut text = if out.is_empty() { "no matches in any session of this project".to_string() } else { out.join("\n") };
+    hits.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
+    hits.truncate(limit);
+    let mut text =
+        if hits.is_empty() { "no matches in any session of this project".to_string() } else { hits.into_iter().map(|(_, l)| l).collect::<Vec<_>>().join("\n") };
     if late() {
         text.push_str(&format!(
             "\n(stopped at the {} ms budget after {searched} of {} sessions, newest first: narrow the query or raise the budget)",

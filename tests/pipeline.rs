@@ -350,3 +350,38 @@ fn search_all_finds_sessions_from_removed_worktrees() {
     let late = compacks::search_all(&here, "zebra", 5, Some(std::time::Duration::ZERO));
     assert!(late.contains("budget"), "{late}");
 }
+
+#[test]
+fn archive_is_searchable_and_expandable_but_never_injected() {
+    isolated();
+    let root = std::env::temp_dir().join(format!("compacks-archive-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let file = root.join("old-memory.jsonl");
+    let rows = [
+        serde_json::json!({ "id": "m1", "kind": "commit", "text": "Switched the queue to SQLite WAL mode", "at": 1797600000, "files": ["src/queue.ts"] }),
+        serde_json::json!({ "id": "m2", "kind": "turn", "text": "token sk-ant-api03-abcdefghijklmnopqrstuv was rotated", "at": 1797600100000i64 }),
+        serde_json::json!({ "id": "m3", "kind": "session", "text": "قررنا استخدام الذاكرة الجديدة" }),
+        serde_json::json!({ "kind": "turn", "text": "no id: skipped" }),
+    ];
+    std::fs::write(&file, jsonl(&rows)).unwrap();
+    let r = compacks::archive::import(&root, &file).unwrap();
+    assert_eq!((r.added, r.updated, r.skipped), (3, 0, 1));
+    let again = compacks::archive::import(&root, &file).unwrap();
+    assert_eq!((again.added, again.updated), (0, 3), "importing twice updates in place");
+    assert_eq!(compacks::archive::load(&root).len(), 3);
+    assert!(!std::fs::read_to_string(compacks::archive::path(&root)).unwrap().contains("sk-ant-api03"), "redacted on import");
+
+    let hits = compacks::search_all(&root, "sqlite wal", 10, None);
+    assert!(hits.contains("archive:commit m1") && hits.contains("2026-12-18"), "{hits}");
+    assert!(compacks::search_all(&root, "والذاكره", 10, None).contains("archive:session m3"), "Arabic-normalized");
+    assert!(compacks::archive::show(&compacks::archive::get(&root, "m1").unwrap()).contains("src/queue.ts"));
+
+    // Never injected: packs, handoffs and the startup brief don't read it.
+    let (p, _) = compacks::build_from_str(&jsonl(&[user("Ship the queue.")]), None);
+    assert!(!serde_json::to_string(&p).unwrap().contains("SQLite WAL"));
+    assert!(!compacks::handoff(&p, "queue", 2000).contains("SQLite WAL"));
+
+    assert_eq!(compacks::archive::remove(&root, &["m1".into()]).unwrap(), 1);
+    assert_eq!(compacks::archive::clear(&root).unwrap(), 2);
+    assert!(compacks::archive::load(&root).is_empty());
+}

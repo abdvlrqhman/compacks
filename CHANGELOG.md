@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- **Archive**: memory brought in from elsewhere (an older memory store, notes, past session cards) that is searchable
+  and expandable but never injected into packs, briefs or handoffs. Per project, next to the pins
+  (`projects/<name>-<hash>/archive.jsonl`).
+  - `compacks archive import <file.jsonl>`: entries `{id, kind, text, detail?, at?, session_id?, agent?, files?}`;
+    idempotent by id (importing again updates in place); redacted on the way in.
+  - `compacks archive list [--json] [--limit N]`, `remove <id>…`, `clear`.
+  - Project-wide search (`search --all`, MCP `compacks_search` with `all: true`) returns archive entries mixed in by
+    date with transcript hits, Arabic-normalized; `compacks expand <id>` / MCP `compacks_expand {id}` shows one.
+
 ## 0.1.5
 
 - `search --all` is far cheaper on large histories: ASCII terms are matched in place (no copy per line), lines over
