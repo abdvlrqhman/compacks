@@ -142,8 +142,11 @@ fn swap(exe: &Path, fresh: &Path) -> Result<(), String> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
     }
-    let old = exe.with_extension("old");
-    let _ = std::fs::remove_file(&old);
+    let mut old = exe.with_extension("old");
+    // A previous old binary may still be running (Windows keeps it locked): then park this one under another name.
+    if std::fs::remove_file(&old).is_err() && old.exists() {
+        old = exe.with_extension(format!("old-{}", std::process::id()));
+    }
     std::fs::rename(exe, &old).map_err(|e| e.to_string())?;
     if let Err(e) = std::fs::rename(&staged, exe) {
         let _ = std::fs::rename(&old, exe);
