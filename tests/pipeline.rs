@@ -469,3 +469,16 @@ fn errors_keep_their_share_in_huge_sessions_and_newer_rules_win() {
     assert!(older.detail.as_deref().is_some_and(|d| d.contains("newer rule")), "the older rule is marked: {older:?}");
     assert_eq!(compacks::redact::redact("key AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5"), "key [redacted]", "a 36-char Google key");
 }
+
+#[test]
+fn packs_are_reproducible_when_ids_tie() {
+    // 30 URLs in one message tie on score and recency; only 16 fit, so their order must not depend on hashing.
+    let urls: Vec<String> = (0..30).map(|i| format!("https://example.com/issue/{i}")).collect();
+    let raw = serde_json::json!([{ "role": "user", "content": format!("look at these: {}", urls.join(" ")) }]).to_string();
+    let ids = || texts(&compacks::build_from_str(&raw, None).0, Kind::Id);
+    let first = ids();
+    assert_eq!(first.len(), 16);
+    for _ in 0..5 {
+        assert_eq!(ids(), first);
+    }
+}

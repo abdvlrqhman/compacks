@@ -100,9 +100,10 @@ The same scripted task in a throwaway repo (rules set along the way), a compacti
 
 | Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |
 |---|---|---:|---:|---:|---:|---:|---:|
+| a Windows laptop (Claude Code history only) | 0.2.8 | 174 | 6347 | 20% | 87% | 94% | 78% |
 | a personal Windows PC (Claude Code history only) | 0.2.6 | 32 | 1779 | 12% | 87% | 93% | 81% |
 
-The Windows PC's sessions change many more files per compaction (about 38). On 0.2.4, which listed one file per line, the pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals, plan and delegations are at 100% on both.
+These machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these machines are not counted: recent Codex versions record a compaction with an empty summary (the history is trimmed instead), so there is no summary text to score.
 
 ## What was not compared, and why
 

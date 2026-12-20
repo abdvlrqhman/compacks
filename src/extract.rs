@@ -582,7 +582,8 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
         note_id(&mut ids, b, 5, total, "current branch");
     }
     let mut idv: Vec<_> = ids.into_iter().collect();
-    idv.sort_by_key(|(_, (score, n, _))| -(score * 4 + recency(*n)));
+    // Ties broken by the id itself: the map's order is random per run, and packs must be reproducible.
+    idv.sort_by(|(a, (sa, na, _)), (b, (sb, nb, _))| (-(sa * 4 + recency(*na)), a).cmp(&(-(sb * 4 + recency(*nb)), b)));
     for (id, (score, n, detail)) in idv.into_iter().filter(|(_, (s, _, _))| *s >= 2).take(16) {
         items.push(Item::new(Kind::Id, id).detail(detail).refs(vec![n]).weight(30 + score.min(20)));
     }
