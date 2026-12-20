@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.2
+
+From the independent check of 0.6.1:
+
+- **Search leaked case-folded tokens.** Arabic lines were lowercased and normalized before the snippet was redacted,
+  which made some tokens look like words. Search now redacts first.
+- **Secrets named in Arabic** (مفتاح النشر:، المفتاح السري، كلمة المرور، رمز الوصول، التوكن بتاعنا …), with a few plain
+  words between, are redacted whatever the value looks like: letters only, hex, digits.
+- **URL credentials:** signature, auth, token and key query parameters (presigned S3/GCS/Azure links, OAuth) and a
+  token used as a URL's user name; the URL and its harmless parameters (utm_*, page, id) stay.
+- **More shapes by family:** letters glued to a long hex body (dapi…-2), a secret-ish word glued to an opaque body
+  (key…), a secret-ish prefix on a UUID (sdk-…), grouped license keys, `*-Key:` headers, docker-config `auth`, seed
+  phrases after their name.
+- **Public material is never redacted:** SSH public keys, `pk_live_`/`pk_test_` publishable keys, `sha512-`
+  integrity hashes.
+- **Replacing pins and rules, precisely:** same subject and attribute with a different value is replaced; a
+  different subject, attribute or scope ("api port" vs "admin port", "staging" vs "production deploy target", "the
+  auth module" vs "the billing module") leaves both, unflagged, and a change word gates neither. A renamed value
+  ("billing-old" → "billing-new") is replaced; a broader old rule is not replaced by a narrower one. Controls: 0
+  touched on every set.
+- Single-quoted speech is not a claim; a pasted README (its section names) is not the user's rules.
+
 ## 0.6.1
 
 From the independent check of 0.6.0:
