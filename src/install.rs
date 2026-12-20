@@ -16,7 +16,7 @@ fn note(msg: &str) {
 
 pub const AGENT_INSTRUCTIONS: &str = include_str!("../plugins/AGENT_INSTRUCTIONS.md");
 
-pub const HARNESSES: [&str; 5] = ["claude", "codex", "gemini", "opencode", "cursor"];
+pub const HARNESSES: [&str; 6] = ["claude", "codex", "gemini", "opencode", "cursor", "antigravity"];
 
 /// How hooks and MCP configs call us: always an absolute path, never a bare `compacks`. The PATH `init` runs with says
 /// nothing about the PATH a harness starts hooks and MCP servers with later (an app or terminal opened before the PATH
@@ -156,16 +156,20 @@ fn add_hooks(settings: &mut Value, cmd: &str) -> bool {
     changed
 }
 
-/// Run the `claude` CLI; on Windows through cmd, which also finds its `claude.cmd` shim.
-fn claude(args: &[&str]) -> bool {
+/// Run an agent's CLI (`claude`, `agy`); on Windows through cmd, which also finds `.cmd` shims.
+fn cli(name: &str, args: &[&str]) -> bool {
     let mut c = if cfg!(windows) {
         let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "claude"]);
+        c.args(["/C", name]);
         c
     } else {
-        std::process::Command::new("claude")
+        std::process::Command::new(name)
     };
     c.args(args).output().is_ok_and(|o| o.status.success())
+}
+
+fn claude(args: &[&str]) -> bool {
+    cli("claude", args)
 }
 
 fn mcp_entry(cmd: &str) -> Value {
@@ -185,12 +189,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
             "gemini" => home.join(".gemini").exists(),
             "opencode" => home.join(".config").join("opencode").exists() || home.join(".local").join("share").join("opencode").exists(),
             "cursor" => home.join(".cursor").exists(),
+            "antigravity" => home.join(".gemini").join("antigravity").exists() || home.join(".gemini").join("antigravity-cli").exists(),
             _ => false,
         })
         .collect();
     let targets: Vec<&str> = if which.is_empty() || which.iter().any(|w| w == "all") { detected.clone() } else { which.iter().map(String::as_str).collect() };
     if targets.is_empty() {
-        println!("No supported harness found. Name one: compacks init claude|codex|gemini|opencode|cursor");
+        println!("No supported harness found. Name one: compacks init claude|codex|gemini|opencode|cursor|antigravity");
     }
     for h in targets {
         match h {
@@ -265,6 +270,26 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                 }
                 write_json(&p, &m, dry)?;
                 ok(&format!("OpenCode: MCP server in {}", p.display()));
+            }
+            "antigravity" => {
+                // The desktop app reads ~/.gemini/antigravity/mcp_config.json; the CLI (`agy`) keeps its own and has `agy mcp add`.
+                let app = home.join(".gemini").join("antigravity");
+                let mut done = false;
+                if app.exists() {
+                    let p = app.join("mcp_config.json");
+                    let mut m = read_json(&p)?;
+                    m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
+                    write_json(&p, &m, dry)?;
+                    ok(&format!("Antigravity: MCP server in {}", p.display()));
+                    done = true;
+                }
+                if !dry && cli("agy", &["mcp", "add", "compacks", &cmd, "mcp"]) {
+                    ok("Antigravity CLI: MCP server added (agy mcp add)");
+                    done = true;
+                }
+                if !done {
+                    note(&format!("  Antigravity: run `agy mcp add compacks {cmd} mcp`, or add it in the app's MCP settings"));
+                }
             }
             other => note(&format!("  unknown harness `{other}` (known: {})", HARNESSES.join(", "))),
         }

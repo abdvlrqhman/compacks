@@ -71,7 +71,7 @@ folders you trust (it asks the first time). For anything else, register
 
 ## Antigravity
 
-Register the MCP server: `agy mcp add compacks compacks mcp`. Compacks reads Antigravity's step logs
+`compacks init antigravity` registers the MCP server: in the desktop app's `~/.gemini/antigravity/mcp_config.json`, and through `agy mcp add` for the CLI. By hand: `agy mcp add compacks ~/.compacks/bin/compacks mcp`. Compacks reads Antigravity's step logs
 (`~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl`; pass one with `--transcript`) and,
 for sessions run through DevDash, DevDash's own transcripts. `search --all` covers both.
 
