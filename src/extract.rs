@@ -45,8 +45,88 @@ static AR_DECISION: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 static AR_CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new("(^|\\s)(لا ت|ما ت|متخليش|ماتخليش|ممنوع|لازم|يجب|لا يجب|دايما|دايماً|دائما|دائماً|ابدا|أبدا|ابداً|أبداً|فقط|إياك|اياك|من غير ما|بدون ما|متعدلش|ماتعدلش|متلمسش|ماتلمسش|لا تلمس|لا تعدل|خليك على|استخدم|استعمل)").unwrap()
+    Regex::new("(^|\\s)(لا ت|ما ت|متخليش|ماتخليش|ممنوع|لازم|يجب|لا يجب|دايما|دايماً|دائما|دائماً|ابدا|أبدا|ابداً|أبداً|فقط|إياك|اياك|من غير ما|بدون ما|متعدلش|ماتعدلش|متلمسش|ماتلمسش|لا تلمس|لا تعدل|خليك على|استخدم|استعمل|اوعى|اوعي|إوعى|خط احمر|خط أحمر|بره حدود)").unwrap()
 });
+/// Not a claim: a hedge, a hypothetical or someone else's experience ("maybe we should…", "if we had chosen…",
+/// "some teams abandoned…"). Such a sentence is never a decision, a dead end or a rule, whatever words it uses.
+/// (Questions are caught by their question mark, in `claims`.)
+static NOT_CLAIM: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)\b(maybe|perhaps|someday|some day|not sure|unsure|undecided|if we had|had we|would have|could have|might have|what if|",
+        r"i wonder|wondering|thinking about|should we|shall we|what do you think|any thoughts|in theory|theoretically|hypothetically)\b",
+        r"|(?i)^(some|many|most|other|several|a lot of) (teams|people|companies|projects|users|folks|devs|developers)\b",
+        r"|(?i)\b(other teams|other projects|some teams|many teams|people often|they say)\b",
+        r"|مش متاكد|مش متأكد|لو كنا|يا تري|يا ترى|ايه رايك|إيه رأيك|بنفكر|ناس كتير|بعض الفرق"
+    ))
+    .unwrap()
+});
+/// A dead end is two things together, however it is worded: something failed, and it was dropped or tried.
+static FAILED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)\b(fail(ed|s|ing|ure)?|crash(ed|es|ing)?|hangs?|hanging|hung|freez(es|ing)|froze|deadlock(ed|s|ing)?|livelock(ed)?|",
+        r"timed? ?out|time-?outs?|broke|broken|too slow|slower|way slower|leak(s|ed|ing)?|flaky|unstable|choked|blew up|ran out of|",
+        r"oom|out of memory|segfault(ed|s)?|incompatible|unusable|useless|stuck|buffers the whole|bottleneck(ed)?|regress(ed|ion)|",
+        r"didn'?t (scale|hold up|cut it)|couldn'?t (handle|keep up)|wouldn'?t (start|build|compile|connect|load))\b"
+    ))
+    .unwrap()
+});
+static ABANDONED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)\b(dropp(ed|ing)|abandon(ed|ing)?|ditch(ed|ing)|gave up|giving up|removed it|ripped (it )?out|reverted|rolled (it )?back|",
+        r"scrapp(ed|ing)|threw (it )?out|tossed it|stopped using|moved (away|off)|switched (away|to|over)|replaced (it|that)|",
+        r"ruled (it )?out|backed out|went back to|fell back to|instead)\b"
+    ))
+    .unwrap()
+});
+static TRIED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(tried|attempted|experimented with|gave .{1,40} a (try|shot)|tested)\b").unwrap());
+/// A failure that was then fixed is not a dead end.
+static FIXED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(fixed|resolved|solved|works now|now passes)\b").unwrap());
+// Arabic by root, on text normalized the way search does (`crate::arabic`): one alef, ة as ه, ى as ي, no tashkeel,
+// and a word's article or one-letter prefix off (فبطلناه → بطلناه), so a verb's tenses and suffixes all match.
+static AR_FAILED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(وقع|بيقع|يقع|فشل|هنج|علق|بطيء|بطيئ|بطئ|تقيل|بياكل|ياكل|خذل|مسدود|مفيش فايده|مافيش فايده|ضيع|مش شغال|بايظ|خرب|ما اشتغل|مشتغلش|ماشتغلش|مانفع|ما نفع|مش نافع)").unwrap()
+});
+static AR_ABANDONED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(سيب|سب|شل|شيل|رمي|بطل|استبعد|غير|الغي|تراجع|بدل|استغني)(نا|ناه|ناها|ته|تها|نالو)|وقفنا|رجعنا").unwrap()
+});
+static AR_TRIED: LazyLock<Regex> = LazyLock::new(|| Regex::new("(جرب|حاول)(نا|ت)").unwrap());
+static AR_CHOSE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new("(قرر|حسم|استقر|رسينا|رسيت|رسي علي|هنعتمد|اعتمدنا|نعتمد|اتفقنا|اختر|اختار|اختيار|نمشي ب|نمشي علي|نمضي مع|نكمل ب|كسب)").unwrap()
+});
+
+/// The sentences of a message that assert something: not questions, hedges or other people's stories.
+fn claims(t: &str) -> Vec<String> {
+    // A sentence ends at . ! ? followed by a space or the line's end (not inside `render.ts` or `0.4.1`).
+    static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]+(?:\s+|$)").unwrap());
+    let mut out = vec![];
+    for line in t.lines() {
+        let mut start = 0;
+        let ends: Vec<usize> = END.find_iter(line).map(|m| m.end()).chain(std::iter::once(line.len())).collect();
+        for end in ends {
+            let raw = line[start..end.max(start)].trim();
+            start = end.max(start);
+            let question = raw.ends_with(['?', '؟']) || raw.contains("? ");
+            let s = one_line(raw.trim_end_matches(['.', '!', '?', '؟']));
+            if !question && s.len() >= 8 && !s.starts_with(['#', '>', '|', '`']) && !NOT_CLAIM.is_match(&s) {
+                out.push(s);
+            }
+        }
+    }
+    out
+}
+
+fn dead_end(s: &str) -> bool {
+    let ar = crate::arabic(s);
+    DEAD_END.is_match(s)
+        || AR_DEAD_END.is_match(s)
+        || (FAILED.is_match(s) && (ABANDONED.is_match(s) || TRIED.is_match(s)) && !FIXED.is_match(s))
+        || (AR_FAILED.is_match(&ar) && (AR_ABANDONED.is_match(&ar) || AR_TRIED.is_match(&ar)))
+}
+
+fn decision(s: &str) -> bool {
+    DECISION.is_match(s) || AR_DECISION.is_match(s) || AR_CHOSE.is_match(&crate::arabic(s))
+}
+
 static ERROR_LINE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(^|\s)(error(\[\w+\])?:|exception|traceback|panicked|failed|fatal:|cannot |can't |not found|denied|undefined|segmentation fault|assert)")
         .unwrap()
@@ -55,7 +135,6 @@ static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://[^\s)>\]"'
 static SHA_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*(?:\*\s+)?(?:\[[\w./-]+ )?([0-9a-f]{7,12})\]?\s+(\S.{0,80})").unwrap());
 static PR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(?:PR|pull request|issue|task)\s?#\d+\b").unwrap());
 static BRANCH_CMD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"git (?:checkout -b|switch -c|branch|worktree add\s+\S+\s+-b)\s+([\w./-]+)").unwrap());
-static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]\s+|\n+").unwrap());
 
 /// MCP tools arrive as `mcp__server__tool`: the tool is the last part.
 pub fn tool_name(name: &str) -> &str {
@@ -171,11 +250,6 @@ fn command_key(cmd: &str) -> String {
     // after "cd <dir> &&", start at the real command
     let start = words.iter().rposition(|w| *w == "&&").map(|i| i + 1).unwrap_or(skip);
     words.iter().skip(start).take(2).cloned().collect::<Vec<_>>().join(" ")
-}
-
-/// Sentences of a message; markdown headings, quotes, code and table rows are not sentences.
-fn sentences(t: &str) -> impl Iterator<Item = String> + '_ {
-    SENTENCE.split(t).map(one_line).filter(|x| x.len() >= 8 && !x.starts_with(['#', '>', '|', '`']) && !x.starts_with("```"))
 }
 
 struct Call {
@@ -438,8 +512,11 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     let mut seen = std::collections::HashSet::new();
     let mut constraints = vec![];
     for (n, t) in owner.iter().rev() {
-        for sent in sentences(t) {
-            if sent.len() <= 320 && (CONSTRAINT.is_match(&sent) || AR_CONSTRAINT.is_match(&sent)) && seen.insert(item_id(Kind::Constraint, &sent)) {
+        for sent in claims(t) {
+            if sent.len() <= 320
+                && (CONSTRAINT.is_match(&sent) || AR_CONSTRAINT.is_match(&sent) || AR_CONSTRAINT.is_match(&crate::arabic(&sent)))
+                && seen.insert(item_id(Kind::Constraint, &sent))
+            {
                 constraints.push(Item::new(Kind::Constraint, sent).refs(vec![*n]).weight(100 + recency(*n)));
             }
         }
@@ -466,13 +543,13 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     let mut dec = vec![];
     let mut dead = vec![];
     for (n, t) in assistant.iter().rev() {
-        for sent in sentences(t) {
+        for sent in claims(t) {
             if sent.len() > 300 {
                 continue;
             }
-            if (DEAD_END.is_match(&sent) || AR_DEAD_END.is_match(&sent)) && dead.len() < 8 {
+            if dead_end(&sent) && dead.len() < 8 {
                 dead.push(Item::new(Kind::DeadEnd, sent).refs(vec![*n]).weight(50 + recency(*n)));
-            } else if (DECISION.is_match(&sent) || AR_DECISION.is_match(&sent)) && dec.len() < 8 {
+            } else if decision(&sent) && dec.len() < 8 {
                 dec.push(Item::new(Kind::Decision, sent).refs(vec![*n]).weight(45 + recency(*n)));
             }
         }
