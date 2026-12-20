@@ -14,8 +14,8 @@ Get-ChildItem $dir -Filter "compacks.old*.exe" -ErrorAction SilentlyContinue | R
 if (Test-Path $exe) { Move-Item $exe (Join-Path $dir ("compacks.old-" + [DateTime]::Now.Ticks + ".exe")) -Force }
 Move-Item (Join-Path $new "compacks.exe") $exe -Force
 Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue
-$path = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($path -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$dir;$path", "User") }
-# New terminals get the user PATH; this one needs it too.
+# The binary puts its folder on the user PATH for new terminals (keeping the registry value's REG_EXPAND_SZ type);
+# this window needs it too.
+& $exe path
 if ($env:Path -notlike "*$dir*") { $env:Path = "$dir;$env:Path" }
-& (Join-Path $dir "compacks.exe") init
+if ($env:COMPACKS_NO_INIT -ne "1") { & $exe init }

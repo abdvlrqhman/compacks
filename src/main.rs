@@ -430,8 +430,19 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             let addr = a.get("--addr").map(String::from).unwrap_or_else(|| format!("127.0.0.1:{}", std::env::var("PORT").unwrap_or_else(|_| "7377".into())));
             serve::run(&addr)
         }
+        "path" => {
+            match compacks::path::ensure() {
+                Some(note) => println!("{} {}", ui::cyan("✓"), ui::text(&note)),
+                None => println!("{}", ui::muted("compacks is on your PATH (or isn't installed in ~/.compacks/bin)")),
+            }
+            Ok(())
+        }
         "update" => {
             let quiet = a.has("--quiet");
+            // Every update also makes sure the install folder is on PATH, so older installs fix themselves.
+            if let Some(note) = compacks::path::ensure().filter(|_| !quiet) {
+                println!("{} {}", ui::cyan("✓"), ui::text(&note));
+            }
             if a.has("--check") {
                 let tag = compacks::update::latest()?;
                 let newer = compacks::update::parse(&tag) > compacks::update::parse(env!("CARGO_PKG_VERSION"));
@@ -454,6 +465,9 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         }
         "init" => {
             println!("\n{}\n", ui::banner());
+            if let Some(note) = compacks::path::ensure() {
+                println!("  {} {}", ui::cyan("✓"), ui::text(&note));
+            }
             install::init(&a.pos, a.has("--project"), a.has("--dry-run"))
         }
         other => Err(format!("unknown command `{other}` (compacks --help)")),
