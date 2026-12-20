@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Newer wins, measured: a new benchmark (`eval/changes.py`, docs/benchmarks.md §6) of changed decisions in seven
+  families. On phrasings never used to build it: 56 of 56 changes correct, in the pack and in the stored pin; no separate
+  rule dropped (0.2.9: 0 of 56).
+- What that benchmark fixed: lead-ins are looked past (`btw …`, `Small correction: …`, `Change of plan, …`); a short
+  changed span counts, not just one word (`Netlify` → `Cloudflare Pages`); a rule set earlier in the session is replaced
+  by anything the user says later, not only by another rule; the old message is marked `changed later`; identifiers only
+  the old statement used are dropped with it; a pin stored from a statement is no longer flagged against that statement.
+- Wrong replacements found on real sessions are now tests: generic words in "replace … with", and "These are …" read
+  as a subject.
+- `compacks report` scores sessions in parallel (same numbers; 22.8 s → 6.7 s on the server).
+- Rebench of everything (README table, chart, docs): 254 real compactions on 3 machines, summary 23%, pack 88%,
+  summary + repair 95%; planted facts 100% (the scorer now reads files grouped by folder); live OpenCode test wired with
+  the 2.x config.
+
 ## 0.3.0
 
 - **Newer wins.** When a pinned decision or value changes, packs, later sessions and delegated agents get the latest,

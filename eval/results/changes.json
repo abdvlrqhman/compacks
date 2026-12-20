@@ -1,0 +1,227 @@
+{
+ "about": "eval/changes.py: one change per synthetic session (pinned before the session, or said earlier in it), scored on the pack and on the stored pins after the Stop hook. Numbers only.",
+ "holdout2_first_run": {
+  "version": "this release",
+  "set": "holdout2",
+  "note": "written after the fixes, run once",
+  "totals": {
+   "changes": 56,
+   "correct_pack": 56,
+   "correct_stored": 33,
+   "stored": 33,
+   "controls": 20,
+   "controls_dropped": 0,
+   "controls_flagged": 3
+  },
+  "by_family": [
+   {
+    "family": "arabic",
+    "where": "pin",
+    "pack": {
+     "correct": 3
+    },
+    "stored": {
+     "correct": 3
+    },
+    "n": 3
+   },
+   {
+    "family": "arabic",
+    "where": "said",
+    "pack": {
+     "correct": 2
+    },
+    "stored": {},
+    "n": 2
+   },
+   {
+    "family": "control",
+    "where": "pin",
+    "pack": {
+     "flagged": 3,
+     "kept": 9
+    },
+    "stored": {
+     "kept": 12
+    },
+    "n": 12
+   },
+   {
+    "family": "control",
+    "where": "said",
+    "pack": {
+     "kept": 8
+    },
+    "stored": {},
+    "n": 8
+   },
+   {
+    "family": "more detail",
+    "where": "pin",
+    "pack": {
+     "correct": 3
+    },
+    "stored": {
+     "correct": 3
+    },
+    "n": 3
+   },
+   {
+    "family": "more detail",
+    "where": "said",
+    "pack": {
+     "correct": 2
+    },
+    "stored": {},
+    "n": 2
+   },
+   {
+    "family": "names what it replaces",
+    "where": "pin",
+    "pack": {
+     "correct": 6
+    },
+    "stored": {
+     "correct": 6
+    },
+    "n": 6
+   },
+   {
+    "family": "names what it replaces",
+    "where": "said",
+    "pack": {
+     "correct": 4
+    },
+    "stored": {},
+    "n": 4
+   },
+   {
+    "family": "one word, said as a change",
+    "where": "pin",
+    "pack": {
+     "correct": 3
+    },
+    "stored": {
+     "correct": 3
+    },
+    "n": 3
+   },
+   {
+    "family": "one word, said as a change",
+    "where": "said",
+    "pack": {
+     "correct": 2
+    },
+    "stored": {},
+    "n": 2
+   },
+   {
+    "family": "reversed",
+    "where": "pin",
+    "pack": {
+     "correct": 3
+    },
+    "stored": {
+     "correct": 3
+    },
+    "n": 3
+   },
+   {
+    "family": "reversed",
+    "where": "said",
+    "pack": {
+     "correct": 2
+    },
+    "stored": {},
+    "n": 2
+   },
+   {
+    "family": "same subject",
+    "where": "pin",
+    "pack": {
+     "correct": 6
+    },
+    "stored": {
+     "correct": 6
+    },
+    "n": 6
+   },
+   {
+    "family": "same subject",
+    "where": "said",
+    "pack": {
+     "correct": 4
+    },
+    "stored": {},
+    "n": 4
+   },
+   {
+    "family": "value",
+    "where": "pin",
+    "pack": {
+     "correct": 9
+    },
+    "stored": {
+     "correct": 9
+    },
+    "n": 9
+   },
+   {
+    "family": "value",
+    "where": "said",
+    "pack": {
+     "correct": 7
+    },
+    "stored": {},
+    "n": 7
+   }
+  ]
+ },
+ "holdout_first_run": {
+  "version": "this release, before its misses were fixed",
+  "set": "holdout",
+  "note": "first run before its misses were fixed",
+  "totals": {
+   "changes": 56,
+   "correct_pack": 42
+  }
+ },
+ "holdout_after_fixes": {
+  "set": "holdout",
+  "totals": {
+   "changes": 56,
+   "correct_pack": 56,
+   "correct_stored": 33,
+   "stored": 33,
+   "controls": 20,
+   "controls_dropped": 0,
+   "controls_flagged": 3
+  }
+ },
+ "dev": {
+  "set": "dev",
+  "note": "used while building",
+  "totals": {
+   "changes": 68,
+   "correct_pack": 68,
+   "correct_stored": 34,
+   "stored": 34,
+   "controls": 16,
+   "controls_dropped": 0,
+   "controls_flagged": 2
+  }
+ },
+ "before": {
+  "version": "0.2.9",
+  "set": "holdout2",
+  "totals": {
+   "changes": 56,
+   "correct_pack": 0,
+   "correct_stored": 0,
+   "stored": 33,
+   "controls": 20,
+   "controls_dropped": 0,
+   "controls_flagged": 0
+  }
+ }
+}

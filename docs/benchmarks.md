@@ -9,34 +9,34 @@ the live plan, pinned decisions. A fact is *kept* when its text (or a changed fi
 gets back. Exact matching is strict on summaries that paraphrase, so the native summaries were also scored by an
 independent model judge that counts a paraphrase as kept.
 
-## 1. Real compactions: 45 Claude Code compactions from 13 real sessions
+## 1. Real compactions: 46 Claude Code compactions from 14 real sessions
 
 The sessions this team ran on the server this was built on. For each compaction: the facts created since the previous
 compaction, and which of them survived.
 
 | What the agent has after compacting | Facts kept | Median size |
 |---|---:|---:|
-| Claude Code's own summary (exact) | 54.9% | 4838 tokens |
-| Claude Code's own summary (judged, paraphrase counts) | 81.3% | |
-| **Compacks pack** | **96.9%** | **3625 tokens** |
-| **Claude Code summary + Compacks repair** (what the hook injects) | **100.0%** | +2015 tokens |
-| Compacks squeezed to ~800 tokens | 64.3% | 1065 tokens |
+| Claude Code's own summary (exact) | 53.4% | 4908 tokens |
+| Claude Code's own summary (judged, paraphrase counts) | 80.4% | |
+| **Compacks pack** | **98.8%** | **3461 tokens** |
+| **Claude Code summary + Compacks repair** (what the hook injects) | **100.0%** | +2075 tokens |
+| Compacks squeezed to ~800 tokens | 65.6% | 1071 tokens |
 
-925 facts in total. By kind (exact):
+1068 facts in total. By kind (exact):
 
 | Kind | Claude Code summary | Compacks |
 |---|---:|---:|
-| constraint | 43% (211/493) | 100% (493/493) |
-| file | 83% (291/349) | 92% (320/349) |
-| error | 3% (2/61) | 100% (61/61) |
-| goal | 31% (4/13) | 100% (13/13) |
+| constraint | 40% (240/593) | 100% (593/593) |
+| file | 84% (322/384) | 97% (373/384) |
+| error | 3% (2/65) | 100% (65/65) |
+| goal | 43% (6/14) | 100% (14/14) |
 | delegation | 0% (0/4) | 100% (4/4) |
-| decision | 0% (0/2) | 100% (2/2) |
+| decision | 0% (0/4) | 100% (4/4) |
+| task | 0% (0/2) | 100% (2/2) |
 | note | 0% (0/2) | 100% (2/2) |
-| task | 0% (0/1) | 100% (1/1) |
 
 **Across a whole session** (everything since it started, through every compaction so far): the native summaries keep
-22% of 3170 facts; Compacks keeps 90%. Each compaction summarizes the previous summary,
+23% of 3298 facts; Compacks keeps 93%. Each compaction summarizes the previous summary,
 so detail fades with every pass; Compacks rebuilds from the full transcript every time.
 
 ## 2. Every published compaction prompt, same input, same model
@@ -47,13 +47,13 @@ in exactly that window.
 
 | Method | Kept (exact) | Kept (judged) | Avg size | Needs a model call |
 |---|---:|---:|---:|---|
-| **Compacks** (no model) | 100% | 100% | 1437 | no |
-| Goose prompt | 68% | 92% | 2367 | yes |
-| Claude Code–style 9-section prompt | 68% | 90% | 1850 | yes |
-| Compacks drop-in prompt (`compacks prompt`) | 70% | 90% | 2297 | yes |
-| Aider prompt | 51% | 74% | 591 | yes |
-| Codex CLI prompt | 34% | 69% | 1258 | yes |
-| Gemini CLI prompt | 37% | 57% | 1319 | yes |
+| **Compacks** (no model) | 100% | 99% | 1355 | no |
+| Goose prompt | 63% | 91% | 2556 | yes |
+| Claude Code–style 9-section prompt | 59% | 86% | 2044 | yes |
+| Compacks drop-in prompt (`compacks prompt`) | 59% | 83% | 2212 | yes |
+| Aider prompt | 38% | 62% | 618 | yes |
+| Codex CLI prompt | 28% | 62% | 1227 | yes |
+| Gemini CLI prompt | 31% | 55% | 1178 | yes |
 
 Prompts are in [`eval/prompts/`](../eval/prompts): Codex and Aider verbatim from their repositories; Goose's schema and
 rules as published; Gemini CLI's published structure and security rule; the Claude Code–style prompt is the
@@ -100,12 +100,24 @@ The same scripted task in a throwaway repo (rules set along the way), a compacti
 
 | Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |
 |---|---|---:|---:|---:|---:|---:|---:|
-| the team's dev server (Linux; Claude Code) | 0.2.9 | 46 | 1068 | 53% | 99% | 100% | 97% |
-| a Windows laptop (Claude Code history only) | 0.2.8 | 174 | 6347 | 20% | 87% | 94% | 78% |
-| a personal Windows PC (Claude Code history only) | 0.2.6 | 32 | 1779 | 12% | 87% | 93% | 81% |
-| **All machines** | | **252** | **9194** | **22%** | **88%** | **95%** | **80%** |
+| the team's dev server (Linux; Claude Code) | 0.3.0 | 48 | 1078 | 54% | 99% | 100% | 97% |
+| a Windows laptop (Claude Code history only) | 0.3.0 | 174 | 6347 | 20% | 87% | 94% | 78% |
+| a personal Windows PC (Claude Code history only) | 0.3.0 | 32 | 1779 | 12% | 87% | 93% | 81% |
+| **All machines** | | **254** | **9204** | **23%** | **88%** | **95%** | **80%** |
 
 The Windows machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these machines are not counted: recent Codex versions record a compaction with an empty summary (the history is trimmed instead), so there is no summary text to score.
+
+## 6. Changed decisions: does the agent get the latest?
+
+One change per synthetic session, in seven families (a value, the same subject, naming what it replaces, a reversal, more detail, one word said as a change, Arabic). The old statement is either pinned before the session (the cross-session case) or said earlier in it; later the user changes it, behind a lead-in like "btw" or "Small correction:". Look-alike rules that are really separate, and questions, are the controls. Scored on the pack, and for pins on what is stored after the Stop hook and the next turn's pack. *Correct* means the new value is there and the old one appears only as history.
+
+| Phrasings | Changes | Correct in the pack | Correct in the stored pin | Separate rules dropped | False "may be outdated" flags |
+|---|---:|---:|---:|---:|---:|
+| **Unseen set** (written after the fixes, run once) | 56 | 100% | 100% | 0 of 20 | 3 of 20 |
+| Second set, first run (before its misses were fixed) | 56 | 75% | | | |
+| Compacks 0.2.9 (before this feature), unseen set | 56 | 0% | 0% | 0 of 20 | 0 of 20 |
+
+The second set's first run found two gaps: lead-ins without a colon ("btw …", "Change of plan, …") and multi-word values ("Netlify" → "Cloudflare Pages"). Both were fixed, then a third set was written and run once. On the 150 largest real sessions on this server, the two rule replacements it made were right and every flag pointed at a real later change; the wrong replacements earlier versions of the rules made there are now tests.
 
 ## What was not compared, and why
 
@@ -120,6 +132,8 @@ The Windows machines' sessions change many more files per compaction (about 38 o
 
 ## Re-run it
 
+On your own machine, `compacks report` runs section 1 over every compaction in your history (numbers only).
+
 ```sh
 cargo build --release --examples
 ./target/release/examples/bench /tmp/compacks-bench ~/.claude/projects/*/*.jsonl   # needs sessions that compacted
@@ -127,5 +141,6 @@ python3 eval/methods.py /tmp/compacks-bench --windows 10 --model sonnet         
 python3 eval/cuts.py /tmp/compacks-bench
 python3 eval/needles.py /tmp/compacks-needles --sessions 45
 python3 eval/live.py /tmp/compacks-live --harness claude,codex,opencode
+python3 eval/changes.py /tmp/compacks-changes --set holdout2 --sessions 76        # changed decisions
 python3 eval/report.py /tmp/compacks-bench /tmp/compacks-needles /tmp/compacks-live
 ```

@@ -27,7 +27,7 @@ static VALUE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://\S+|`[^`
 /// Values that change in place (numbers, versions, URLs); a different path or quoted name may be a second rule.
 static SCALAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:https?://\S+|v?\d[\w.:%-]*)$").unwrap());
 static CHANGE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(?:now|instead|switch(?:ed)?|change[ds]?|actually|from now on|anymore|no longer|update[ds]?|rather|move[ds]? to|go with|replace[ds]?)\b|بدل|الآن|دلوقتي|خلاص|غير|غيّر").unwrap()
+    Regex::new(r"(?i)\b(?:now|instead|switch(?:ed)?|change of plans?|changed my mind|change (?:it|that|this) to|actually|from now on|anymore|no longer|update (?:it|that|this) to|rather|move[ds]? to|go with|replace[ds]?)\b|بدل|الآن|دلوقتي|خلاص|غير|غيّر").unwrap()
 });
 static SUBJECT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:the |our |we |my )?([^:=→,;!?()]{2,40}?)(?:\s+(?:is|are|should be|must be|will be|stays?)\s+|\s*(?:=|→|->|:)\s*)(\S.*)$").unwrap()
@@ -38,12 +38,17 @@ static REPLACED: LazyLock<Regex> = LazyLock::new(|| {
 static REPLACE_WITH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\breplac(?:e|ing) ([^,.;:!?()]{2,60}?) with\b").unwrap());
 static NEGATION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\b(?:don't|dont|do not|never|stop|no|not|no longer|avoid)\b|(?:^|\s)(?:مش|متستخدمش|لا|بلاش)(?:\s|$)").unwrap());
-const STOP: [&str; 27] = [
+const STOP: [&str; 28] = [
     "the", "a", "an", "my", "our", "your", "this", "that", "these", "those", "it", "them", "one", "two", "doing", "having", "being", "just", "only", "using",
-    "of", "to", "with", "every", "all", "من", "ال",
+    "of", "to", "with", "every", "all", "any", "من", "ال",
 ];
+const COMMON: [&str; 30] = [
+    "always", "never", "before", "after", "the", "and", "use", "run", "make", "sure", "don", "should", "must", "please", "for", "with", "when", "this", "that",
+    "keep", "every", "all", "any", "not", "from", "into", "only", "you", "your", "our",
+];
+const CONNECT: [&str; 10] = ["to", "with", "for", "in", "on", "and", "but", "by", "at", "إلى"];
 const LABELS: [&str; 12] = ["rule", "rules", "note", "notes", "important", "todo", "reminder", "tip", "warning", "nb", "ps", "update"];
-const PRONOUNS: [&str; 8] = ["it", "this", "that", "there", "what", "which", "he", "she"];
+const PRONOUNS: [&str; 15] = ["it", "this", "that", "there", "what", "which", "he", "she", "these", "those", "they", "we", "you", "i", "here"];
 
 fn norm(t: &str) -> String {
     t.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '#').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
@@ -75,16 +80,59 @@ fn subject(t: &str) -> Option<(String, String)> {
     (!subj.is_empty() && !PRONOUNS.contains(&first) && !label && subj.chars().count() >= 2).then(|| (subj, norm(&c[2])))
 }
 
+/// A statement, and the same without a short lead-in ("One change while you work: the port is 4000" → "the port is
+/// 4000"): people rarely state a change bare.
+fn forms(t: &str) -> Vec<&str> {
+    static LEAD: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^(?:btw|by the way|fyi|also|ok(?:ay)?|so|and|oh|update|note|actually|correction|change of plan|one more thing|for the record|heads up)\b[\s,:.;!—–-]*").unwrap()
+    });
+    let mut t = t.trim();
+    let mut out = vec![t];
+    for _ in 0..2 {
+        if let Some(m) = LEAD.find(t).filter(|m| m.end() < t.len()) {
+            t = t[m.end()..].trim();
+            out.push(t);
+        }
+        if let Some((lead, rest)) = t.split_once(": ") {
+            if lead.split_whitespace().count() <= 7 && rest.split_whitespace().count() >= 2 {
+                t = rest.trim();
+                out.push(t);
+            }
+        }
+    }
+    out.dedup();
+    out
+}
+
 /// Is `newer` about the same thing as `older`, and does it replace it?
 pub fn compare(newer: &str, older: &str) -> Option<Match> {
-    let m = same(newer, older)?;
+    if norm(newer) == norm(older) {
+        return None;
+    }
+    // A change word ("now", "instead", "change of plan", …) in the newer statement, lead-in included, and not in the older.
+    let changed = CHANGE.is_match(newer) && !CHANGE.is_match(older);
+    let mut best = None;
+    for n in forms(newer) {
+        for o in forms(older) {
+            match compare_one(n, o, changed) {
+                Some(Match::Sure(r)) => return Some(Match::Sure(r)),
+                Some(Match::Maybe) => best = Some(Match::Maybe),
+                None => {}
+            }
+        }
+    }
+    best
+}
+
+fn compare_one(newer: &str, older: &str, changed: bool) -> Option<Match> {
+    let m = same(newer, older, changed)?;
     // A long older statement the newer one only touches holds more than it replaces: flag it, keep it.
     let (wn, wo) = (words(newer), words(older));
     let shared = wo.iter().filter(|w| wn.contains(w)).count();
     Some(if matches!(m, Match::Sure(_)) && wo.len() > 8 && shared * 5 < wo.len() * 2 { Match::Maybe } else { m })
 }
 
-fn same(newer: &str, older: &str) -> Option<Match> {
+fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
     let (n, o) = (norm(newer), norm(older));
     if n == o || n.is_empty() || o.is_empty() {
         return None;
@@ -93,9 +141,10 @@ fn same(newer: &str, older: &str) -> Option<Match> {
     // (Where the older one says "instead of X" too, X is not something it chose.)
     let chosen = format!(" {} ", norm(&REPLACE_WITH.replace_all(&REPLACED.replace_all(older, " "), " ")));
     for c in REPLACED.captures_iter(newer).chain(REPLACE_WITH.captures_iter(newer)) {
+        // What it names, up to a connector ("Sidekiq to RQ" → Sidekiq); every content word of it must be in the older.
         let gone = norm(&c[1]);
-        let Some(term) = gone.split(' ').find(|w| !STOP.contains(w)) else { continue };
-        if term.chars().count() >= 3 && chosen.contains(&format!(" {term} ")) {
+        let named: Vec<&str> = gone.split(' ').take_while(|w| !CONNECT.contains(w)).filter(|w| !STOP.contains(w) && !COMMON.contains(w)).collect();
+        if !named.is_empty() && named.iter().all(|w| w.chars().count() >= 3 && chosen.contains(&format!(" {w} "))) {
             return Some(Match::Sure("names what it replaces"));
         }
     }
@@ -103,13 +152,16 @@ fn same(newer: &str, older: &str) -> Option<Match> {
     if n.starts_with(&format!("{o} ")) && o.split(' ').count() >= 3 {
         return Some(Match::Sure("more detail"));
     }
-    let changed = CHANGE.is_match(newer);
+    let mut maybe = false;
     // Only the values differ.
     let (sn, so) = (skeleton(newer), skeleton(older));
     let (vn, vo) = (values(newer), values(older));
     if sn == so && sn.split(' ').filter(|w| *w != "#").count() >= 2 && !vn.is_empty() && vn != vo {
         let scalar = vn.iter().chain(&vo).all(|v| SCALAR.is_match(v));
-        return Some(if scalar || changed { Match::Sure("value changed") } else { Match::Maybe });
+        if scalar || changed {
+            return Some(Match::Sure("value changed"));
+        }
+        maybe = true; // a different path or name may be a second rule; the rules below may still be sure
     }
     // The same sentence, reversed.
     let strip = |t: &str| norm(&NEGATION.replace_all(t, " "));
@@ -122,16 +174,20 @@ fn same(newer: &str, older: &str) -> Option<Match> {
             return Some(Match::Sure("same subject"));
         }
     }
-    // One word changed.
+    // A short span changed, the words around it the same ("host the docs on Netlify" → "… on Cloudflare Pages").
     let (bn, bo) = (norm(&CHANGE.replace_all(newer, " ")), norm(&CHANGE.replace_all(older, " "))); // "now use X" vs "use Y"
     let (tn, to): (Vec<&str>, Vec<&str>) = (bn.split(' ').collect(), bo.split(' ').collect());
-    if tn.len() == to.len() && tn.len() >= 3 && tn.iter().zip(&to).filter(|(a, b)| a != b).count() == 1 {
-        return Some(if changed { Match::Sure("one word changed") } else { Match::Maybe });
+    let pre = tn.iter().zip(&to).take_while(|(a, b)| a == b).count();
+    let suf = tn.iter().rev().zip(to.iter().rev()).take_while(|(a, b)| a == b).count().min(tn.len().min(to.len()) - pre);
+    let (dn, d_o) = (tn.len() - pre - suf, to.len() - pre - suf);
+    if pre >= 1 && pre + suf >= 2 && (1..=3).contains(&dn) && (1..=3).contains(&d_o) {
+        return Some(if changed { Match::Sure("a short span changed") } else { Match::Maybe });
     }
-    // Mostly the same words.
-    let (wn, wo) = (words(newer), words(older));
+    // Mostly the same words (not counting words every rule uses).
+    let content = |t: &str| words(t).into_iter().filter(|w| !COMMON.contains(&w.as_str())).collect::<Vec<_>>();
+    let (wn, wo) = (content(newer), content(older));
     let shared = wo.iter().filter(|w| wn.contains(w)).count();
-    (wo.len() >= 3 && wn.len() >= 3 && shared * 2 >= wn.len().max(wo.len())).then_some(Match::Maybe)
+    (maybe || (wo.len() >= 3 && wn.len() >= 3 && shared * 2 >= wn.len().max(wo.len()))).then_some(Match::Maybe)
 }
 
 /// Kinds a newer statement can replace. Dead ends, tasks, files and errors are records of what happened, not choices.
@@ -172,6 +228,7 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     let key = crate::store::session_key(pack);
     let said = statements(events);
     let mut added = vec![];
+    let mut gone: Vec<(String, String)> = vec![]; // (replaced statement, what replaced it)
     for pin in pack.items.iter_mut().filter(|i| i.source == Source::Pin && i.status == Status::Active && replaceable(i.kind)) {
         // Pinned in this session: only what the user said after it counts as newer.
         let cut = pin.from.as_deref().and_then(|f| f.rsplit_once('#')).filter(|(k, _)| *k == key).and_then(|(_, n)| n.parse().ok()).unwrap_or(0);
@@ -185,8 +242,9 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
                         .source(Source::Pin)
                         .weight(pin.weight.max(95));
                     new.replaces = Some(pin.id.clone());
-                    new.from = Some(format!("{key}#{n}"));
+                    new.from = Some(format!("{key}#{}", n + 1)); // the statement it came from is not newer than it
                     pin.status = Status::Superseded;
+                    gone.push((pin.text.clone(), s.clone()));
                     added.push(new);
                     maybe = None;
                     break;
@@ -201,8 +259,9 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     }
     pack.items.extend(added);
 
-    // The user's rules in the transcript: a newer one that surely replaces an older one hides it. (The agent's own
-    // decisions are left alone: it restates them often, and a loose match there costs more than it saves.)
+    // The user's rules in the transcript: anything the user said later that surely replaces one hides it, and that
+    // newer wording becomes the rule. Newest rule first; each later statement replaces one rule at most (more is
+    // more likely a loose match). The agent's own decisions are left alone: it restates them often.
     let mut idx: Vec<usize> = (0..pack.items.len())
         .filter(|&i| {
             let it = &pack.items[i];
@@ -210,25 +269,39 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
         })
         .collect();
     idx.sort_by_key(|&i| std::cmp::Reverse(pack.items[i].refs[0]));
-    for a in 0..idx.len() {
-        for b in a + 1..idx.len() {
-            let (newer, older) = (idx[a], idx[b]);
-            if pack.items[older].status != Status::Active
-                || pack.items[newer].kind != pack.items[older].kind
-                || pack.items[newer].refs[0] == pack.items[older].refs[0]
-            {
-                continue;
+    let mut used = vec![];
+    let mut changed = vec![]; // (event of the old rule, event of the new statement, new statement)
+    let mut rules = vec![];
+    for i in idx {
+        let at = pack.items[i].refs[0];
+        let old = pack.items[i].text.clone();
+        let hit = said.iter().enumerate().rev().find(|(j, (n, s))| *n > at && !used.contains(j) && matches!(compare(s, &old), Some(Match::Sure(_))));
+        let Some((j, (n, s))) = hit else { continue };
+        used.push(j);
+        pack.items[i].status = Status::Superseded;
+        let was = format!("was: {}", short(&old));
+        let id = item_id(Kind::Constraint, s);
+        match pack.items.iter_mut().find(|it| it.id == id) {
+            Some(it) => it.detail = Some(it.detail.take().filter(|d| !d.starts_with("older:")).map_or(was.clone(), |d| format!("{d}; {was}"))),
+            None => rules.push(Item::new(Kind::Constraint, s.clone()).detail(was).refs(vec![*n]).weight(pack.items[i].weight + 1)),
+        }
+        gone.push((old, s.clone()));
+        changed.push((at, *n, s.clone()));
+    }
+    pack.items.extend(rules);
+    // Identifiers only the replaced statement used (an old URL, version, port) are replaced with it.
+    for (old, new) in &gone {
+        let newer = values(new);
+        for v in values(old).into_iter().filter(|v| !newer.contains(v)) {
+            for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Id && it.status == Status::Active && it.text.to_lowercase() == v) {
+                it.status = Status::Superseded;
             }
-            if let Some(Match::Sure(_)) = compare(&pack.items[newer].text, &pack.items[older].text) {
-                let was = short(&pack.items[older].text);
-                pack.items[older].status = Status::Superseded;
-                let d = &mut pack.items[newer].detail;
-                *d = Some(match d.take().filter(|d| !d.starts_with("older:")) {
-                    Some(d) => format!("{d}; was: {was}"),
-                    None => format!("was: {was}"),
-                });
-                break; // one statement replaces one older one; more is more likely a loose match
-            }
+        }
+    }
+    // The old message itself, quoted verbatim, says it changed.
+    for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Ask || it.kind == Kind::Goal) {
+        if let Some((_, n, s)) = changed.iter().find(|(at, _, _)| it.refs.first() == Some(at)) {
+            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(s)));
         }
     }
 }
@@ -268,7 +341,7 @@ mod tests {
             ("Use SQLite instead of Postgres", "Use Postgres for local dev"),
             ("We no longer use Redis for sessions", "Store sessions in Redis"),
             ("Don't deploy on Fridays", "Deploy on Fridays"),
-            ("Actually use pnpm for installs", "Actually use npm for installs"),
+            ("Actually use pnpm for installs", "Use npm for installs"),
             ("Now use pnpm for installs", "Use npm for installs"),
             ("budget is 6000 tokens now", "budget is 4000 tokens"),
             ("استخدم SQLite بدل Postgres", "استخدم Postgres في التطوير"),
@@ -300,6 +373,15 @@ mod tests {
                 "every feature that was headed to claude code alone also works with all of the other agents",
             ),
             ("His words: not logical, very bad, never use it again", "His words: 1 is the best, but he should have full context"),
+            (
+                "Task from Abdulrahman, his words: replace all current new DevDash memory system with Compacks",
+                "comparison should be in image, don't include current devdash's",
+            ),
+            ("These are layered on top of the narration audio", "These are visual-only changes to Remotion components"),
+            (
+                "Go through every scene's narration in scripts/discord.json and replace any Arabic-word numbers with their digit form",
+                "Do NOT run TTS, render, or touch any other script",
+            ),
             (
                 "Replace Readex Pro + JetBrains Mono on the cards with faces that have real character",
                 "EP12 style = C (his pick 18 Dec): cardboard box face + glossy IMEI label as fact surface, Readex Pro + JetBrains Mono, lofi, grounds vary between scenes",

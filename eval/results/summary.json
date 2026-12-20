@@ -1,68 +1,68 @@
 {
  "real": {
-  "compactions": 45,
-  "sessions": 13,
-  "facts": 925,
+  "compactions": 46,
+  "sessions": 14,
+  "facts": 1068,
   "results": {
    "native": {
-    "kept": 508,
-    "median_tokens": 4838
+    "kept": 570,
+    "median_tokens": 4907.5
    },
    "compacks": {
-    "kept": 896,
-    "median_tokens": 3625
+    "kept": 1055,
+    "median_tokens": 3461.0
    },
    "compacks_800": {
-    "kept": 595,
-    "median_tokens": 1065
+    "kept": 701,
+    "median_tokens": 1071.0
    },
    "native+compacks_repair": {
-    "kept": 925,
-    "median_tokens": 2015
+    "kept": 1068,
+    "median_tokens": 2075.0
    },
    "native_judged": {
-    "kept": 752
+    "kept": 859
    }
   },
   "by_kind": {
    "constraint": {
     "native": [
-     211,
-     493
+     240,
+     593
     ],
     "compacks": [
-     493,
-     493
+     593,
+     593
     ]
    },
    "error": {
     "native": [
      2,
-     61
+     65
     ],
     "compacks": [
-     61,
-     61
+     65,
+     65
     ]
    },
    "file": {
     "native": [
-     291,
-     349
+     322,
+     384
     ],
     "compacks": [
-     320,
-     349
+     373,
+     384
     ]
    },
    "goal": {
     "native": [
-     4,
-     13
+     6,
+     14
     ],
     "compacks": [
-     13,
-     13
+     14,
+     14
     ]
    },
    "delegation": {
@@ -76,6 +76,16 @@
     ]
    },
    "decision": {
+    "native": [
+     0,
+     4
+    ],
+    "compacks": [
+     4,
+     4
+    ]
+   },
+   "task": {
     "native": [
      0,
      2
@@ -94,69 +104,59 @@
      2,
      2
     ]
-   },
-   "task": {
-    "native": [
-     0,
-     1
-    ],
-    "compacks": [
-     1,
-     1
-    ]
    }
   },
   "cumulative": {
-   "required": 3170,
-   "native_kept": 683,
-   "compacks_kept": 2867
+   "required": 3298,
+   "native_kept": 757,
+   "compacks_kept": 3061
   }
  },
  "methods": {
   "windows": 10,
   "model": "sonnet",
   "results": {
-   "gemini": {
-    "facts": 105,
-    "exact": 39,
-    "semantic": 60,
-    "avg_tokens": 1319
-   },
-   "goose": {
-    "facts": 105,
-    "exact": 71,
-    "semantic": 97,
-    "avg_tokens": 2367
-   },
-   "claude-9": {
-    "facts": 105,
-    "exact": 71,
-    "semantic": 94,
-    "avg_tokens": 1850
+   "aider": {
+    "facts": 107,
+    "exact": 41,
+    "semantic": 66,
+    "avg_tokens": 618
    },
    "codex": {
-    "facts": 105,
-    "exact": 36,
-    "semantic": 72,
-    "avg_tokens": 1258
+    "facts": 107,
+    "exact": 30,
+    "semantic": 66,
+    "avg_tokens": 1227
    },
-   "aider": {
-    "facts": 105,
-    "exact": 54,
-    "semantic": 78,
-    "avg_tokens": 591
-   },
-   "compacks-prompt": {
-    "facts": 105,
-    "exact": 74,
-    "semantic": 94,
-    "avg_tokens": 2297
+   "goose": {
+    "facts": 107,
+    "exact": 67,
+    "semantic": 97,
+    "avg_tokens": 2556
    },
    "compacks": {
-    "facts": 105,
-    "exact": 105,
-    "semantic": 105,
-    "avg_tokens": 1437
+    "facts": 107,
+    "exact": 107,
+    "semantic": 106,
+    "avg_tokens": 1355
+   },
+   "claude-9": {
+    "facts": 107,
+    "exact": 63,
+    "semantic": 92,
+    "avg_tokens": 2044
+   },
+   "compacks-prompt": {
+    "facts": 107,
+    "exact": 63,
+    "semantic": 89,
+    "avg_tokens": 2212
+   },
+   "gemini": {
+    "facts": 85,
+    "exact": 26,
+    "semantic": 47,
+    "avg_tokens": 1178
    }
   }
  },
@@ -229,7 +229,7 @@
     "file: cli.py": true,
     "test command": true
    },
-   "minutes": 0.8
+   "minutes": 0.7
   },
   {
    "harness": "claude",
@@ -265,7 +265,7 @@
     "file: cli.py": true,
     "test command": true
    },
-   "minutes": 1.3
+   "minutes": 1.5
   },
   {
    "harness": "codex",
@@ -301,7 +301,7 @@
     "file: cli.py": true,
     "test command": true
    },
-   "minutes": 0.8
+   "minutes": 0.9
   },
   {
    "harness": "opencode",
@@ -319,7 +319,7 @@
     "file: cli.py": true,
     "test command": true
    },
-   "minutes": 1.1
+   "minutes": 0.8
   }
  ]
 }

@@ -139,7 +139,15 @@ json.dump(truth, open(os.path.join(OUT, "needles.json"), "w"), indent=1)
 
 def score(text, needles):
     hay = " ".join(text.split()).lower()
-    return [" ".join(n["needle"].split()).lower() in hay for n in needles]
+    lines = [l.lower() for l in text.splitlines()]
+    def kept(n):
+        needle = " ".join(n["needle"].split()).lower()
+        if needle in hay:
+            return True
+        # Packs group files by folder ("- `dir/` a.ts (edited), b.ts"): folder and name on one line count, as in `compacks verify`.
+        d, _, base = needle.rpartition("/")
+        return n["kind"] == "file" and bool(d) and any(f"`{d}/`" in l and base in l for l in lines)
+    return [kept(n) for n in needles]
 
 agg = {}
 for p, needles in truth.items():
