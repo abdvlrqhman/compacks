@@ -100,9 +100,9 @@ The same scripted task in a throwaway repo (rules set along the way), a compacti
 
 | Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |
 |---|---|---:|---:|---:|---:|---:|---:|
-| a personal Windows PC (Claude Code history only) | 0.2.4 | 32 | 1779 | 12% | 79% | 88% | 70% |
+| a personal Windows PC (Claude Code history only) | 0.2.6 | 32 | 1779 | 12% | 87% | 93% | 81% |
 
-The Windows PC's sessions change many more files per compaction (about 38), and 0.2.4 listed one file per line, so files lost out to the budget (rules, errors, goals, plan and delegations were all at 100%). 0.2.5 lists files grouped by folder: on a synthetic session shaped like it (300 changed files, 30 errors) the pack went from 213 to 332 of 332 facts, in 28% fewer tokens. A re-run on that PC is pending.
+The Windows PC's sessions change many more files per compaction (about 38). On 0.2.4, which listed one file per line, the pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals, plan and delegations are at 100% on both.
 
 ## What was not compared, and why
 

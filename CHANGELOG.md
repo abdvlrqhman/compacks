@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7
+
+- `compacks path` says plainly whether compacks is already on PATH or isn't the installed copy (a dev or cargo build).
+- Benchmarks: the Windows PC re-run on 0.2.6. The pack keeps 87% of facts (was 79%) and summary + repair 93% (was 88%);
+  files are at 81% (was 70%).
+
 ## 0.2.6
 
 - Compacks puts its folder (`~/.compacks/bin`) on your PATH itself: `compacks init`, `compacks update` and the daily
