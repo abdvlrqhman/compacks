@@ -18,15 +18,71 @@ pub const AGENT_INSTRUCTIONS: &str = include_str!("../plugins/AGENT_INSTRUCTIONS
 
 pub const HARNESSES: [&str; 5] = ["claude", "codex", "gemini", "opencode", "cursor"];
 
-/// How MCP configs should call us (run directly, no shell): `compacks` when it is on PATH, else this binary's
-/// full path, with forward slashes (Windows accepts them everywhere).
+/// How hooks and MCP configs call us: always an absolute path, never a bare `compacks`. The PATH `init` runs with says
+/// nothing about the PATH a harness starts hooks and MCP servers with later (an app or terminal opened before the PATH
+/// change). The installed copy in ~/.compacks/bin wins over a dev build or a download elsewhere. Forward slashes:
+/// Windows accepts them everywhere, and Git Bash eats backslashes.
 fn exe() -> String {
-    let on_path =
-        std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(if cfg!(windows) { "compacks.exe" } else { "compacks" }).is_file()));
-    if on_path {
-        return "compacks".into();
+    let installed = home_dir().join(".compacks").join("bin").join(if cfg!(windows) { "compacks.exe" } else { "compacks" });
+    let p = if installed.is_file() { installed } else { std::env::current_exe().unwrap_or(installed) };
+    p.to_string_lossy().replace('\\', "/")
+}
+
+/// A command an older Compacks wrote with the bare name, which fails when the harness's PATH lacks our folder.
+fn bare(c: &str) -> bool {
+    matches!(c.split_whitespace().next(), Some("compacks" | "compacks.exe"))
+}
+
+/// `[mcp_servers.compacks]` in Codex's config.toml pointed at `cmd`, or None when it already is (or isn't there).
+fn codex_fix(cur: &str, cmd: &str) -> Option<String> {
+    let at = cur.find("[mcp_servers.compacks]")?;
+    let line = cur[at..].lines().find(|l| l.trim_start().starts_with("command"))?;
+    let want = format!("command = {}", json!(cmd));
+    (line.trim() != want).then(|| cur.replacen(line, &want, 1))
+}
+
+/// Point entries an older Compacks wrote with a bare `compacks` at the absolute path. `compacks update` (and so the
+/// daily self-update) runs this; it only rewrites our own existing entries and adds nothing.
+pub fn repair() -> Vec<String> {
+    let home = home_dir();
+    let cmd = exe();
+    let mut fixed = vec![];
+    let claude_settings = home.join(".claude").join("settings.json");
+    if let Ok(mut s) = read_json(&claude_settings) {
+        let hooks = s["hooks"].as_object().into_iter().flat_map(|o| o.values()).filter_map(Value::as_array).flatten();
+        let has_bare =
+            hooks.flat_map(|g| g["hooks"].as_array().into_iter().flatten()).any(|h| h["command"].as_str().is_some_and(|c| bare(c) && c.ends_with(" hook")));
+        if has_bare && add_hooks(&mut s, &cmd) && write_json(&claude_settings, &s, false).is_ok() {
+            fixed.push(format!("Claude Code hooks in {}", claude_settings.display()));
+        }
     }
-    std::env::current_exe().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_else(|_| "compacks".into())
+    let user_mcp = read_json(&home.join(".claude.json")).unwrap_or_default();
+    if user_mcp["mcpServers"]["compacks"]["command"].as_str().is_some_and(bare)
+        && claude(&["mcp", "remove", "--scope", "user", "compacks"])
+        && claude(&["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"])
+    {
+        fixed.push("Claude Code MCP server (user scope)".into());
+    }
+    let codex = home.join(".codex").join("config.toml");
+    if let Some(next) = fs::read_to_string(&codex).ok().filter(|t| t.contains("command = \"compacks")).and_then(|t| codex_fix(&t, &cmd)) {
+        if write(&codex, &next, false).is_ok() {
+            fixed.push(format!("Codex MCP server in {}", codex.display()));
+        }
+    }
+    for p in [home.join(".gemini").join("settings.json"), home.join(".cursor").join("mcp.json"), home.join(".config").join("opencode").join("opencode.json")] {
+        let Ok(mut m) = read_json(&p) else { continue };
+        let mut hit = false;
+        for ptr in ["/mcpServers/compacks/command", "/mcp/servers/compacks/command/0"] {
+            if let Some(c) = m.pointer_mut(ptr).filter(|c| c.as_str().is_some_and(bare)) {
+                *c = json!(cmd);
+                hit = true;
+            }
+        }
+        if hit && write_json(&p, &m, false).is_ok() {
+            fixed.push(format!("MCP server in {}", p.display()));
+        }
+    }
+    fixed
 }
 
 /// The same for a hook command, which a shell runs (on Windows Claude Code uses Git Bash, where backslashes vanish):
@@ -154,7 +210,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                     m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
                     write_json(&p, &m, dry)?;
                     ok(&format!("Claude Code: MCP server in {}", p.display()));
-                } else if !dry && claude(&["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"]) {
+                } else if !dry && {
+                    // An older entry with the bare name: replace it, since `mcp add` won't overwrite.
+                    if read_json(&home.join(".claude.json")).unwrap_or_default()["mcpServers"]["compacks"]["command"].as_str().is_some_and(bare) {
+                        claude(&["mcp", "remove", "--scope", "user", "compacks"]);
+                    }
+                    claude(&["mcp", "add", "--scope", "user", "compacks", "--", &cmd, "mcp"])
+                } {
                     ok("Claude Code: MCP server added (user scope)");
                 } else if !dry && claude(&["mcp", "get", "compacks"]) {
                     ok("Claude Code: MCP server already added");
@@ -165,7 +227,10 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
             "codex" => {
                 let p = home.join(".codex").join("config.toml");
                 let cur = fs::read_to_string(&p).unwrap_or_default();
-                if cur.contains("[mcp_servers.compacks]") {
+                if let Some(next) = codex_fix(&cur, &cmd) {
+                    write(&p, &next, dry)?;
+                    ok(&format!("Codex: MCP server updated in {}", p.display()));
+                } else if cur.contains("[mcp_servers.compacks]") {
                     ok(&format!("Codex: MCP server already in {}", p.display()));
                 } else {
                     let block = format!("\n[mcp_servers.compacks]\ncommand = {}\nargs = [\"mcp\"]\n", json!(cmd));
@@ -222,5 +287,18 @@ mod tests {
         assert_eq!(s["hooks"]["SessionStart"][0]["hooks"].as_array().unwrap().len(), 1, "repaired in place, not duplicated");
         assert!(text.contains("other-tool"), "other hooks kept");
         assert!(!add_hooks(&mut s, r"C:\Users\abdvl\.compacks\bin\compacks.exe"), "second run changes nothing");
+    }
+
+    #[test]
+    fn bare_commands_are_repointed_to_the_full_path() {
+        assert!(exe().contains('/'), "never the bare name, even with compacks on PATH: {}", exe());
+        let mut s = json!({ "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "compacks hook" }] }] } });
+        assert!(add_hooks(&mut s, "C:/Users/abdvl/.compacks/bin/compacks.exe"));
+        assert_eq!(s["hooks"]["Stop"][0]["hooks"][0]["command"], "C:/Users/abdvl/.compacks/bin/compacks.exe hook");
+        assert!(bare("compacks hook") && bare("compacks.exe mcp") && !bare("sh \"${CLAUDE_PLUGIN_ROOT}/bin/compacks-run\" hook"));
+        let toml = "[x]\na = 1\n\n[mcp_servers.compacks]\ncommand = \"compacks\"\nargs = [\"mcp\"]\n";
+        let fixed = codex_fix(toml, "/home/u/.compacks/bin/compacks").unwrap();
+        assert!(fixed.contains("command = \"/home/u/.compacks/bin/compacks\"") && fixed.contains("[x]\na = 1"));
+        assert!(codex_fix(&fixed, "/home/u/.compacks/bin/compacks").is_none(), "second run changes nothing");
     }
 }

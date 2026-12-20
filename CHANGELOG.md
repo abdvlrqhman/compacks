@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.8
+
+- Hooks and MCP entries always use the full path to compacks, never the bare name. `init` used to write `compacks hook`
+  when compacks was on its own PATH, which failed in harnesses started before the PATH change ("compacks: command not
+  found" at session start). `compacks update`, and so the daily self-update, repoints existing bare entries in
+  Claude Code (hooks and user MCP), Codex, Gemini CLI, Cursor and OpenCode.
+
 ## 0.2.7
 
 - `compacks path` says plainly whether compacks is already on PATH or isn't the installed copy (a dev or cargo build).
