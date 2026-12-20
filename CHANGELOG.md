@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+Versions now count up one minor step per release (0.4, 0.5 … 0.99), then 1.0.
 
 - Newer wins, measured: a new benchmark (`eval/changes.py`, docs/benchmarks.md §6) of changed decisions in seven
   families. On phrasings never used to build it: 56 of 56 changes correct, in the pack and in the stored pin; no separate
