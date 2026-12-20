@@ -22,7 +22,7 @@ static ASSIGNED: LazyLock<Regex> = LazyLock::new(|| {
 static BEARER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}").unwrap());
 
 /// A provider prefix and an opaque body, whatever the provider: `pypi-…`, `SG.….…`, `dop_v1_…`, `npm_…`, `hf_…`.
-static PREFIXED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Za-z][A-Za-z0-9]{1,15}(?:[_.-][A-Za-z0-9]{1,10}){0,2}[_.-][A-Za-z0-9_.-]{16,}").unwrap());
+static PREFIXED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[A-Za-z][A-Za-z0-9]{1,23}(?:[_.-][A-Za-z0-9]{1,10}){0,2}[_.-][A-Za-z0-9_.-]{16,}").unwrap());
 /// A long opaque token with no prefix at all.
 static OPAQUE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[A-Za-z0-9_+/=-]{24,}").unwrap());
 /// A run of text with no space in it: paths, file names and ids are judged whole, not by the piece a pattern matched.
@@ -31,7 +31,7 @@ static UUID_ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[0-9a-fA-F]{8}-
 /// A value right after a word that says what it is: "api key: …", "the token is …", "المفتاح …".
 static CONTEXT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-        r"(?i)((?:^|[\s\x22'`(])(?:api[ _-]?keys?|secret|tokens?|passwords?|passwd|credentials?|auth(?:orization)?|bearer|access[ _-]?keys?|private[ _-]?keys?)",
+        r"(?i)((?:^|[\s\x22'`(])(?:api[ _-]?keys?|keys?|secret|tokens?|passwords?|passwd|credentials?|auth(?:orization)?|bearer|access[ _-]?keys?|private[ _-]?keys?)",
         r"|مفتاح|المفتاح|توكن|التوكن|كلمة سر|كلمة السر|كلمه سر|كلمه السر|باسورد|الباسورد)",
         // the word stands alone (not "ig-token-x.md", not "token_count"): a space, ':' or '=' follows it
         r"(\s*(?:is|was|=|:|->|→|هو|هي)\s*[\x22'`]?|\s+[\x22'`]?)([^\s\x22'`,;)]{8,})"
@@ -148,9 +148,15 @@ pub fn redact(text: &str) -> String {
     // A value named as a secret goes whatever its shape, unless it is a plain word ("the token expired").
     let t = CONTEXT.replace_all(&t, |c: &Captures| {
         let v = c[3].trim_end_matches(['.', ':', '!', '?']);
-        let word = v.chars().all(|ch| ch.is_alphabetic() || ch == '-') && !v.starts_with('-'); // "detector:", "Platform", "well-known"
+        // A word is lowercase, Capitalized or CAPS ("detector:", "Platform", "well-known"); letters in random case are a
+        // secret even with no digit in them.
+        let letters: Vec<char> = v.chars().filter(|ch| ch.is_alphabetic()).collect();
+        let flips = letters.windows(2).filter(|w| w[0].is_uppercase() != w[1].is_uppercase()).count();
+        let word = v.chars().all(|ch| ch.is_alphabetic() || ch == '-') && !v.starts_with('-') && flips <= 1;
         let env_name = v.contains('_') && v.chars().all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_'); // ANTHROPIC_API_KEY
-        if word || env_name || v.starts_with("[redacted") || v.contains("://") || v.contains('/') { c[0].to_string() } else { format!("{}{}{R}", &c[1], &c[2]) }
+        // A path keeps its value ("key: ~/.ssh/id_ed25519"); base64 that happens to hold a '/' does not.
+        let path = v.contains('/') && v.split('/').any(|p| p.len() >= 2 && p.chars().all(|ch| ch.is_ascii_lowercase() || "-_.~".contains(ch)));
+        if word || env_name || v.starts_with("[redacted") || v.contains("://") || path { c[0].to_string() } else { format!("{}{}{R}", &c[1], &c[2]) }
     });
     generic(&t)
 }
@@ -289,6 +295,23 @@ mod tests {
             "the folder .claude-session-export/703889c8-07b5-4c1d-9a2e-3f1b7c6d5e4a/ (subagents)",
         ] {
             assert_eq!(redact(t), t, "changed an identifier");
+        }
+    }
+
+    #[test]
+    fn named_secrets_of_any_shape() {
+        let airtable = format!("pat{}.{}", "Ab3dE5gH7jK9mN", "0123456789abcdef".repeat(4));
+        for (t, gone) in [
+            (format!("use {airtable} for the base"), "0123456789abcdef0123"),
+            ("key: /aB9xQ2kLmN7pR4sT1uVw+YzXc8dE=".to_string(), "aB9xQ2kLmN7pR4"),
+            ("المفتاح: XkPqRtZwLmNbVcHj".to_string(), "XkPqRtZwLmNb"),
+            ("التوكن هو QwErTyUiOpAsDf".to_string(), "QwErTyUiOpAs"),
+            ("كلمة السر: hUnTeRpAsSwOrD".to_string(), "hUnTeRpAsS"),
+        ] {
+            assert!(!redact(&t).contains(gone), "leaked: {t} -> {}", redact(&t));
+        }
+        for t in ["key: ~/.ssh/id_ed25519 is the one", "the token Platform is fine", "api key ANTHROPIC_API_KEY"] {
+            assert_eq!(redact(t), t);
         }
     }
 

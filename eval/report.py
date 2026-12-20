@@ -224,6 +224,16 @@ if os.path.exists(ph_path) and "v0.6" in json.load(open(ph_path)):
     if C:
         md += (f"\nChanged-decision styles reported at 0 (deploy target, Arabic override, pin update, reversals, a version bump): "
                f"{C['baseline_0.5.0']} on 0.5.0, {C['after']}. Controls: {C['controls']}.\n")
+    I = json.load(open(ph_path)).get("independent_v0.6.0")
+    if I:
+        md += ("\n**Independent check of 0.6.0** (another judge, all-new templates, every fact under 30 later turns): dead ends "
+               f"present {I['dead_ends_present_labeled'].split(', ')[0]}, labeled {I['dead_ends_present_labeled'].split(', ')[1]}; "
+               f"fresh Arabic labeled: {I['fresh_arabic_labeled']}; changed decisions, old one marked or gone: "
+               f"{I['changed_old_marked_or_gone']}; false positives {I['negatives_fp']}; no regression ({I['regression']}). "
+               "Their conclusion, which this page agrees with: what reaches the agent is carried by the verbatim user messages and "
+               "turn reports; labeling by rules recognizes what it was built on and stays phrase-shaped on new wording. Compacks "
+               "treats labels as best effort; for labels that follow meaning, `compacks distill` (with `COMPACKS_LLM`) adds a "
+               "model's reading as a checked delta.\n")
 se_path = os.path.join(RES, "secrets.json")
 if os.path.exists(se_path):
     S = json.load(open(se_path))
@@ -232,7 +242,8 @@ if os.path.exists(se_path):
            "a long token mixing digits, capitals and lowercase, and any value named as a secret (key, token, password, مفتاح, "
            "توكن, كلمة سر), with paths, file names, URLs, UUIDs, SHAs and versions kept whole. "
            f"Leaks: **{S['leaks']}** test secrets across 42 formats (including 28 invented providers); false redactions on "
-           f"identifiers: {S['false_redactions_on_identifiers']}. Surfaces: {S['surfaces']}. On real sessions: {S['real_sessions']}.\n")
+           f"identifiers: {S['false_redactions_on_identifiers']}. Surfaces: {S['surfaces']}. On real sessions: {S['real_sessions']}. "
+           f"Independent check of 0.6.0: {S.get('independent_v0.6.0', '')}. Fixed since: {S.get('0.6.1', '')}.\n")
 
 md += """
 ## What was not compared, and why

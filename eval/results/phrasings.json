@@ -181,5 +181,14 @@
     "decision": 248
    }
   }
+ },
+ "independent_v0.6.0": {
+  "note": "independent judge, all-new templates, every fact buried under 30 later turns",
+  "dead_ends_present_labeled": "413/1000, 94/1000",
+  "user_stated_dead_ends": "200/200 present, 0 labeled (0.6.1 labels short user messages)",
+  "fresh_arabic_labeled": "decisions 20/200, dead ends 20/200, rules 80/200 (template-binary)",
+  "changed_old_marked_or_gone": "28/200; repin and overrides 0/20",
+  "negatives_fp": "40/400, only quoted speech (0.6.1: quotes don't count)",
+  "regression": "suite A 100%, budget-800 99.84%, 95MB pack 0.383s / search 0.412s"
  }
 }

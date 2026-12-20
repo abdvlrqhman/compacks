@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.1
+
+From the independent check of 0.6.0:
+
+- **Security: `compacks pin` echoed a secret back.** Stored pins and packs were redacted, but the CLI's confirmation
+  line and the MCP tool's reply printed the text as given. Pins are now redacted on the way in, and every echo shows
+  the stored text.
+- More secret shapes: longer provider prefixes (Airtable `pat<14>.<64 hex>`), base64 that starts with `/` after
+  `key:` (no longer taken for a path), and random-case letters after مفتاح / توكن / كلمة السر.
+- Your own short messages are labeled too ("go with 2", "we tried X, it kept crashing, so we dropped it"); long ones
+  (pasted logs, reports, briefs) stay verbatim only.
+- Quoted speech («…», “…”) is not a claim.
+- Pinning a new value for the same thing marks the old pin "may be outdated" for later sessions.
+
+Stated plainly, as the independent judge found: what reaches the agent is carried by the verbatim user messages and
+turn reports; labeling by rules stays phrase-shaped on wording it was not built on. Labels are best effort; `distill`
+adds a model's reading for labels that follow meaning.
+
 ## 0.6.0
 
 From a second independent stress test (of 0.5.0). Structural changes, not phrase lists:

@@ -62,15 +62,21 @@ pub fn attach(pack: &mut Pack) {
 
 /// What pinning changed: earlier pins the new one surely replaces (retired, kept as history), and ones it may
 /// replace (left alone: pass `replaces` to retire one).
-#[derive(Default)]
 pub struct Pinned {
+    /// The pin as stored (secrets redacted): echo this, never the input.
+    pub stored: Item,
     pub retired: Vec<Item>,
     pub similar: Vec<Item>,
 }
 
 /// Pin `item` (and retire `replaces`, an id or exact text, when given).
 pub fn pin(cwd: &Path, session: Option<&str>, scope: store::Scope, item: &Item, replaces: Option<&str>) -> Result<Pinned, String> {
-    let mut out = Pinned::default();
+    // Redacted before anything else, so every echo of it (CLI, MCP reply) is the stored, redacted text.
+    let mut item = item.clone();
+    item.text = redact::redact(&item.text);
+    item.detail = item.detail.as_deref().map(redact::redact);
+    let item = &item;
+    let mut out = Pinned { stored: item.clone(), retired: vec![], similar: vec![] };
     let why = format!("replaced by: {}", clip(&item.text, 160));
     if let Some(r) = replaces.filter(|r| !r.trim().is_empty()) {
         out.retired.push(store::retire_with(cwd, session, r, &why)?.0);
@@ -79,7 +85,16 @@ pub fn pin(cwd: &Path, session: Option<&str>, scope: store::Scope, item: &Item, 
         for old in store::pins(cwd, session).into_iter().filter(|p| supersede::replaceable(p.kind) && p.id != item.id) {
             match supersede::compare(&item.text, &old.text) {
                 Some(supersede::Match::Sure(_)) => out.retired.push(store::retire_with(cwd, session, &old.id, &why)?.0),
-                Some(supersede::Match::Maybe) => out.similar.push(old),
+                Some(supersede::Match::Maybe) => {
+                    // A probable replacement (a changed value, or a change word) marks the old pin for later sessions.
+                    if supersede::probable(&item.text, &old.text) && old.detail.is_none() {
+                        let mut marked = old.clone();
+                        marked.detail = Some(format!("may be outdated: a newer pin says “{}”", clip(&item.text, 160)));
+                        let in_session = session.is_some_and(|s| store::root().join("sessions").join(s).join("pins.jsonl").exists());
+                        store::add_pin(cwd, session, if in_session { store::Scope::Session } else { store::Scope::Project }, &marked)?;
+                    }
+                    out.similar.push(old)
+                }
                 None => {}
             }
         }

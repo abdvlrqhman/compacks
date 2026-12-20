@@ -257,7 +257,7 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
 
 /// Probably replaces it, strongly enough to flag outside pins: about the same thing, and a value changed or the newer
 /// one says it is a change ("now", "لأ", "bump"). Plain word overlap is flagged on pins only.
-fn probable(newer: &str, older: &str) -> bool {
+pub fn probable(newer: &str, older: &str) -> bool {
     if compare(newer, older) != Some(Match::Maybe) {
         return false;
     }
