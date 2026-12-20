@@ -54,6 +54,24 @@ it lost, and any file path it invented.
 
 - **Pins** (`compacks_pin`, `compacks pin`) are project-scoped by default: every later session in the project, and in
   all its git worktrees, gets them at startup. A pin can replace an earlier one (`replaces`).
+- **Newer wins.** When you change something you pinned or said earlier, the latest is what every pack, later session and
+  delegated agent gets, and the old one is shown as `was: …` beside it. You don't have to re-pin: when your own words in
+  a session change a pinned value or decision, the Stop hook updates the pin. Two statements count as the same thing,
+  and the newer replaces the older, when:
+  - only a value differs: `the API port is 3000` → `… 4000`, a version, a URL;
+  - they say different things about the same subject: `the database is Postgres` → `… SQLite`;
+  - the newer names what it replaces: `use SQLite instead of Postgres`, `we no longer use Redis`, `replace X with Y`,
+    `بدل Postgres`;
+  - the newer reverses or extends it: `deploy on Fridays` → `don't deploy on Fridays`; `store sessions in Redis` →
+    `… with a 1h TTL`;
+  - one word changed, and the newer says it is a change (`now`, `instead`, `switch`, `actually`, …).
+
+  Anything less certain (most words shared, or a long pin the newer statement only touches) is flagged `may be
+  outdated: newer ‹n› says …` and kept: dropping a rule you still need is worse than showing both. Questions never
+  change anything, nor do the agent's own words (only yours update a pin), and dead ends, files and errors are records,
+  not choices, so nothing replaces them. Replaced pins stay in the pins file: `compacks pins --history`. Checked on the
+  150 largest real sessions on this server: the replacements it made were right, and every flag pointed at a real later
+  change.
 - **The last session's open work** (its goal, plan, open errors, running delegations) is offered at the next session's start.
 - **Search across sessions**: `compacks search --all` / `compacks_search {all: true}` reads every transcript of the
   project, in every checkout and harness, plus its archive.

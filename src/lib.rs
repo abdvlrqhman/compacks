@@ -20,6 +20,7 @@ pub mod render;
 pub mod report;
 pub mod serve;
 pub mod store;
+pub mod supersede;
 pub mod ui;
 pub mod update;
 pub mod verify;
@@ -34,13 +35,15 @@ pub fn build(path: &Path, format: Option<Format>) -> Result<(Pack, Transcript), 
     let mut pack = extract::extract(&t.events, t.format.name());
     pack.transcript = Some(path.to_string_lossy().into_owned());
     attach(&mut pack);
+    supersede::apply(&mut pack, &t.events);
     Ok((pack, t))
 }
 
 /// Build a pack from transcript text already in memory (HTTP server, library callers).
 pub fn build_from_str(raw: &str, format: Option<Format>) -> (Pack, Transcript) {
     let t = adapters::parse(raw, format.unwrap_or_else(|| adapters::detect(raw)));
-    let pack = extract::extract(&t.events, t.format.name());
+    let mut pack = extract::extract(&t.events, t.format.name());
+    supersede::apply(&mut pack, &t.events);
     (pack, t)
 }
 
@@ -55,6 +58,34 @@ pub fn attach(pack: &mut Pack) {
     let cwd = pack.env.cwd.clone().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
     pack.items.extend(store::pins(&cwd, Some(&key)));
     extract::dedupe(&mut pack.items);
+}
+
+/// What pinning changed: earlier pins the new one surely replaces (retired, kept as history), and ones it may
+/// replace (left alone: pass `replaces` to retire one).
+#[derive(Default)]
+pub struct Pinned {
+    pub retired: Vec<Item>,
+    pub similar: Vec<Item>,
+}
+
+/// Pin `item` (and retire `replaces`, an id or exact text, when given).
+pub fn pin(cwd: &Path, session: Option<&str>, scope: store::Scope, item: &Item, replaces: Option<&str>) -> Result<Pinned, String> {
+    let mut out = Pinned::default();
+    let why = format!("replaced by: {}", clip(&item.text, 160));
+    if let Some(r) = replaces.filter(|r| !r.trim().is_empty()) {
+        out.retired.push(store::retire_with(cwd, session, r, &why)?.0);
+    }
+    if supersede::replaceable(item.kind) {
+        for old in store::pins(cwd, session).into_iter().filter(|p| supersede::replaceable(p.kind) && p.id != item.id) {
+            match supersede::compare(&item.text, &old.text) {
+                Some(supersede::Match::Sure(_)) => out.retired.push(store::retire_with(cwd, session, &old.id, &why)?.0),
+                Some(supersede::Match::Maybe) => out.similar.push(old),
+                None => {}
+            }
+        }
+    }
+    store::add_pin(cwd, session, scope, item)?;
+    Ok(out)
 }
 
 pub struct Hit {

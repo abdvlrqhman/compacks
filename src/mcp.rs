@@ -18,7 +18,7 @@ fn tools() -> Value {
           "inputSchema": s(json!({ "query": { "type": "string" }, "limit": { "type": "integer" }, "all": { "type": "boolean", "description": "Search every earlier session of this project too" }, "max_ms": { "type": "integer", "description": "Time budget for all:true (default 20000); partial results past it" } }), &["query"]) },
         { "name": "compacks_expand", "description": "The exact original text of transcript event ‹n› (from a pack or a search), optionally with neighbours; or of an archive entry by its id (search results marked archive:).",
           "inputSchema": s(json!({ "n": { "type": "integer" }, "around": { "type": "integer", "description": "Events on each side (default 0)" }, "id": { "type": "string", "description": "An archive entry's id instead of n" } }), &[]) },
-        { "name": "compacks_pin", "description": "Pin something that must survive every compaction: a rule the user set, a decision and why, a dead end and why it failed, a fact. Scope 'project' (default) reaches every future session in this project; 'session' only this one.",
+        { "name": "compacks_pin", "description": "Pin something that must survive every compaction: a rule the user set, a decision and why, a dead end and why it failed, a fact. Scope 'project' (default) reaches every future session in this project; 'session' only this one. A pin that changes an earlier one (a new value, 'X instead of Y') replaces it automatically; the reply says what it replaced or found similar.",
           "inputSchema": s(json!({ "kind": { "type": "string", "enum": ["constraint", "decision", "dead_end", "note", "task", "id"] }, "text": { "type": "string" }, "why": { "type": "string" }, "scope": { "type": "string", "enum": ["project", "session"] }, "replaces": { "type": "string", "description": "id or exact text of an earlier pin this one replaces" } }), &["kind", "text"]) },
         { "name": "compacks_handoff", "description": "A brief to paste into a task you delegate to another agent: the user's rules, pins, decisions, dead ends, and the files/errors/ids related to the task.",
           "inputSchema": s(json!({ "task": { "type": "string" }, "budget": { "type": "integer" } }), &["task"]) },
@@ -73,14 +73,22 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
             if st("text").trim().is_empty() {
                 return Err("text is empty".into());
             }
-            let item = Item::new(kind, one_line(st("text"))).detail(st("why")).source(Source::Pin).weight(95);
-            let key = session().ok().map(|(p, _)| store::session_key(&p));
-            if !st("replaces").is_empty() {
-                store::retire(&cwd(), key.as_deref(), st("replaces"))?;
+            let mut item = Item::new(kind, one_line(st("text"))).detail(st("why")).source(Source::Pin).weight(95);
+            let here = session().ok();
+            let key = here.as_ref().map(|(p, _)| store::session_key(p));
+            if let (Some(k), Some((_, t))) = (&key, &here) {
+                item.from = Some(format!("{k}#{}", t.events.len())); // what the user says after this is newer
             }
             let scope = if st("scope") == "session" { store::Scope::Session } else { store::Scope::Project };
-            store::add_pin(&cwd(), key.as_deref(), scope, &item)?;
-            Ok(format!("pinned ({:?}, {}): {}", kind, if scope == store::Scope::Session { "session" } else { "project" }, item.text).to_lowercase())
+            let done = crate::pin(&cwd(), key.as_deref(), scope, &item, Some(st("replaces")))?;
+            let mut out = format!("pinned ({:?}, {}): {}", kind, if scope == store::Scope::Session { "session" } else { "project" }, item.text).to_lowercase();
+            for r in &done.retired {
+                out.push_str(&format!("\nreplaced (kept as history): {}", r.text));
+            }
+            for m in &done.similar {
+                out.push_str(&format!("\nsimilar earlier pin, kept: {} [{}] (pin again with replaces={} if this one replaces it)", m.text, m.id, m.id));
+            }
+            Ok(out)
         }
         "compacks_handoff" => {
             let pack = match session() {

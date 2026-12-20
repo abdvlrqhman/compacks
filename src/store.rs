@@ -111,6 +111,7 @@ pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> 
     let mut item = item.clone();
     item.text = crate::redact::redact(&item.text);
     item.detail = item.detail.as_deref().map(crate::redact::redact);
+    item.at.get_or_insert_with(now);
     let path = match (scope, session) {
         (Scope::Session, Some(s)) => root().join("sessions").join(s).join("pins.jsonl"),
         _ => project_dir(cwd).join("pins.jsonl"),
@@ -224,15 +225,34 @@ fn opencode_export(cwd: &Path) -> Option<PathBuf> {
 /// Retire a pin: by its id, or by its exact text. A copy marked superseded goes into the same file,
 /// so the history stays and `pins()` stops returning it.
 pub fn retire(cwd: &Path, session: Option<&str>, which: &str) -> Result<Item, String> {
+    retire_with(cwd, session, which, "").map(|(it, _)| it)
+}
+
+/// `retire`, noting why on the retired copy (`replaced by: …`); also says which file (scope) it was in.
+pub fn retire_with(cwd: &Path, session: Option<&str>, which: &str, why: &str) -> Result<(Item, Scope), String> {
     let which = which.trim();
     let mut old = pins(cwd, session)
         .into_iter()
         .find(|p| p.id == which || one_line(&p.text).eq_ignore_ascii_case(&one_line(which)))
         .ok_or_else(|| format!("no pin matches `{which}`"))?;
     old.status = Status::Superseded;
+    if !why.is_empty() {
+        old.detail = Some(why.to_string());
+    }
+    old.at = Some(now());
     let in_session = session.is_some_and(|s| fs::read_to_string(root().join("sessions").join(s).join("pins.jsonl")).unwrap_or_default().contains(&old.id));
-    add_pin(cwd, session, if in_session { Scope::Session } else { Scope::Project }, &old)?;
-    Ok(old)
+    let scope = if in_session { Scope::Session } else { Scope::Project };
+    add_pin(cwd, session, scope, &old)?;
+    Ok((old, scope))
+}
+
+/// Every line of this project's pins file, oldest first: current pins and the ones replaced since.
+pub fn pin_history(cwd: &Path) -> Vec<Item> {
+    fs::read_to_string(project_dir(cwd).join("pins.jsonl")).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 /// Where this project's sessions ran: the folder, its main checkout, its current git worktrees, and any extra

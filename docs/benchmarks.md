@@ -94,16 +94,18 @@ The same scripted task in a throwaway repo (rules set along the way), a compacti
 | codex | no (not scriptable in its non-interactive mode) | 8/8 | 8/8 | MCP + AGENTS.md |
 | opencode | no (not scriptable in its non-interactive mode) | 8/8 | 8/8 | MCP + instructions |
 
-## 5. Other machines
+## 5. Every machine: `compacks report`
 
-`compacks report` run on other people's own machines; only its totals were shared.
+`compacks report` scores every compaction in a machine's own history, with exact matching; only its totals were shared. The server row is the compactions of section 1 plus one newer one, re-scored by the current version.
 
 | Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |
 |---|---|---:|---:|---:|---:|---:|---:|
+| the team's dev server (Linux; Claude Code) | 0.2.9 | 46 | 1068 | 53% | 99% | 100% | 97% |
 | a Windows laptop (Claude Code history only) | 0.2.8 | 174 | 6347 | 20% | 87% | 94% | 78% |
 | a personal Windows PC (Claude Code history only) | 0.2.6 | 32 | 1779 | 12% | 87% | 93% | 81% |
+| **All machines** | | **252** | **9194** | **22%** | **88%** | **95%** | **80%** |
 
-These machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these machines are not counted: recent Codex versions record a compaction with an empty summary (the history is trimmed instead), so there is no summary text to score.
+The Windows machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these machines are not counted: recent Codex versions record a compaction with an empty summary (the history is trimmed instead), so there is no summary text to score.
 
 ## What was not compared, and why
 

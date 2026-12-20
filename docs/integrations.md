@@ -50,7 +50,7 @@ start. On the CLI, `search --all --max-ms N` returns what it found within N ms a
 | `compacks_pack` | `budget?` | the working state of this session |
 | `compacks_search` | `query`, `limit?`, `all?`, `max_ms?` | search this session (or every session of the project, within `max_ms`, default 20 000) |
 | `compacks_expand` | `n`, `around?` or `id` | the exact text of transcript event ‹n›, or of an archive entry |
-| `compacks_pin` | `kind`, `text`, `why?`, `scope?`, `replaces?` | keep something across compactions and sessions |
+| `compacks_pin` | `kind`, `text`, `why?`, `scope?`, `replaces?` | keep something across compactions and sessions; an earlier pin it changes is replaced automatically |
 | `compacks_handoff` | `task`, `budget?` | a brief for delegating `task` |
 | `compacks_verify` | `text` | which required facts a summary or brief lacks |
 

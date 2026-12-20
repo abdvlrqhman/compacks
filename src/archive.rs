@@ -166,7 +166,7 @@ pub fn hits(cwd: &Path, terms: &[String], max: usize) -> Vec<Hit> {
 }
 
 /// "YYYY-MM-DD" for Unix seconds (UTC), none for 0.
-fn date(secs: i64) -> Option<String> {
+pub fn date(secs: i64) -> Option<String> {
     if secs <= 0 {
         return None;
     }

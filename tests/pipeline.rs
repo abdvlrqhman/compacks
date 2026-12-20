@@ -482,3 +482,42 @@ fn packs_are_reproducible_when_ids_tie() {
         assert_eq!(ids(), first);
     }
 }
+
+#[test]
+fn a_changed_value_replaces_its_pin_everywhere() {
+    isolated();
+    let cwd = std::env::temp_dir().join(format!("compacks-supersede-{}", std::process::id()));
+    std::fs::create_dir_all(&cwd).unwrap();
+    let pin =
+        |t: &str| compacks::pin(&cwd, None, compacks::store::Scope::Project, &Item::new(Kind::Constraint, t).source(Source::Pin).weight(95), None).unwrap();
+    pin("The API port is 3000");
+    pin("Never touch the auth module");
+    let second = pin("Never touch the billing module");
+    assert!(second.retired.is_empty() && second.similar.len() == 1, "a separate rule is flagged, never retired");
+
+    // A later session: the user changes the port in conversation, without pinning anything.
+    let line = |n: u32, role: &str, text: &str| {
+        serde_json::json!({ "type": role, "uuid": format!("u{n}"), "sessionId": "s-supersede", "cwd": cwd, "message": { "role": role, "content": text } })
+            .to_string()
+    };
+    let raw = [line(1, "user", "Let's ship the health check. The API port is 4000 now."), line(2, "assistant", "Done.")].join("\n");
+    let tr = cwd.join("session.jsonl");
+    std::fs::write(&tr, raw).unwrap();
+    let (pack, _) = compacks::build(&tr, None).unwrap();
+    let new = pack.items.iter().find(|i| i.source == Source::Pin && i.text.contains("4000")).expect("the new value is pinned in the pack");
+    assert!(new.detail.as_deref().unwrap_or("").contains("was: The API port is 3000"), "{:?}", new.detail);
+    let text = render::render(&pack, &Options::default());
+    assert!(!text.lines().any(|l| l.contains("is 3000") && !l.contains("was:")), "the old value is never shown as current:\n{text}");
+    assert!(text.contains("Never touch the auth module") && text.contains("Never touch the billing module"));
+
+    // Stored for every later session; the old value stays as history; a rebuild changes nothing more.
+    assert_eq!(compacks::supersede::persist(&pack).len(), 1);
+    let now: Vec<String> = compacks::store::pins(&cwd, None).into_iter().map(|p| p.text).collect();
+    assert!(now.iter().any(|t| t.contains("4000")) && !now.iter().any(|t| t.contains("3000")), "{now:?}");
+    assert!(compacks::store::pin_history(&cwd).iter().any(|p| p.text.contains("3000") && p.status == Status::Superseded));
+    assert!(compacks::supersede::persist(&compacks::build(&tr, None).unwrap().0).is_empty());
+
+    // Pinning a newer value directly retires the current one too.
+    let third = pin("The API port is 5000");
+    assert_eq!(third.retired.len(), 1, "{:?}", third.retired.iter().map(|r| &r.text).collect::<Vec<_>>());
+}
