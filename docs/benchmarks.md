@@ -119,6 +119,19 @@ One change per synthetic session, in seven families (a value, the same subject, 
 
 The second set's first run found two gaps: lead-ins without a colon ("btw …", "Change of plan, …") and multi-word values ("Netlify" → "Cloudflare Pages"). Both were fixed, then a third set was written and run once. On the 150 largest real sessions on this server, the two rule replacements it made were right and every flag pointed at a real later change; the wrong replacements earlier versions of the rules made there are now tests.
 
+## 7. Wording: decisions, dead ends and rules however they are phrased
+
+One sentence per long session, said by the agent (decisions, dead ends) or the user (rules), five sessions per phrasing; negatives (questions, hedges, hypotheticals, other people's experience) must stay out of the labeled sections. On a set written after the others were passing, whose misses were not tuned on:
+
+| | In its section | Anywhere in the pack | 0.4.1, in the pack |
+|---|---:|---:|---:|
+| Decisions | 5/30 | 30/30 | 5/30 |
+| Dead ends | 20/30 | 30/30 | 10/30 |
+| Rules | 5/10 | 10/10 | 10/10 |
+| Negatives kept out of the labeled sections | 30/30 | | 30/30 |
+
+Labeling by rules still misses wording it hasn't seen, so the agent's report at the end of each turn is now kept word for word (its asserted sentences, the last four turns), as the user's messages already were: whatever it chose or gave up on reaches the next context in its own words. A sentence counts as a decision, dead end or rule only when it asserts something: questions, hedges, hypotheticals and other people's stories never do. Dead ends need two signals together (it failed, and it was dropped or tried), in English and in Arabic by root. Cost, on this server's real compactions: the repair grows from a median 2192 to 2636 tokens, and the 4000-token pack keeps 370/388 changed files instead of 377/388, because changed files now show their full path (an agent searching the pack for a path finds it).
+
 ## What was not compared, and why
 
 - **claude-mem**: its database on this server held only manual imports; the two real sessions in it had no observations,
@@ -142,5 +155,6 @@ python3 eval/cuts.py /tmp/compacks-bench
 python3 eval/needles.py /tmp/compacks-needles --sessions 45
 python3 eval/live.py /tmp/compacks-live --harness claude,codex,opencode
 python3 eval/changes.py /tmp/compacks-changes --set holdout2 --sessions 76        # changed decisions
+python3 eval/phrasings.py --set fresh2                                             # wording
 python3 eval/report.py /tmp/compacks-bench /tmp/compacks-needles /tmp/compacks-live
 ```

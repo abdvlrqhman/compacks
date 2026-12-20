@@ -88,12 +88,17 @@ fn file_entry(it: &Item) -> String {
     format!("{base} ({what})")
 }
 
+/// A file the session changed (written or edited), not just read.
+fn changed(it: &Item) -> bool {
+    it.kind == Kind::File && it.detail.as_deref().is_some_and(|d| d.contains("edited") || d.contains("written"))
+}
+
 /// Items a summary must contain, or it lost something that matters.
 pub fn required(it: &Item) -> bool {
     it.must_keep()
         || match it.kind {
             Kind::Goal => true,
-            Kind::File => it.detail.as_deref().is_some_and(|d| d.contains("edited") || d.contains("written")),
+            Kind::File => changed(it),
             Kind::Error | Kind::Delegation | Kind::Task => it.status == Status::Active,
             _ => false,
         }
@@ -103,7 +108,12 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     let mut pool: Vec<&Item> = pack.items.iter().filter(|it| it.status != Status::Superseded).collect();
     if let Some(summary) = o.missing_from {
         let hay = normalize(summary);
-        pool.retain(|it| it.must_keep() || (required(it) && !kept(it, &hay)) || it.kind == Kind::DeadEnd || it.kind == Kind::Decision);
+        pool.retain(|it| {
+            it.must_keep()
+                || (required(it) && !kept(it, &hay))
+                || matches!(it.kind, Kind::DeadEnd | Kind::Decision)
+                || it.detail.as_deref() == Some(crate::supersede::REPORT) // the agent's own words: whatever no rule recognized
+        });
     }
     // Must-keep first, then by weight.
     pool.sort_by_key(|it| (!it.must_keep(), -it.weight));
@@ -111,8 +121,8 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     let mut used = tokens(&header) + tokens(pack.narrative.as_deref().unwrap_or("")) + 60;
     // Must-keep items always go in. Then each kind gets a reserved share of what is left, so one long section
     // (a session with hundreds of files) can't push out another (its open errors); then the rest by weight.
-    // Files are listed grouped by folder, so each costs about its name, not a whole line.
-    let cost = |it: &Item| if it.kind == Kind::File { tokens(&file_entry(it)) + 2 } else { tokens(&line(it)) + 1 };
+    // Files only read are listed grouped by folder, so each costs about its name; changed files get a whole line.
+    let cost = |it: &Item| if it.kind == Kind::File && !changed(it) { tokens(&file_entry(it)) + 2 } else { tokens(&line(it)) + 1 };
     let mut taken = vec![false; pool.len()];
     for (i, it) in pool.iter().enumerate().filter(|(_, it)| it.must_keep()) {
         used += cost(it);
@@ -168,9 +178,15 @@ pub fn render(pack: &Pack, o: &Options) -> String {
         list.sort_by_key(|it| -it.weight);
         out.push_str(&format!("\n## {}\n", kind.title()));
         if kind == Kind::File {
-            // One line per folder, folders in the order of their most important file.
+            // Changed files on their own line with their full path (an agent searching the pack for a path finds it),
+            // then the files only read, one line per folder, folders in the order of their most important file.
+            let (own, read): (Vec<&Item>, Vec<&Item>) = list.into_iter().partition(|it| changed(it));
+            for it in own {
+                out.push_str(&line(it));
+                out.push('\n');
+            }
             let mut groups: Vec<(&str, Vec<&Item>)> = vec![];
-            for it in list {
+            for it in read {
                 let dir = it.text.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
                 match groups.iter_mut().find(|(d, _)| *d == dir) {
                     Some((_, g)) => g.push(it),

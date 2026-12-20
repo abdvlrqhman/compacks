@@ -174,6 +174,29 @@ if os.path.exists(ch_path):
            "sessions on this server, the two rule replacements it made were right and every flag pointed at a real later change; the "
            "wrong replacements earlier versions of the rules made there are now tests.\n")
 
+# Phrasings: eval/phrasings.py results saved as eval/results/phrasings.json (numbers only).
+ph_path = os.path.join(RES, "phrasings.json")
+if os.path.exists(ph_path):
+    P = json.load(open(ph_path))
+    u, b = P["unseen"]["this_release"], P["unseen"]["0.4.1"]
+    md += ("\n## 7. Wording: decisions, dead ends and rules however they are phrased\n\n"
+           "One sentence per long session, said by the agent (decisions, dead ends) or the user (rules), five sessions per phrasing; "
+           "negatives (questions, hedges, hypotheticals, other people's experience) must stay out of the labeled sections. "
+           "On a set written after the others were passing, whose misses were not tuned on:\n\n"
+           "| | In its section | Anywhere in the pack | 0.4.1, in the pack |\n|---|---:|---:|---:|\n")
+    for k, name in (("decision", "Decisions"), ("dead_end", "Dead ends"), ("rule", "Rules")):
+        md += f"| {name} | {u[k]['section']}/{u[k]['of']} | {u[k]['pack']}/{u[k]['of']} | {b[k]['pack']}/{b[k]['of']} |\n"
+    md += f"| Negatives kept out of the labeled sections | {u['negative']['kept_out']}/{u['negative']['of']} | | {b['negative']['kept_out']}/{b['negative']['of']} |\n"
+    r = P["real_sessions"]
+    md += ("\nLabeling by rules still misses wording it hasn't seen, so the agent's report at the end of each turn is now kept word for "
+           "word (its asserted sentences, the last four turns), as the user's messages already were: whatever it chose or gave up on "
+           "reaches the next context in its own words. A sentence counts as a decision, dead end or rule only when it asserts something: "
+           "questions, hedges, hypotheticals and other people's stories never do. Dead ends need two signals together (it failed, and it "
+           f"was dropped or tried), in English and in Arabic by root. Cost, on this server's real compactions: the repair grows from a median "
+           f"{r['0.4.1']['repair_median_tokens']} to {r['this_release']['repair_median_tokens']} tokens, and the 4000-token pack keeps "
+           f"{r['this_release']['files_kept']} changed files instead of {r['0.4.1']['files_kept']}, because changed files now show their full "
+           "path (an agent searching the pack for a path finds it).\n")
+
 md += """
 ## What was not compared, and why
 
@@ -198,6 +221,7 @@ python3 eval/cuts.py /tmp/compacks-bench
 python3 eval/needles.py /tmp/compacks-needles --sessions 45
 python3 eval/live.py /tmp/compacks-live --harness claude,codex,opencode
 python3 eval/changes.py /tmp/compacks-changes --set holdout2 --sessions 76        # changed decisions
+python3 eval/phrasings.py --set fresh2                                             # wording
 python3 eval/report.py /tmp/compacks-bench /tmp/compacks-needles /tmp/compacks-live
 ```
 """

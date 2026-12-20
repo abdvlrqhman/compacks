@@ -33,7 +33,7 @@ static SUBJECT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:the |our |we |my )?([^:=→,;!?()]{2,40}?)(?:\s+(?:is|are|should be|must be|will be|stays?)\s+|\s*(?:=|→|->|:)\s*)(\S.*)$").unwrap()
 });
 static REPLACED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)(?:\binstead of|\brather than|\bno longer (?:use |using |need |want )?|\bswitch(?:ed|ing)? (?:away )?from |\bmov(?:e|ed|ing) (?:away )?from |بدل(?:ا|ًا)? (?:من |عن )?)\s*([^\s,.;:!?()"`]+(?: [^\s,.;:!?()"`]+){0,2})"#).unwrap()
+    Regex::new(r#"(?i)(?:\binstead of|\brather than|\bno longer (?:use |using |need |want )?|\bswitch(?:ed|ing)? (?:away )?from |\bmov(?:e|ed|ing) (?:away )?from |\b(?:ignore|forget|disregard|drop) (?:the |my |our )?(?:old |earlier |previous )?|بدل(?:ا|ًا)? (?:من |عن )?)\s*([^\s,.;:!?()"`]+(?: [^\s,.;:!?()"`]+){0,2})"#).unwrap()
 });
 static REPLACE_WITH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\breplac(?:e|ing) ([^,.;:!?()]{2,60}?) with\b").unwrap());
 static NEGATION: LazyLock<Regex> =
@@ -47,6 +47,8 @@ const COMMON: [&str; 30] = [
     "keep", "every", "all", "any", "not", "from", "into", "only", "you", "your", "our",
 ];
 const CONNECT: [&str; 10] = ["to", "with", "for", "in", "on", "and", "but", "by", "at", "إلى"];
+/// The detail extract gives the agent's verbatim turn-end reports.
+pub const REPORT: &str = "the agent's report at the end of a turn";
 const LABELS: [&str; 12] = ["rule", "rules", "note", "notes", "important", "todo", "reminder", "tip", "warning", "nb", "ps", "update"];
 const PRONOUNS: [&str; 15] = ["it", "this", "that", "there", "what", "which", "he", "she", "these", "those", "they", "we", "you", "i", "here"];
 
@@ -146,6 +148,15 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
         let named: Vec<&str> = gone.split(' ').take_while(|w| !CONNECT.contains(w)).filter(|w| !STOP.contains(w) && !COMMON.contains(w)).collect();
         if !named.is_empty() && named.iter().all(|w| w.chars().count() >= 3 && chosen.contains(&format!(" {w} "))) {
             return Some(Match::Sure("names what it replaces"));
+        }
+    }
+    // A correction: "tab width 4, not 2" replaces what said 2 (and not 4).
+    static NOT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)([^\s,;:]+), not ([^\s,;:.!?]+)").unwrap());
+    let ow: Vec<&str> = o.split(' ').collect();
+    for c in NOT.captures_iter(newer) {
+        let (now, then) = (norm(&c[1]), norm(&c[2]));
+        if !now.is_empty() && !then.is_empty() && ow.contains(&then.as_str()) && !ow.contains(&now.as_str()) && !STOP.contains(&then.as_str()) {
+            return Some(Match::Sure("a correction"));
         }
     }
     // The same, with more detail ("store sessions in Redis" → "… in Redis with a 1h TTL").
@@ -259,13 +270,13 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     }
     pack.items.extend(added);
 
-    // The user's rules in the transcript: anything the user said later that surely replaces one hides it, and that
-    // newer wording becomes the rule. Newest rule first; each later statement replaces one rule at most (more is
-    // more likely a loose match). The agent's own decisions are left alone: it restates them often.
+    // The user's rules and the agent's decisions in the transcript: anything the user said later that surely replaces
+    // one hides it, and that newer wording takes its place. Newest first; each later statement replaces one at most
+    // (more is more likely a loose match). The agent never replaces its own decisions: it restates them too often.
     let mut idx: Vec<usize> = (0..pack.items.len())
         .filter(|&i| {
             let it = &pack.items[i];
-            it.kind == Kind::Constraint && it.source == Source::Extract && it.status == Status::Active && !it.refs.is_empty()
+            matches!(it.kind, Kind::Constraint | Kind::Decision) && it.source == Source::Extract && it.status == Status::Active && !it.refs.is_empty()
         })
         .collect();
     idx.sort_by_key(|&i| std::cmp::Reverse(pack.items[i].refs[0]));
@@ -280,10 +291,12 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
         used.push(j);
         pack.items[i].status = Status::Superseded;
         let was = format!("was: {}", short(&old));
-        let id = item_id(Kind::Constraint, s);
+        // The user's newer words take the old one's place: a rule stays a rule, an agent's decision becomes theirs.
+        let kind = pack.items[i].kind;
+        let id = item_id(kind, s);
         match pack.items.iter_mut().find(|it| it.id == id) {
             Some(it) => it.detail = Some(it.detail.take().filter(|d| !d.starts_with("older:")).map_or(was.clone(), |d| format!("{d}; {was}"))),
-            None => rules.push(Item::new(Kind::Constraint, s.clone()).detail(was).refs(vec![*n]).weight(pack.items[i].weight + 1)),
+            None => rules.push(Item::new(kind, s.clone()).detail(was).refs(vec![*n]).weight(pack.items[i].weight + 1)),
         }
         gone.push((old, s.clone()));
         changed.push((at, *n, s.clone()));
@@ -301,6 +314,14 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     // The old message itself, quoted verbatim, says it changed.
     for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Ask || it.kind == Kind::Goal) {
         if let Some((_, n, s)) = changed.iter().find(|(at, _, _)| it.refs.first() == Some(at)) {
+            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(s)));
+        }
+    }
+    // So do the agent's own reports kept verbatim, when something the user said later replaces a sentence in them.
+    for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Note && it.detail.as_deref() == Some(REPORT) && !it.refs.is_empty()) {
+        let at = it.refs[0];
+        let hit = it.text.split(". ").find_map(|old| said.iter().rev().find(|(n, s)| *n > at && matches!(compare(s, old), Some(Match::Sure(_)))));
+        if let Some((n, s)) = hit {
             it.detail = Some(format!("changed later ‹{n}›: “{}”", short(s)));
         }
     }

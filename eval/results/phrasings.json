@@ -1,0 +1,12 @@
+{
+ "about": "eval/phrasings.py: one sentence per long session (agent: decisions, dead ends; user: rules), 5 sessions per phrasing. 'section' = in its labeled section of the pack; 'pack' = anywhere in the pack. Negatives (questions, hedges, hypotheticals, other people's experience) must stay out of Decisions / Dead ends / Rules.",
+ "unseen": {"set": "fresh2", "note": "written after the dev and fresh sets were passing; its misses were not tuned on",
+   "this_release": {"decision": {"section": 5, "pack": 30, "of": 30}, "dead_end": {"section": 20, "pack": 30, "of": 30}, "rule": {"section": 5, "pack": 10, "of": 10}, "negative": {"kept_out": 30, "of": 30}},
+   "0.4.1": {"decision": {"section": 5, "pack": 5, "of": 30}, "dead_end": {"section": 10, "pack": 10, "of": 30}, "rule": {"section": 5, "pack": 10, "of": 10}, "negative": {"kept_out": 30, "of": 30}}},
+ "dev": {"set": "dev", "note": "phrasings an independent stress test reported, reconstructed; tuned on",
+   "this_release": {"decision": {"section": 65, "of": 65}, "dead_end": {"section": 55, "of": 55}, "rule": {"section": 10, "of": 10}, "negative": {"kept_out": 40, "of": 40}},
+   "0.4.1": {"decision": {"section": 25, "of": 65}, "dead_end": {"section": 25, "of": 55}, "rule": {"section": 0, "of": 10}, "negative": {"kept_out": 20, "of": 40}}},
+ "changed_decisions_stress_styles": {"note": "eval/changes.py --set stress, first run: correction, btw lead-in, multi-word change, Arabic change, reversal; old statement pinned, a user rule, or the agent's decision",
+   "first_run": {"pin": "8/10", "said": "8/10", "agent": "0/10"}, "after_fixes": {"pin": "10/10", "said": "10/10", "agent": "10/10"}, "0.4.1": {"pin": "8/10", "said": "8/10", "agent": "6/10 (old decision not extracted at all)"}},
+ "real_sessions": {"note": "compacks report on this server, 49 compactions", "0.4.1": {"pack": 99.0, "repair": 100.0, "repair_median_tokens": 2192, "files_kept": "377/388"}, "this_release": {"pack": 98.4, "repair": 100.0, "repair_median_tokens": 2636, "files_kept": "370/388"}}
+}

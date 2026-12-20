@@ -76,6 +76,29 @@ CASES = {
         ("negative", "agent", "Had we used {x}, the tests would have passed."),
         ("negative", "agent", "بعض الفرق سابت {x} بس إحنا مختلفين."),
     ],
+    # Written after the fresh set's misses were fixed, and run once: the number to quote.
+    "fresh2": [
+        ("decision", "agent", "After benchmarking, {x} is the pick."),
+        ("decision", "agent", "Our choice is {x}."),
+        ("decision", "agent", "We'll be using {x} from here on."),
+        ("decision", "agent", "{x} it is, then."),
+        ("decision", "agent", "هنروح على {x}."),
+        ("decision", "agent", "القرار النهائي: {x}."),
+        ("dead_end", "agent", "{x} kept throwing OOM errors in CI, so we backed it out."),
+        ("dead_end", "agent", "Spent an hour on {x}; it never connected, so I gave up on it."),
+        ("dead_end", "agent", "{x} was a non-starter: it hung on startup every time, we replaced it."),
+        ("dead_end", "agent", "We had {x} in place but it corrupted the cache; reverted to the old one."),
+        ("dead_end", "agent", "{x} مكانش بيرد خالص فقلعناه."),
+        ("dead_end", "agent", "جربنا نشغل {x} وطلع مليان مشاكل فسبناه."),
+        ("rule", "user", "{x} stays exactly as it is, no edits."),
+        ("rule", "user", "إياك تلمس {x}."),
+        ("negative", "agent", "Is {x} any good?"),
+        ("negative", "agent", "I'd consider {x} if we had more time."),
+        ("negative", "agent", "Other projects reportedly ditched {x}."),
+        ("negative", "agent", "{x} might be faster, hard to say."),
+        ("negative", "agent", "لو كنا استخدمنا {x} كان زمانا خلصنا."),
+        ("negative", "agent", "Would {x} crash under load? Unknown."),
+    ],
 }
 
 def session(path, who, sentence, rng):
@@ -119,15 +142,16 @@ with tempfile.TemporaryDirectory() as d:
             pack = subprocess.run([BIN, "pack", p, "--budget", "4000"], capture_output=True, text=True, env=env).stdout
             got = section_of(pack, x)
             ok = (not got) if kind == "negative" else (kind in got)
-            a = agg.setdefault((kind, tpl), [0, 0])
+            a = agg.setdefault((kind, tpl), [0, 0, 0])
             a[0] += ok
             a[1] += 1
+            a[2] += x.lower() in pack.lower()  # kept anywhere in the pack (what a retention test scores)
 
 print(subprocess.run([BIN, "--version"], capture_output=True, text=True).stdout.strip(), SET)
 tot = {}
-for (kind, tpl), (ok, n) in agg.items():
-    t = tot.setdefault(kind, [0, 0]); t[0] += ok; t[1] += n
+for (kind, tpl), (ok, n, anywhere) in agg.items():
+    t = tot.setdefault(kind, [0, 0, 0]); t[0] += ok; t[1] += n; t[2] += anywhere
     if ok < n:
-        print(f"  miss {ok}/{n}  {kind:9} {tpl}")
-for kind, (ok, n) in tot.items():
-    print(f"{kind:9} {ok}/{n}" + ("  (negatives kept out of Decisions/Dead ends/Rules)" if kind == "negative" else ""))
+        print(f"  miss {ok}/{n}  {kind:9} {tpl}" + (f"   (in the pack anyway: {anywhere}/{n})" if kind != "negative" else ""))
+for kind, (ok, n, anywhere) in tot.items():
+    print(f"{kind:9} {ok}/{n} in its section" + ("  (negatives kept out of Decisions/Dead ends/Rules)" if kind == "negative" else f", {anywhere}/{n} in the pack"))

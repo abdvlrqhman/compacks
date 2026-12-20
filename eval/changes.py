@@ -110,8 +110,17 @@ HOLDOUT2 = {
         ("اللغة الافتراضية: {lang1}", "اللغة الافتراضية: {lang2}", "الافتراضية: {lang1}", "الافتراضية: {lang2}"),
     ],
 }
+# Shaped like an independent stress test's five styles (correction, btw lead-in, multi-word change, Arabic change,
+# reversal); written before running and run once. The old statement is also said by the agent (`agent` mode).
+STRESS = {
+    "correction": [("Use tab width {n1}.", "Correction: tab width {n2}, not {n1}.", "tab width {n1}.", "tab width {n2}")],
+    "btw lead-in": [("Going with {lib1} for the HTTP layer.", "btw use {lib2} instead of {lib1} for HTTP.", "with {lib1} for the HTTP", "use {lib2}")],
+    "multi-word change": [("Deploy the API to {hs1}.", "Change of plan: deploy the API to {hs2}.", "API to {hs1}.", "API to {hs2}")],
+    "arabic change": [("هنستخدم {lib1} في الطلبات.", "هنستخدم {lib2} بدل {lib1}.", "هنستخدم {lib1} في", "هنستخدم {lib2}")],
+    "reversed": [("Cache the session tokens in memory.", "Actually, don't cache the session tokens in memory.", "ache the session tokens in memory", "don't cache the session tokens")],
+}
 LEADS = {"dev": ["One change while you work: "], "holdout": ["Update: ", "btw ", "", "Change for the record: "],
-         "holdout2": ["", "ok so ", "Small correction: ", "Heads up, ", "Note: "]}
+         "holdout2": ["", "ok so ", "Small correction: ", "Heads up, ", "Note: "], "stress": [""]}
 # Look-alike statements that are separate rules (both must stay), and a question (changes nothing).
 CONTROLS = [
     ("Never touch the auth module.", "Never touch the billing module.", "auth module", "billing module"),
@@ -145,6 +154,9 @@ def session(i, rng, cwd, old, new, where, lead):
                 row("user", rng.choice(["ok", "go on", "looks good", "continue"]))
     row("user", "Build the export feature in packages/core.")
     noise(rng.randint(15, 30))
+    if where == "agent":
+        row("assistant", [{"type": "text", "text": f"Checked the setup. {old} Continuing."}])
+        noise(rng.randint(30, 60))
     if where == "said":
         row("user", f"Important, always remember this: {old}")
         noise(rng.randint(30, 60))
@@ -173,11 +185,12 @@ def judge(text, old_n, new_n):
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 rng = random.Random(11)
-cases = [(fam, c) for fam, cs in {"dev": CHANGES, "holdout": HOLDOUT, "holdout2": HOLDOUT2}[SET].items() for c in cs] + [("control", c) for c in CONTROLS]
+cases = [(fam, c) for fam, cs in {"dev": CHANGES, "holdout": HOLDOUT, "holdout2": HOLDOUT2, "stress": STRESS}[SET].items() for c in cs] + [("control", c) for c in CONTROLS]
 agg = {}
 for i in range(N):
     fam, (old_t, new_t, old_n, new_n) = cases[i % len(cases)]
-    where = "pin" if (i // len(cases)) % 2 == 0 else "said"
+    modes = ["pin", "said", "agent"] if SET == "stress" else ["pin", "said"]
+    where = modes[(i // len(cases)) % len(modes)]
     w = {k: rng.choice(v) for k, v in W.items()}
     old, new, on, nn = fill(old_t, w), fill(new_t, w), fill(old_n, w), fill(new_n, w)
     cwd, home = os.path.join(OUT, f"cwd-{i:03d}"), os.path.join(OUT, f"home-{i:03d}")
