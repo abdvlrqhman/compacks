@@ -65,7 +65,27 @@ pub fn kept(it: &Item, hay: &str) -> bool {
     if hay.contains(&needle(it).to_lowercase()) {
         return true;
     }
-    it.kind == Kind::File && it.text.rsplit('/').next().is_some_and(|b| b.len() >= 6 && hay.contains(&b.to_lowercase()))
+    if it.kind != Kind::File {
+        return false;
+    }
+    // A file named by its file name, or by its folder plus its name (how packs group files).
+    let (dir, base) = it.text.rsplit_once('/').unwrap_or(("", &it.text));
+    let base = base.to_lowercase();
+    (base.len() >= 6 && hay.contains(&base)) || (!dir.is_empty() && hay.contains(&format!("{}/", dir.to_lowercase())) && hay.contains(&base))
+}
+
+/// How a file is listed inside its folder's line: its name and what happened to it.
+fn file_entry(it: &Item) -> String {
+    let base = it.text.rsplit_once('/').map(|(_, b)| b).unwrap_or(&it.text);
+    let d = it.detail.as_deref().unwrap_or("");
+    let what = if d.contains("written") {
+        "new"
+    } else if d.contains("edited") {
+        "edited"
+    } else {
+        "read"
+    };
+    format!("{base} ({what})")
 }
 
 /// Items a summary must contain, or it lost something that matters.
@@ -91,7 +111,8 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     let mut used = tokens(&header) + tokens(pack.narrative.as_deref().unwrap_or("")) + 60;
     // Must-keep items always go in. Then each kind gets a reserved share of what is left, so one long section
     // (a session with hundreds of files) can't push out another (its open errors); then the rest by weight.
-    let cost = |it: &Item| tokens(&line(it)) + 1;
+    // Files are listed grouped by folder, so each costs about its name, not a whole line.
+    let cost = |it: &Item| if it.kind == Kind::File { tokens(&file_entry(it)) + 2 } else { tokens(&line(it)) + 1 };
     let mut taken = vec![false; pool.len()];
     for (i, it) in pool.iter().enumerate().filter(|(_, it)| it.must_keep()) {
         used += cost(it);
@@ -146,9 +167,30 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     for (kind, mut list) in by_kind {
         list.sort_by_key(|it| -it.weight);
         out.push_str(&format!("\n## {}\n", kind.title()));
-        for it in list {
-            out.push_str(&line(it));
-            out.push('\n');
+        if kind == Kind::File {
+            // One line per folder, folders in the order of their most important file.
+            let mut groups: Vec<(&str, Vec<&Item>)> = vec![];
+            for it in list {
+                let dir = it.text.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+                match groups.iter_mut().find(|(d, _)| *d == dir) {
+                    Some((_, g)) => g.push(it),
+                    None => groups.push((dir, vec![it])),
+                }
+            }
+            for (dir, g) in groups {
+                if g.len() == 1 {
+                    out.push_str(&line(g[0]));
+                } else {
+                    let names = g.iter().map(|it| file_entry(it)).collect::<Vec<_>>().join(", ");
+                    out.push_str(&format!("- `{dir}/` {names}"));
+                }
+                out.push('\n');
+            }
+        } else {
+            for it in list {
+                out.push_str(&line(it));
+                out.push('\n');
+            }
         }
         if let Some(d) = dropped.remove(&kind) {
             out.push_str(&format!("- … {d} more (compacks_search)\n"));

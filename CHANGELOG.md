@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5
+
+- Files are listed grouped by folder (`src/billing/` webhooks.ts (new), server.ts (edited), …), so a session that
+  changes hundreds of files keeps them all within the budget. A synthetic 300-file session: 213 → 332 of 332 facts,
+  in 28% fewer tokens. On the 45 real compactions: files kept 94% → 97%, the pack 98% → 99%.
+- verify counts a file as kept when its folder and name are both present.
+
 ## 0.2.4
 
 - Windows: the installer works while an agent is running Compacks (its MCP server): the running `compacks.exe` is

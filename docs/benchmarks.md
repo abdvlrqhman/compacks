@@ -94,6 +94,16 @@ The same scripted task in a throwaway repo (rules set along the way), a compacti
 | codex | no (not scriptable in its non-interactive mode) | 8/8 | 8/8 | MCP + AGENTS.md |
 | opencode | no (not scriptable in its non-interactive mode) | 8/8 | 8/8 | MCP + instructions |
 
+## 5. Other machines
+
+`compacks report` run on other people's own machines; only its totals were shared.
+
+| Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |
+|---|---|---:|---:|---:|---:|---:|---:|
+| a personal Windows PC (Claude Code history only) | 0.2.4 | 32 | 1779 | 12% | 79% | 88% | 70% |
+
+The Windows PC's sessions change many more files per compaction (about 38), and 0.2.4 listed one file per line, so files lost out to the budget (rules, errors, goals, plan and delegations were all at 100%). 0.2.5 lists files grouped by folder: on a synthetic session shaped like it (300 changed files, 30 errors) the pack went from 213 to 332 of 332 facts, in 28% fewer tokens. A re-run on that PC is pending.
+
 ## What was not compared, and why
 
 - **claude-mem**: its database on this server held only manual imports; the two real sessions in it had no observations,

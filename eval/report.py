@@ -127,6 +127,20 @@ if live:
         n, c = v.get("native", {}), v.get("compacks", {})
         happened = "yes" if n.get("compacted") or c.get("compacted") else "no (not scriptable in its non-interactive mode)"
         md += f"| {h} | {happened} | {n.get('kept', '–')}/{n.get('of', 8)} | {c.get('kept', '–')}/{c.get('of', 8)} | {how.get(h, '')} |\n"
+# Other machines: `compacks report --json` output saved as eval/results/machine-*.json (numbers only).
+import glob as _glob
+machines = [json.load(open(f)) for f in sorted(_glob.glob(os.path.join(RES, "machine-*.json")))]
+if machines:
+    md += "\n## 5. Other machines\n\n`compacks report` run on other people's own machines; only its totals were shared.\n\n"
+    md += "| Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |\n|---|---|---:|---:|---:|---:|---:|---:|\n"
+    for m in machines:
+        F, fk = m["facts"], m["by_kind"].get("file", [0, 0, 0])
+        md += f"| {m['machine']} | {m['version']} | {m['compactions']} | {F} | {pct(m['native']['kept'], F)} | {pct(m['pack']['kept'], F)} | {pct(m['summary_plus_repair']['kept'], F)} | {pct(fk[1], fk[2])} |\n"
+    md += ("\nThe Windows PC's sessions change many more files per compaction (about 38), and 0.2.4 listed one file per line, so "
+           "files lost out to the budget (rules, errors, goals, plan and delegations were all at 100%). 0.2.5 lists files grouped "
+           "by folder: on a synthetic session shaped like it (300 changed files, 30 errors) the pack went from 213 to 332 of 332 "
+           "facts, in 28% fewer tokens. A re-run on that PC is pending.\n")
+
 md += """
 ## What was not compared, and why
 
