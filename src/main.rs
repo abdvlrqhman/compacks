@@ -480,6 +480,7 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
                     println!("{} {}", ui::cyan("✓"), ui::text(&format!("updated compacks {from} → {to}")))
                 }
                 Err(e) if !quiet => return Err(e),
+                Err(_) => compacks::update::retry_soon(), // the daily background run: try again in an hour
                 _ => {}
             }
             Ok(())
