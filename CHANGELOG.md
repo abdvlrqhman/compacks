@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+
+- `compacks init antigravity`: the MCP server in the Antigravity app (`~/.gemini/antigravity/mcp_config.json`) and,
+  through `agy mcp add`, the Antigravity CLI. Found automatically by `compacks init`.
+- docs/agent-install.md: the installing agent now wires itself too (by `init`, or by adding the MCP server to its own
+  config when `init` doesn't know its harness), and says its tools appear from its next session.
+
 ## 0.4.1
 
 - `compacks update` right after a release: a release is published first and its binaries upload over the next couple of

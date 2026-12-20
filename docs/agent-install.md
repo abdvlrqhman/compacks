@@ -11,7 +11,7 @@ Tell the user this in one or two sentences before step 2:
 
 - One binary goes in `~/.compacks/bin` (Windows: `%USERPROFILE%\.compacks\bin`), and that folder is added to the user's
   PATH (a line in the shell's startup file; on Windows, the user PATH in the registry). No admin rights, no sudo.
-- `compacks init` finds the agents installed here (Claude Code, Codex, OpenCode, Gemini CLI, Cursor) and adds Compacks
+- `compacks init` finds the agents installed here (Claude Code, Codex, OpenCode, Gemini CLI, Cursor, Antigravity) and adds Compacks
   to each one's config. Every file it touches is merged, never replaced, and backed up once as `<file>.compacks-backup`.
 - From then on it updates itself from GitHub releases, at most once a day, checksum-verified (`COMPACKS_NO_UPDATE=1`
   turns that off).
@@ -61,17 +61,32 @@ isn't reachable, or the Codex plugin for automatic restore after compaction (`co
 abdvlrqhman/compacks`, then `codex plugin add compacks@compacks`). Do those, then run the dry run again. For one agent
 only: `~/.compacks/bin/compacks init <agent>` (claude, codex, gemini, opencode, cursor).
 
+## 4. Wire yourself too
+
+You, the agent reading this, must end up with Compacks as well: the user gave you this file so you would have it.
+Find your own harness in the `init` output. If it has a `✓`, you're done; otherwise:
+
+- If it is one `init` knows (claude, codex, gemini, opencode, cursor, antigravity), run
+  `~/.compacks/bin/compacks init <that one>`.
+- If it isn't, add Compacks to your own MCP configuration the way your harness documents it: a stdio server named
+  `compacks`, command the full path of the binary (`~/.compacks/bin/compacks`, on Windows
+  `C:/Users/<user>/.compacks/bin/compacks.exe`, forward slashes), arguments `["mcp"]`. Merge it into the existing
+  file, don't replace the file, and keep a copy of the file as it was.
+
+MCP servers load when a session starts, so the Compacks tools (`compacks_pack`, `compacks_search`, `compacks_pin`, …)
+appear in your next session, not this one. Say so in your report.
+
 Two optional extras the user may want (ask first, don't do them unasked):
 
 - Claude Code plugin, instead of `init`'s hooks: `/plugin marketplace add abdvlrqhman/compacks`, then
   `/plugin install compacks@compacks`.
 - How much their own past compactions lost: `~/.compacks/bin/compacks report` (numbers only, reads local transcripts).
 
-## 4. Report
+## 5. Report
 
 Tell the user, briefly:
 
-1. The version installed, and which agents are now wired (from step 3).
+1. The version installed, and which agents are now wired (from step 3), yourself included (step 4).
 2. Which config files changed. Each one that existed before has a `.compacks-backup` copy; new ones have none.
 3. That hooks and MCP servers load when a session starts: they should restart their agents, and open a new terminal
    for `compacks` to be on PATH.
