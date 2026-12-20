@@ -2,10 +2,15 @@
 // in Geist Mono (Spacie's ASCII look); each method carries its brand mark (Simple Icons, CC0).
 // Run: node chart.mjs
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { esc, page } from './page.mjs'
 
 const S = JSON.parse(readFileSync(new URL('../eval/results/summary.json', import.meta.url)))
+// `compacks report` totals from each machine (eval/results/machine-*.json), added up.
+const res = new URL('../eval/results/', import.meta.url).pathname
+const machines = readdirSync(res).filter((f) => f.startsWith('machine-')).map((f) => JSON.parse(readFileSync(res + f)))
+const sum = (f) => machines.reduce((a, m) => a + f(m), 0)
+const MF = sum((m) => m.facts), MC = sum((m) => m.compactions)
 const dir = new URL('./.logos/', import.meta.url).pathname
 mkdirSync(dir, { recursive: true })
 const icon = (slug) => {
@@ -57,11 +62,17 @@ h2 { margin: 46px 0 6px; font: 700 13px M; letter-spacing: 2px; color: #8b98a5; 
   <h1>What survives a compaction</h1>
   <p class="sub">The rules, files, errors, plan and delegated work an agent needs to keep going, kept or lost.</p>
 
-  <h2>Real sessions · ${real.compactions} Claude Code compactions · ${F} facts</h2>
+  <h2>Real sessions, scored by a judge · ${real.compactions} Claude Code compactions · ${F} facts</h2>
   <p class="cap">What the agent has after its context is compacted.</p>
   ${row(mark, 'Claude Code + Compacks', R['native+compacks_repair'].kept / F, `+${Math.round(R['native+compacks_repair'].median_tokens)} tokens repair`, 'c', true)}
   ${row(mark, 'Compacks pack', R.compacks.kept / F, `${Math.round(R.compacks.median_tokens)} tokens, no model`, 'c', true)}
   ${row(icon('claude'), 'Claude Code summary', R.native_judged.kept / F, `${Math.round(R.native.median_tokens)} tokens · judged; ${Math.round(100 * R.native.kept / F)}% word-for-word`, 'm')}
+
+  <h2>Every machine · ${MC} compactions on ${machines.length} machines · ${MF} facts</h2>
+  <p class="cap">compacks report on each machine's own history (Linux server, two Windows PCs); word-for-word matching.</p>
+  ${row(mark, 'Claude Code + Compacks', sum((m) => m.summary_plus_repair.kept) / MF, 'summary + repair, what the hook injects', 'c', true)}
+  ${row(mark, 'Compacks pack', sum((m) => m.pack.kept) / MF, 'no model', 'c', true)}
+  ${row(icon('claude'), 'Claude Code summary', sum((m) => m.native.kept) / MF, 'word-for-word', 'm')}
 
   <h2>Same window, same model · published compaction prompts</h2>
   <p class="cap">${S.methods.windows} pre-compaction windows from those sessions, summarized by each harness's own prompt with ${S.methods.model}; judged, paraphrase counts.</p>
@@ -69,4 +80,4 @@ h2 { margin: 46px 0 6px; font: 700 13px M; letter-spacing: 2px; color: #8b98a5; 
 
   <div class="foot"><span>github.com/abdvlrqhman/compacks · eval/ reproduces every number</span><span class="c">spacie.net</span></div>
 </div>`
-page(html, new URL("../assets/diagrams/benchmark.png", import.meta.url).pathname, 1280, 790)
+page(html, new URL("../assets/diagrams/benchmark.png", import.meta.url).pathname, 1280, 1000)

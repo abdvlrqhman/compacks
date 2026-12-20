@@ -18,10 +18,23 @@ already failed and the task it handed to another agent are gone or blurred, and 
 working state as typed facts with exact provenance, and hands the agent what its summary left out, in milliseconds,
 without a model call, in any harness.
 
-<p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: Claude Code + Compacks 100%, Compacks pack 97%, Claude Code summary 82%; published compaction prompts 57–92%, Compacks 100%" width="100%"></p>
+<p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: on 45 judged real compactions Claude Code + Compacks 100%, Compacks pack 97%, Claude Code summary 81%; on 252 compactions across 3 machines 95%, 88% and 22%; published compaction prompts 57–92%, Compacks 100%" width="100%"></p>
 
-<sub>45 real Claude Code compactions (925 facts) and 10 windows summarized by every published compaction prompt with the
-same model. Method, raw numbers and how to re-run it on your own sessions: <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub>
+**Every benchmark, together.** How much of the working state the agent still has after a compaction:
+
+| Benchmark | Harness summary | Compacks pack (no model) | Summary + Compacks repair |
+|---|---:|---:|---:|
+| **All real compactions:** 252 on 3 machines, 9194 facts, word-for-word | 22% | **88%** | **95%** |
+| &nbsp;&nbsp;Linux dev server, 46 compactions | 53% | 99% | 100% |
+| &nbsp;&nbsp;Windows laptop, 174 compactions | 20% | 87% | 94% |
+| &nbsp;&nbsp;Windows PC, 32 compactions | 12% | 87% | 93% |
+| Real compactions scored by a model judge (paraphrase counts), 45 on the server | 81% | **97%** | **100%** |
+| Every published compaction prompt, same 10 windows, same model, judged | 57–92% (best: Goose) | **100%** | |
+| Planted facts: 540 in 45 synthetic sessions, two phrasing sets never used for tuning | | **100%** | |
+| Live sessions in Claude Code, Codex and OpenCode: 8 facts quizzed after compacting | 8/8 | | 8/8 |
+
+<sub>The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions
+(`compacks report`): <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub>
 
 ## Install
 
@@ -77,8 +90,12 @@ original text, or search everything compaction removed.
 - **Extract, don't summarize.** Facts are read straight from the transcript by plain rules: no model, nothing invented,
   nothing paraphrased. A model is optional (`compacks distill`), and only adds a narrative plus decisions with reasons,
   as a small checked delta: anything that names a file the transcript never mentioned is rejected.
+- **Newer wins.** Change a decision or a value you pinned (`the port is 3000` → `it's 4000 now`) and every later pack,
+  session and delegated agent gets the new one, with `was: 3000` beside it; the pin updates itself, and the old one
+  stays as history. Unsure matches are flagged, never dropped. [How it decides](docs/how-it-works.md#memory-across-sessions).
 - **Repair, don't replace.** After a compaction the hook reads the harness's own new summary and injects only what it
-  left out. Claude Code's summary plus that repair kept 100% of the facts in every real compaction we measured.
+  left out. Claude Code's summary plus that repair kept 95% of the facts across 252 real compactions on three machines
+  (100% on the server's).
 - **A budget that can't drop what matters.** Packs fit a token budget; your rules and pins are never cut, everything else
   competes on weight. Sections come in a fixed order so consecutive packs share a prefix, which keeps prompt caches warm.
 - **Nothing is lost for good.** The pack is an index into the full transcript, which stays searchable (`compacks_search`)

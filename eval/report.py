@@ -131,12 +131,18 @@ if live:
 import glob as _glob
 machines = [json.load(open(f)) for f in sorted(_glob.glob(os.path.join(RES, "machine-*.json")))]
 if machines:
-    md += "\n## 5. Other machines\n\n`compacks report` run on other people's own machines; only its totals were shared.\n\n"
+    md += ("\n## 5. Every machine: `compacks report`\n\n`compacks report` scores every compaction in a machine's own history, "
+           "with exact matching; only its totals were shared. The server row is the compactions of section 1 plus one newer one, "
+           "re-scored by the current version.\n\n")
     md += "| Machine | Compacks version | Compactions | Facts | Harness summary | Compacks pack | Summary + repair | Files kept by the pack |\n|---|---|---:|---:|---:|---:|---:|---:|\n"
     for m in machines:
         F, fk = m["facts"], m["by_kind"].get("file", [0, 0, 0])
         md += f"| {m['machine']} | {m['version']} | {m['compactions']} | {F} | {pct(m['native']['kept'], F)} | {pct(m['pack']['kept'], F)} | {pct(m['summary_plus_repair']['kept'], F)} | {pct(fk[1], fk[2])} |\n"
-    md += ("\nThese machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs "
+    T = {k: sum(m[k]["kept"] for m in machines) for k in ("native", "pack", "summary_plus_repair")}
+    TF, TC = sum(m["facts"] for m in machines), sum(m["compactions"] for m in machines)
+    tf = [sum(m["by_kind"].get("file", [0, 0, 0])[i] for m in machines) for i in (1, 2)]
+    md += f"| **All machines** | | **{TC}** | **{TF}** | **{pct(T['native'], TF)}** | **{pct(T['pack'], TF)}** | **{pct(T['summary_plus_repair'], TF)}** | **{pct(*tf)}** |\n"
+    md += ("\nThe Windows machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs "
            "still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + "
            "repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and "
            "delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these "

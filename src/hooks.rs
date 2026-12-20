@@ -88,6 +88,7 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
             let path = transcript.ok_or("no transcript")?;
             let (pack, t) = crate::build(&path, None)?;
             store::save_pack(&pack)?;
+            changed(&pack);
             let summary = t.events.iter().rev().find_map(|e| if let EventKind::Summary(s) = &e.kind { Some(s.clone()) } else { None });
             let text = render::render(&pack, &Options { budget, missing_from: summary.as_deref(), ..Default::default() });
             if let Some(sum) = &summary {
@@ -111,12 +112,14 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
                 }
             }
             store::save_pack(&pack)?;
+            changed(&pack);
             Ok(None)
         }
         ("Stop", _) => {
             let path = transcript.ok_or("no transcript")?;
             let (pack, _) = crate::build(&path, None)?;
             store::save_pack(&pack)?;
+            changed(&pack);
             maybe_distill_in_background(&pack, &path);
             Ok(None)
         }
@@ -156,5 +159,12 @@ fn maybe_distill_in_background(pack: &Pack, transcript: &Path) {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn();
+    }
+}
+
+/// Pins the user's newer words replaced: stored, so later sessions and delegated agents start from the latest.
+fn changed(pack: &Pack) {
+    for (old, new) in crate::supersede::persist(pack) {
+        log(&format!("pin updated: “{old}” → “{new}”"));
     }
 }

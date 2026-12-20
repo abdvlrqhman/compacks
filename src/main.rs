@@ -13,7 +13,7 @@ const HELP: &str = "USAGE
   compacks search <query>        this session, compacted parts too (--all)
   compacks expand <n>            exact text of transcript event ‹n›
   compacks pin <kind> <text>     constraint · decision · dead_end · note
-  compacks pins                  this project's pins (pin --replaces <id>)
+  compacks pins [--history]      this project's pins; --history: and what replaced what
   compacks archive import <file> searchable memory, never injected (list, remove, clear)
   compacks handoff <task>        brief for delegating to another agent
   compacks distill --llm <cmd>   add a narrative with any CLI model
@@ -246,19 +246,20 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             }
             let item = Item::new(kind, one_line(&text)).detail(a.get("--why").unwrap_or("")).source(Source::Pin).weight(95);
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
-            if let Some(old) = a.get("--replaces") {
-                let gone = store::retire(&cwd, None, old)?;
-                println!("{} retired {}", ui::dim("−"), ui::muted(&gone.text));
-            }
             let session = if a.has("--session") {
                 transcript(a, None).ok().and_then(|p| compacks::build(&p, None).ok()).map(|(p, _)| store::session_key(&p))
             } else {
                 None
             };
             let scope = if session.is_some() { store::Scope::Session } else { store::Scope::Project };
-            let path = store::add_pin(&cwd, session.as_deref(), scope, &item)?;
+            let done = compacks::pin(&cwd, session.as_deref(), scope, &item, a.get("--replaces"))?;
             println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
-            println!("  {}", ui::dim(&path.display().to_string()));
+            for r in &done.retired {
+                println!("  {} {}", ui::dim("replaces"), ui::muted(&r.text));
+            }
+            for m in &done.similar {
+                println!("  {} {} {}", ui::dim("similar, kept:"), ui::muted(&m.text), ui::dim(&format!("(--replaces {} to retire it)", m.id)));
+            }
             Ok(())
         }
         "archive" => {
@@ -339,6 +340,19 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         }
         "pins" => {
             let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+            if a.has("--history") {
+                for p in store::pin_history(&cwd) {
+                    let when = p.at.and_then(|s| compacks::archive::date(s as i64)).unwrap_or_default();
+                    let line = format!("{when:<10} {:<10} {}", format!("{:?}", p.kind).to_lowercase(), p.text);
+                    match p.status {
+                        Status::Superseded => {
+                            println!("{} {}", ui::dim(&format!("− {line}")), ui::muted(&p.detail.map(|d| format!("— {d}")).unwrap_or_default()))
+                        }
+                        _ => println!("{} {}", ui::cyan("+"), ui::text(&line)),
+                    }
+                }
+                return Ok(());
+            }
             let pins = store::pins(&cwd, None);
             if pins.is_empty() {
                 println!("{}", ui::muted("no pins in this project yet: compacks pin constraint \"…\""));

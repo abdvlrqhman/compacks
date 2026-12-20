@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- **Newer wins.** When a pinned decision or value changes, packs, later sessions and delegated agents get the latest,
+  with `was: …` beside it. The user's own newer words in a session update the pin (Stop, PreCompact and post-compaction
+  hooks store it); pinning a new value replaces the old pin; a newer rule in the transcript hides the older one it
+  replaces. Deterministic, no model: value changed, same subject, "instead of / no longer / replace … with / بدل",
+  reversed, more detail, or one word changed with a change word. Uncertain matches are flagged "may be outdated" and
+  kept. Replaced pins stay as history: `compacks pins --history`.
+- `compacks pin` and the MCP pin tool say what a new pin replaced, and which earlier pins look similar.
+- Benchmarks: every machine together in the README (252 compactions on 3 machines: summary 22%, Compacks pack 88%,
+  summary + repair 95%), and in the benchmark image.
+
 ## 0.2.9
 
 - Packs are reproducible: identifiers that tie on rank were ordered by a per-run hash, so two runs over the same

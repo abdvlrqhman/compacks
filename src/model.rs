@@ -150,12 +150,33 @@ pub struct Item {
     /// Higher renders first and survives tighter budgets. Pinned and constraint items are never cut.
     #[serde(default)]
     pub weight: i32,
+    /// Pins: when (unix seconds) and where (`<session key>#<event count>`) it was pinned, so a newer statement in the
+    /// transcript can be told from an older one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// The id of the pin this one replaces (set when the user's newer words change a pinned value or decision).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
 }
 
 impl Item {
     pub fn new(kind: Kind, text: impl Into<String>) -> Item {
         let text = text.into();
-        Item { id: item_id(kind, &text), kind, text, detail: None, refs: vec![], status: Status::Active, source: Source::Extract, weight: 0 }
+        Item {
+            id: item_id(kind, &text),
+            kind,
+            text,
+            detail: None,
+            refs: vec![],
+            status: Status::Active,
+            source: Source::Extract,
+            weight: 0,
+            at: None,
+            from: None,
+            replaces: None,
+        }
     }
     pub fn detail(mut self, d: impl Into<String>) -> Item {
         let d = d.into();
