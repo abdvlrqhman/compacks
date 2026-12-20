@@ -54,6 +54,15 @@ your machine and wires each of them in (every config it touches is merged, never
 Running it again repairs and updates that wiring. With Rust: `cargo install --git https://github.com/abdvlrqhman/compacks`,
 then `compacks init`.
 
+Or let your agent do it: paste this into Claude Code, Codex, Cursor or any coding agent.
+
+```text
+Install Compacks on this machine for me: follow https://raw.githubusercontent.com/abdvlrqhman/compacks/main/docs/agent-install.md
+```
+
+It installs, wires every agent it finds, checks the result and tells you what changed and how to undo it
+([the instructions it follows](docs/agent-install.md)).
+
 Prefer a plugin? Use it instead of `compacks init` for that agent (each wires the same hooks):
 
 ```text
