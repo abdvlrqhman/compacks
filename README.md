@@ -34,6 +34,7 @@ without a model call, in any harness.
 | **Changed decisions:** 56 changes on our unseen phrasings, the agent gets the latest (0.2.9: 0%) | | **100%** | |
 | **Decisions and dead ends in wording no rule knows:** 60 unseen sentences, still in the pack (0.4.1: 25%) | | **100%** | |
 | Live sessions in Claude Code, Codex and OpenCode: 8 facts quizzed after compacting | 8/8 | | 8/8 |
+| **Secrets:** 750 test secrets in 42 formats, 28 of them invented providers (none may reach the agent) | | **0 leaked** | |
 
 <sub>The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions
 (`compacks report`): <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub>

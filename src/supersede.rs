@@ -27,7 +27,7 @@ static VALUE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"https?://\S+|`[^`
 /// Values that change in place (numbers, versions, URLs); a different path or quoted name may be a second rule.
 static SCALAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:https?://\S+|v?\d[\w.:%-]*)$").unwrap());
 static CHANGE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(?:now|instead|switch(?:ed)?|change of plans?|changed my mind|change (?:it|that|this) to|actually|from now on|anymore|no longer|update (?:it|that|this) to|rather|move[ds]? to|go with|replace[ds]?)\b|بدل|الآن|دلوقتي|خلاص|غير|غيّر").unwrap()
+    Regex::new(r"(?i)\b(?:now|instead|switch(?:ed)?|change of plans?|changed my mind|change (?:it|that|this) to|actually|from now on|anymore|no longer|update (?:it|that|this) to|rather|move[ds]? to|go with|replace[ds]?|bump(?:ed|ing)?|upgrad\w*|downgrad\w*)\b|(?i)^(?:no|nope|nah)\b[,.!]|^لأ|^لا[،,]|بدل|الآن|دلوقتي|خلاص|غير|غيّر").unwrap()
 });
 static SUBJECT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:the |our |we |my )?([^:=→,;!?()]{2,40}?)(?:\s+(?:is|are|should be|must be|will be|stays?)\s+|\s*(?:=|→|->|:)\s*)(\S.*)$").unwrap()
@@ -66,6 +66,42 @@ fn skeleton(t: &str) -> String {
 
 fn words(t: &str) -> Vec<String> {
     norm(t).split(' ').filter(|w| w.chars().count() >= 3).map(String::from).collect()
+}
+
+/// Content words cut to a stem (deploying, deployment → deplo), without the words every rule uses.
+fn stems(t: &str) -> Vec<String> {
+    // Arabic: normalized as search does, then the article and one-letter prefixes off (للتخزين، التخزين → تخزين).
+    const AR_PREFIXES: [&str; 9] = ["وال", "بال", "فال", "لل", "ال", "و", "ب", "ل", "ف"];
+    let stem = |w: String| -> String {
+        if w.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) {
+            let w = crate::arabic(&w);
+            let bare = AR_PREFIXES.iter().find_map(|p| w.strip_prefix(p).filter(|r| r.chars().count() >= 3)).unwrap_or(&w).to_string();
+            bare.chars().take(4).collect()
+        } else {
+            w.chars().take(5).collect()
+        }
+    };
+    let mut v: Vec<String> =
+        words(t).into_iter().filter(|w| !COMMON.contains(&w.as_str()) && !STOP.contains(&w.as_str()) && !CHANGE.is_match(w)).map(stem).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// A statement's polarity by its verb (+1 on, -1 off, 0 neither) and what is left without that verb.
+fn polarity(t: &str) -> (i8, String) {
+    static ON: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\W*(please )?(enable|turn on|switch on|start|run|use|allow|keep|include|add)\b").unwrap());
+    static OFF: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^\W*(please )?(disable|turn off|switch off|stop (running|using)?|don'?t (run|use)?|do not (run|use)?|never (run|use)?|drop|remove|exclude|skip)\b").unwrap()
+    });
+    let t = t.trim();
+    if let Some(m) = OFF.find(t) {
+        (-1, t[m.end()..].to_string())
+    } else if let Some(m) = ON.find(t) {
+        (1, t[m.end()..].to_string())
+    } else {
+        (0, String::new())
+    }
 }
 
 fn subject(t: &str) -> Option<(String, String)> {
@@ -194,11 +230,42 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
     if pre >= 1 && pre + suf >= 2 && (1..=3).contains(&dn) && (1..=3).contains(&d_o) {
         return Some(if changed { Match::Sure("a short span changed") } else { Match::Maybe });
     }
+    // Reversed by an opposite verb ("enable caching" → "turn off caching", "run the migrations" → "stop running them").
+    let (pn, po) = (polarity(newer), polarity(older));
+    if pn.0 != 0 && po.0 != 0 && pn.0 != po.0 && !pn.1.is_empty() && stems(&pn.1) == stems(&po.1) {
+        return Some(Match::Sure("reversed"));
+    }
+    // The same subject with a different value, in other words ("deploy target is staging" → "deploying to
+    // production now"): words alone can't prove it, so it is flagged, never retired.
+    let (sn, so) = (stems(newer), stems(older));
+    let shared = so.iter().filter(|w| sn.contains(w)).count();
+    // A changed value (20 → 24, release/1.x → release/2.x) is a difference even when no word changed.
+    let (gone, came) = (
+        so.iter().filter(|w| !sn.contains(w)).count() + vo.iter().filter(|v| !vn.contains(v)).count(),
+        sn.iter().filter(|w| !so.contains(w)).count() + vn.iter().filter(|v| !vo.contains(v)).count(),
+    );
+    let value_changed = vo.iter().any(|v| !vn.contains(v)) && vn.iter().any(|v| !vo.contains(v));
+    if shared >= 1 && (1..=2).contains(&gone) && (1..=3).contains(&came) && (value_changed || changed || shared >= 2) {
+        maybe = true;
+    }
     // Mostly the same words (not counting words every rule uses).
     let content = |t: &str| words(t).into_iter().filter(|w| !COMMON.contains(&w.as_str())).collect::<Vec<_>>();
     let (wn, wo) = (content(newer), content(older));
     let shared = wo.iter().filter(|w| wn.contains(w)).count();
     (maybe || (wo.len() >= 3 && wn.len() >= 3 && shared * 2 >= wn.len().max(wo.len()))).then_some(Match::Maybe)
+}
+
+/// Probably replaces it, strongly enough to flag outside pins: about the same thing, and a value changed or the newer
+/// one says it is a change ("now", "لأ", "bump"). Plain word overlap is flagged on pins only.
+fn probable(newer: &str, older: &str) -> bool {
+    if compare(newer, older) != Some(Match::Maybe) {
+        return false;
+    }
+    let (vn, vo) = (values(newer), values(older));
+    let value_changed = vo.iter().any(|v| !vn.contains(v)) && vn.iter().any(|v| !vo.contains(v));
+    let cue = CHANGE.is_match(newer) && !CHANGE.is_match(older);
+    let (sn, so) = (stems(newer), stems(older));
+    (value_changed || cue) && so.iter().any(|w| sn.contains(w))
 }
 
 /// Kinds a newer statement can replace. Dead ends, tasks, files and errors are records of what happened, not choices.
@@ -287,7 +354,15 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
         let at = pack.items[i].refs[0];
         let old = pack.items[i].text.clone();
         let hit = said.iter().enumerate().rev().find(|(j, (n, s))| *n > at && !used.contains(j) && matches!(compare(s, &old), Some(Match::Sure(_))));
-        let Some((j, (n, s))) = hit else { continue };
+        let Some((j, (n, s))) = hit else {
+            // Not sure, but probably about the same thing: say so where the old one is shown.
+            if let Some((n, s)) = said.iter().rev().find(|(n, s)| *n > at && probable(s, &old)) {
+                if pack.items[i].detail.is_none() {
+                    pack.items[i].detail = Some(format!("may be outdated: newer ‹{n}› says “{}”", short(s)));
+                }
+            }
+            continue;
+        };
         used.push(j);
         pack.items[i].status = Status::Superseded;
         let was = format!("was: {}", short(&old));
@@ -320,9 +395,15 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     // So do the agent's own reports kept verbatim, when something the user said later replaces a sentence in them.
     for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Note && it.detail.as_deref() == Some(REPORT) && !it.refs.is_empty()) {
         let at = it.refs[0];
-        let hit = it.text.split(". ").find_map(|old| said.iter().rev().find(|(n, s)| *n > at && matches!(compare(s, old), Some(Match::Sure(_)))));
-        if let Some((n, s)) = hit {
-            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(s)));
+        let find = |_: bool| {
+            it.text
+                .split(" … ")
+                .flat_map(|x| x.split(". "))
+                .find_map(|old| said.iter().rev().find(|(n, s)| *n > at && matches!(compare(s, old), Some(Match::Sure(_)))).cloned())
+        };
+        // Sure only: reports are long, and a probable match in one is more often noise than a change.
+        if let Some((n, s)) = find(true) {
+            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(&s)));
         }
     }
 }

@@ -58,6 +58,10 @@ it lost, and any file path it invented.
 - **Dead ends are two signals together:** something failed (crashed, deadlocked, timed out, too slow, وقع, هنج …) and
   it was dropped or tried (dropped, ripped out, went back to, سيبناه, بطلناه …). Arabic is matched by root after the same
   normalization search uses, so a verb's tenses and suffixes all count.
+- **Code and other people don't count.** Fenced code and comment lines are never claims, and neither is someone
+  else's choice ("Stripe moved away from X", "their team decided …").
+- **A dead end can span messages:** an attempt, then the failure, then giving up, in consecutive agent messages of one
+  turn, is one dead end when the later message points back ("it", or the same name).
 - **What no rule recognizes still arrives.** The user's messages were always kept word for word; now so is the agent's
   report at the end of each turn (its asserted sentences, the last four turns), so a decision or dead end in wording no
   rule knows reaches the next context in the agent's own words. Measured in

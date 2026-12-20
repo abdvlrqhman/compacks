@@ -177,6 +177,9 @@ fn jsonl(lines: &[serde_json::Value]) -> String {
 fn user(t: &str) -> serde_json::Value {
     serde_json::json!({ "type": "user", "sessionId": "s", "cwd": "/w", "message": { "role": "user", "content": t } })
 }
+fn assistant(t: &str) -> serde_json::Value {
+    serde_json::json!({ "type": "assistant", "sessionId": "s", "message": { "role": "assistant", "content": [{ "type": "text", "text": t }] } })
+}
 fn tool_use(id: &str, name: &str, input: serde_json::Value) -> serde_json::Value {
     serde_json::json!({ "type": "assistant", "sessionId": "s", "message": { "role": "assistant", "content": [{ "type": "tool_use", "id": id, "name": name, "input": input }] } })
 }
@@ -520,4 +523,33 @@ fn a_changed_value_replaces_its_pin_everywhere() {
     // Pinning a newer value directly retires the current one too.
     let third = pin("The API port is 5000");
     assert_eq!(third.retired.len(), 1, "{:?}", third.retired.iter().map(|r| &r.text).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_dead_end_told_across_messages_is_one_dead_end() {
+    // The approach, the failure and giving up in three agent messages of one turn, then five more turns.
+    let mut lines = vec![user("Build the export.")];
+    lines.push(assistant("Tried zephyr42 for the websocket layer."));
+    lines.push(tool_use("t1", "Read", serde_json::json!({ "file_path": "/w/a.ts" })));
+    lines.push(tool_result("t1", "x", false));
+    lines.push(assistant("zephyr42 crashed every few minutes behind the proxy."));
+    lines.push(assistant("Ripped it out."));
+    for i in 0..5 {
+        lines.push(user("ok"));
+        lines.push(assistant(&format!("Updated the docs page {i}.")));
+    }
+    let (p, _) = compacks::build_from_str(&jsonl(&lines), None);
+    let dead = texts(&p, Kind::DeadEnd);
+    assert!(dead.iter().any(|d| d.contains("zephyr42") && d.contains("crashed")), "{dead:?}");
+}
+
+#[test]
+fn search_and_expand_never_return_a_secret() {
+    // Built at runtime so the repository never holds a literal that looks like a live key.
+    let key = format!("sk_{}_{}", "live", "51HxQ2bR7kLmN0pQrStUvWxY");
+    let lines = vec![user(&format!("here is the key {key}, use it for billing"))];
+    let (_, t) = compacks::build_from_str(&jsonl(&lines), None);
+    let hits = compacks::search(&t.events, "billing", 5);
+    assert!(!hits.is_empty() && hits.iter().all(|h| !h.snippet.contains("51HxQ2bR")), "search");
+    assert!(!compacks::expand(&t.events, 0, 2).contains("51HxQ2bR"), "expand");
 }

@@ -132,6 +132,26 @@ One sentence per long session, said by the agent (decisions, dead ends) or the u
 
 Labeling by rules still misses wording it hasn't seen, so the agent's report at the end of each turn is now kept word for word (its asserted sentences, the last four turns), as the user's messages already were: whatever it chose or gave up on reaches the next context in its own words. A sentence counts as a decision, dead end or rule only when it asserts something: questions, hedges, hypotheticals and other people's stories never do. Dead ends need two signals together (it failed, and it was dropped or tried), in English and in Arabic by root. Cost, on this server's real compactions: the repair grows from a median 2192 to 2636 tokens, and the 4000-token pack keeps 370/388 changed files instead of 377/388, because changed files now show their full path (an agent searching the pack for a path finds it).
 
+## 8. Wording, harder: statements in the middle of a session
+
+Section 7 put each statement in the agent's last message, where the verbatim turn reports keep it anyway. Here it sits mid-turn, with more agent messages and five more turns after it, so it only survives if it is recognized; some dead ends are split across three messages (approach, failure, giving up). Each set was run once before the fixes it led to; those first runs are the numbers to quote.
+
+| Set (first run) | Dead ends | Decisions | Rules | Negatives kept out |
+|---|---:|---:|---:|---:|
+| h4, this release | 20/50 | 35/40 | 20/20 | 35/40 |
+| h4, 0.5.0 | 20/50 | 25/40 | 20/20 | 25/40 |
+| h5, this release | 15/50 | | | 25/30 |
+| h7, final rules | 35/50 | | | 30/30 |
+| h7, 0.5.0 | 25/50 | | | 25/30 |
+
+On h3 (written first, then developed against) 0.5.0 scored 0/50 dead ends and 0/40 decisions; this release scores 50/50 and 35/40 there, but that set is no longer unseen. **Known gap, stated plainly:** dead-end recall on wording never seen is about 70% on the last set, short of 80%. What remains is vocabulary: an outcome said in words no family holds ("blurry", "غلط", "dropped connections") in the middle message of a split dead end. False positives on the negatives (code comments, other companies' choices, questions, hypotheticals, quoted docs) are 0 of 30 on that set. On this server's 150 largest real sessions the number of dead ends found stays close to 0.5.0's (91 → 98): looser joins were tried and dropped because, on real agent prose, they mostly glued status lines together.
+
+Changed-decision styles reported at 0 (deploy target, Arabic override, pin update, reversals, a version bump): 4/36 marked on 0.5.0, 28/36 marked (12 replaced, 16 flagged 'may be outdated'), 8 unmarked: old values the agent itself stated. Controls: 0 of 24 dropped, 2 flagged.
+
+## 9. Secrets
+
+Redaction is structural now: a provider prefix plus an opaque body (`pypi-…`, `SG.….…`, `dop_v1_…`, any `word_…`), a long token mixing digits, capitals and lowercase, and any value named as a secret (key, token, password, مفتاح, توكن, كلمة سر), with paths, file names, URLs, UUIDs, SHAs and versions kept whole. Leaks: **0 of 750** test secrets across 42 formats (including 28 invented providers); false redactions on identifiers: 0 of 22. Surfaces: pack, verbatim turn reports, pins, archive (as before) and now search results, search across sessions and expand. On real sessions: 80 largest sessions here: redactions in packs went from 20 to 56; reviewed: API-key headers, tunnel --token values, proxy passwords, invite tokens, auth headers and an Arabic 'بالكي دا …' key now caught; long Google Drive file ids are also redacted (an id indistinguishable from a token).
+
 ## What was not compared, and why
 
 - **claude-mem**: its database on this server held only manual imports; the two real sessions in it had no observations,
