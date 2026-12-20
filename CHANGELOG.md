@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.6
+
+- Compacks puts its folder (`~/.compacks/bin`) on your PATH itself: `compacks init`, `compacks update` and the daily
+  self-update all do it, so installs that never got it fix themselves. Windows: HKCU\Environment\Path, kept as
+  REG_EXPAND_SZ so `%USERPROFILE%` entries keep working (the old installer wrote REG_SZ), then a settings-change
+  broadcast for new terminals. macOS/Linux: one line in the shell's startup file. New: `compacks path`.
+- The installers use that instead of their own PATH code.
+
 ## 0.2.5
 
 - Files are listed grouped by folder (`src/billing/` webhooks.ts (new), server.ts (edited), …), so a session that

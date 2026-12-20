@@ -14,6 +14,7 @@ pub mod hooks;
 pub mod install;
 pub mod mcp;
 pub mod model;
+pub mod path;
 pub mod redact;
 pub mod render;
 pub mod report;

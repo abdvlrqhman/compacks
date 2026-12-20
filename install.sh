@@ -24,19 +24,7 @@ if ! curl -fsSL "$base/compacks-$t.tar.gz" 2>/dev/null | tar -xz -C "$dir" 2>/de
   rm -r "$tmp"
 fi
 chmod +x "$dir/compacks"
-# Put it on PATH for new shells (once), the way rustup and bun do.
-case ":$PATH:" in
-  *":$dir:"*) ;;
-  *)
-    case "${SHELL:-}" in
-      */zsh) rc="$HOME/.zshrc"; line="export PATH=\"$dir:\$PATH\"" ;;
-      */fish) rc="$HOME/.config/fish/conf.d/compacks.fish"; line="fish_add_path $dir" ;;
-      */bash) rc="$HOME/.bashrc"; line="export PATH=\"$dir:\$PATH\"" ;;
-      *) rc="$HOME/.profile"; line="export PATH=\"$dir:\$PATH\"" ;;
-    esac
-    mkdir -p "$(dirname "$rc")"
-    grep -qs "$dir" "$rc" || printf '\n# compacks\n%s\n' "$line" >> "$rc"
-    echo "compacks: added to PATH in $rc (open a new terminal, or run: $line)"
-    ;;
-esac
+# The binary puts its folder on PATH for new shells (one line in your shell's startup file).
+"$dir/compacks" path
+case ":$PATH:" in *":$dir:"*) ;; *) echo "compacks: for this shell now, run:  export PATH=\"$dir:\$PATH\"" ;; esac
 [ "${COMPACKS_NO_INIT:-}" = 1 ] || "$dir/compacks" init
