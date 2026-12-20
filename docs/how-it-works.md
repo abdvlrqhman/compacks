@@ -64,14 +64,22 @@ it lost, and any file path it invented.
     `بدل Postgres`;
   - the newer reverses or extends it: `deploy on Fridays` → `don't deploy on Fridays`; `store sessions in Redis` →
     `… with a 1h TTL`;
-  - one word changed, and the newer says it is a change (`now`, `instead`, `switch`, `actually`, …).
+  - a short span changed (`host the docs on Netlify` → `… on Cloudflare Pages`), and the newer says it is a change
+    (`now`, `instead`, `actually`, `change of plan`, …).
+
+  People rarely state a change bare, so lead-ins are looked past: `btw …`, `Small correction: …`, `Change of plan, …`.
+  A rule you set earlier in the same session is replaced the same way by anything you say later: the new wording
+  becomes the rule, the old message is marked `changed later ‹n›`, and identifiers only the old one used (an old URL
+  or version) are dropped with it.
 
   Anything less certain (most words shared, or a long pin the newer statement only touches) is flagged `may be
   outdated: newer ‹n› says …` and kept: dropping a rule you still need is worse than showing both. Questions never
   change anything, nor do the agent's own words (only yours update a pin), and dead ends, files and errors are records,
-  not choices, so nothing replaces them. Replaced pins stay in the pins file: `compacks pins --history`. Checked on the
-  150 largest real sessions on this server: the replacements it made were right, and every flag pointed at a real later
-  change.
+  not choices, so nothing replaces them. Replaced pins stay in the pins file: `compacks pins --history`.
+
+  Measured in [benchmarks §6](benchmarks.md#6-changed-decisions-does-the-agent-get-the-latest): 56 of 56 changes on
+  phrasings never used to build it, no separate rule dropped; on the 150 largest real sessions on this server, the
+  replacements it made were right and every flag pointed at a real later change.
 - **The last session's open work** (its goal, plan, open errors, running delegations) is offered at the next session's start.
 - **Search across sessions**: `compacks search --all` / `compacks_search {all: true}` reads every transcript of the
   project, in every checkout and harness, plus its archive.

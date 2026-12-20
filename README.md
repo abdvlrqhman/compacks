@@ -18,19 +18,20 @@ already failed and the task it handed to another agent are gone or blurred, and 
 working state as typed facts with exact provenance, and hands the agent what its summary left out, in milliseconds,
 without a model call, in any harness.
 
-<p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: on 45 judged real compactions Claude Code + Compacks 100%, Compacks pack 97%, Claude Code summary 81%; on 252 compactions across 3 machines 95%, 88% and 22%; published compaction prompts 57–92%, Compacks 100%" width="100%"></p>
+<p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: on 46 judged real compactions Claude Code + Compacks 100%, Compacks pack 99%, Claude Code summary 80%; on 254 compactions across 3 machines 95%, 88% and 23%; published compaction prompts 55–91%, Compacks 99%; changed decisions: Compacks 100%, before 0%" width="100%"></p>
 
 **Every benchmark, together.** How much of the working state the agent still has after a compaction:
 
 | Benchmark | Harness summary | Compacks pack (no model) | Summary + Compacks repair |
 |---|---:|---:|---:|
-| **All real compactions:** 252 on 3 machines, 9194 facts, word-for-word | 22% | **88%** | **95%** |
-| &nbsp;&nbsp;Linux dev server, 46 compactions | 53% | 99% | 100% |
+| **All real compactions:** 254 on 3 machines, 9204 facts, word-for-word | 23% | **88%** | **95%** |
+| &nbsp;&nbsp;Linux dev server, 48 compactions | 54% | 99% | 100% |
 | &nbsp;&nbsp;Windows laptop, 174 compactions | 20% | 87% | 94% |
 | &nbsp;&nbsp;Windows PC, 32 compactions | 12% | 87% | 93% |
-| Real compactions scored by a model judge (paraphrase counts), 45 on the server | 81% | **97%** | **100%** |
-| Every published compaction prompt, same 10 windows, same model, judged | 57–92% (best: Goose) | **100%** | |
+| Real compactions scored by a model judge (paraphrase counts), 46 on the server | 80% | **99%** | **100%** |
+| Every published compaction prompt, same 10 windows, same model, judged | 55–91% (best: Goose) | **99%** | |
 | Planted facts: 540 in 45 synthetic sessions, two phrasing sets never used for tuning | | **100%** | |
+| **Changed decisions:** 56 changes on unseen phrasings, the agent gets the latest (0.2.9: 0%) | | **100%** | |
 | Live sessions in Claude Code, Codex and OpenCode: 8 facts quizzed after compacting | 8/8 | | 8/8 |
 
 <sub>The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions
@@ -94,7 +95,7 @@ original text, or search everything compaction removed.
   session and delegated agent gets the new one, with `was: 3000` beside it; the pin updates itself, and the old one
   stays as history. Unsure matches are flagged, never dropped. [How it decides](docs/how-it-works.md#memory-across-sessions).
 - **Repair, don't replace.** After a compaction the hook reads the harness's own new summary and injects only what it
-  left out. Claude Code's summary plus that repair kept 95% of the facts across 252 real compactions on three machines
+  left out. Claude Code's summary plus that repair kept 95% of the facts across 254 real compactions on three machines
   (100% on the server's).
 - **A budget that can't drop what matters.** Packs fit a token budget; your rules and pins are never cut, everything else
   competes on weight. Sections come in a fixed order so consecutive packs share a prefix, which keeps prompt caches warm.
@@ -180,8 +181,8 @@ The pack format, the hook protocol and the HTTP API: [docs/integrations.md](docs
 
 **Does it replace my harness's compaction?** No. Your harness still compacts the way it does today; Compacks repairs
 what that lost. For harnesses that let you replace their compaction prompt, `compacks prompt` prints one built on the
-same sections; it scored with the best published prompts in our tests (90%, Goose's 92%), but nothing a model writes
-matches extracting the facts (100%).
+same sections; it scored close to the best published prompts in our tests (83%, Goose's 91%), but nothing a model writes
+matches extracting the facts (99%).
 
 **How is this different from claude-mem, Mem0, Letta or Zep?** Those are memory stores: they extract memories with a
 model and answer questions about the past at query time, usually behind a service. Compacks fixes the moment

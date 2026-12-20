@@ -149,6 +149,31 @@ if machines:
            "machines are not counted: recent Codex versions record a compaction with an empty summary (the history is "
            "trimmed instead), so there is no summary text to score.\n")
 
+# Changed decisions: eval/changes.py results saved as eval/results/changes.json (numbers only).
+ch_path = os.path.join(RES, "changes.json")
+if os.path.exists(ch_path):
+    C = json.load(open(ch_path))
+    h2, h1, before = C["holdout2_first_run"], C["holdout_first_run"], C["before"]
+    t = h2["totals"]
+    md += ("\n## 6. Changed decisions: does the agent get the latest?\n\n"
+           "One change per synthetic session, in seven families (a value, the same subject, naming what it replaces, a reversal, "
+           "more detail, one word said as a change, Arabic). The old statement is either pinned before the session (the cross-session "
+           "case) or said earlier in it; later the user changes it, behind a lead-in like \"btw\" or \"Small correction:\". Look-alike "
+           "rules that are really separate, and questions, are the controls. Scored on the pack, and for pins on what is stored after "
+           "the Stop hook and the next turn's pack. *Correct* means the new value is there and the old one appears only as history.\n\n"
+           "| Phrasings | Changes | Correct in the pack | Correct in the stored pin | Separate rules dropped | False \"may be outdated\" flags |\n"
+           "|---|---:|---:|---:|---:|---:|\n")
+    row = lambda name, t: (f"| {name} | {t['changes']} | {pct(t['correct_pack'], t['changes'])} | "
+                           f"{pct(t.get('correct_stored', 0), t.get('stored', 0)) if t.get('stored') else '–'} | "
+                           f"{t.get('controls_dropped', '–')} of {t.get('controls', '–')} | {t.get('controls_flagged', '–')} of {t.get('controls', '–')} |\n")
+    md += row("**Unseen set** (written after the fixes, run once)", t)
+    md += f"| Second set, first run (before its misses were fixed) | {h1['totals']['changes']} | {pct(h1['totals']['correct_pack'], h1['totals']['changes'])} | | | |\n"
+    md += row("Compacks 0.2.9 (before this feature), unseen set", before["totals"])
+    md += ("\nThe second set's first run found two gaps: lead-ins without a colon (\"btw …\", \"Change of plan, …\") and multi-word values "
+           "(\"Netlify\" → \"Cloudflare Pages\"). Both were fixed, then a third set was written and run once. On the 150 largest real "
+           "sessions on this server, the two rule replacements it made were right and every flag pointed at a real later change; the "
+           "wrong replacements earlier versions of the rules made there are now tests.\n")
+
 md += """
 ## What was not compared, and why
 
@@ -172,6 +197,7 @@ python3 eval/methods.py /tmp/compacks-bench --windows 10 --model sonnet         
 python3 eval/cuts.py /tmp/compacks-bench
 python3 eval/needles.py /tmp/compacks-needles --sessions 45
 python3 eval/live.py /tmp/compacks-live --harness claude,codex,opencode
+python3 eval/changes.py /tmp/compacks-changes --set holdout2 --sessions 76        # changed decisions
 python3 eval/report.py /tmp/compacks-bench /tmp/compacks-needles /tmp/compacks-live
 ```
 """

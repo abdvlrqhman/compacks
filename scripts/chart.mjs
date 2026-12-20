@@ -11,6 +11,7 @@ const res = new URL('../eval/results/', import.meta.url).pathname
 const machines = readdirSync(res).filter((f) => f.startsWith('machine-')).map((f) => JSON.parse(readFileSync(res + f)))
 const sum = (f) => machines.reduce((a, m) => a + f(m), 0)
 const MF = sum((m) => m.facts), MC = sum((m) => m.compactions)
+const CH = JSON.parse(readFileSync(res + 'changes.json')), ch = CH.holdout2_first_run.totals, chb = CH.before.totals
 const dir = new URL('./.logos/', import.meta.url).pathname
 mkdirSync(dir, { recursive: true })
 const icon = (slug) => {
@@ -78,6 +79,11 @@ h2 { margin: 46px 0 6px; font: 700 13px M; letter-spacing: 2px; color: #8b98a5; 
   <p class="cap">${S.methods.windows} pre-compaction windows from those sessions, summarized by each harness's own prompt with ${S.methods.model}; judged, paraphrase counts.</p>
   ${order.filter((k) => m[k]).map((k) => row(meta[k][0], meta[k][1], m[k].semantic / m[k].facts, `${m[k].avg_tokens} tokens · ${meta[k][2]}`, k === 'compacks' ? 'c' : 'm', k === 'compacks')).join('')}
 
+  <h2>When you change a decision · ${ch.changes} changes on unseen phrasings</h2>
+  <p class="cap">A pinned or earlier value, later changed by the user ("btw the port is 4000 now"): does the agent get the latest?</p>
+  ${row(mark, 'Compacks', ch.correct_pack / ch.changes, `latest shown, old as "was:" · ${ch.controls_dropped} of ${ch.controls} rules lost`, 'c', true)}
+  ${row(mark, 'Compacks 0.2.9', chb.correct_pack / chb.changes, 'before this feature: the old value stays current', 'm')}
+
   <div class="foot"><span>github.com/abdvlrqhman/compacks · eval/ reproduces every number</span><span class="c">spacie.net</span></div>
 </div>`
-page(html, new URL("../assets/diagrams/benchmark.png", import.meta.url).pathname, 1280, 1000)
+page(html, new URL("../assets/diagrams/benchmark.png", import.meta.url).pathname, 1280, 1170)

@@ -77,7 +77,8 @@ def codex(d, variant):
 def opencode(d, variant):
     env = {"COMPACKS_HOME": os.path.join(d, ".compacks-home")}
     if variant == "compacks":
-        json.dump({"$schema": "https://opencode.ai/config.json", "mcp": {"compacks": {"type": "local", "command": [BIN, "mcp"], "enabled": True}},
+        # OpenCode 2.x: MCP servers under mcp.servers (what `compacks init opencode` writes).
+        json.dump({"$schema": "https://opencode.ai/config.json", "mcp": {"servers": {"compacks": {"type": "local", "command": [BIN, "mcp"]}}},
                    "instructions": [GUIDE]}, open(os.path.join(d, "opencode.json"), "w"))
     # Not archived: Compacks finds the session the way it would in real use (newest session of this folder).
     out = sh(["opencode", "run", "--format", "json", TURNS[0]], d, env=env)
