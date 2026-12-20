@@ -1,6 +1,6 @@
 {
   "name": "compacks",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Compaction that keeps what matters: restores the rules, decisions, dead ends, files, errors and delegated work your context compaction dropped.",
   "author": {
     "name": "Spacie",
