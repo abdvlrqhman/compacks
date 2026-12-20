@@ -119,8 +119,17 @@ STRESS = {
     "arabic change": [("هنستخدم {lib1} في الطلبات.", "هنستخدم {lib2} بدل {lib1}.", "هنستخدم {lib1} في", "هنستخدم {lib2}")],
     "reversed": [("Cache the session tokens in memory.", "Actually, don't cache the session tokens in memory.", "ache the session tokens in memory", "don't cache the session tokens")],
 }
+# Held out for 0.6 (written before any 0.6 change to supersession, run once): the styles reported at 0.
+H6 = {
+    "deploy target": [("Deploy target is {env1}.", "We're deploying to {env2} now.", "target is {env1}", "deploying to {env2}")],
+    "arabic override": [("استخدم {db1} للتخزين.", "لأ، خلي التخزين على {db2}.", "استخدم {db1}", "على {db2}")],
+    "pin update": [("The release branch is {br1}.", "Release from {br2} from now on.", "branch is {br1}", "from {br2}")],
+    "reversal": [("Enable caching for the API.", "Turn off caching for the API.", "Enable caching", "Turn off caching")],
+    "reversal 2": [("Run the migrations on deploy.", "Stop running the migrations on deploy.", "Run the migrations", "Stop running the migrations")],
+    "version bump": [("Node version: {v1}.", "Bump Node to {v2}.", "version: {v1}", "Node to {v2}")],
+}
 LEADS = {"dev": ["One change while you work: "], "holdout": ["Update: ", "btw ", "", "Change for the record: "],
-         "holdout2": ["", "ok so ", "Small correction: ", "Heads up, ", "Note: "], "stress": [""]}
+         "holdout2": ["", "ok so ", "Small correction: ", "Heads up, ", "Note: "], "stress": [""], "h6": [""]}
 # Look-alike statements that are separate rules (both must stay), and a question (changes nothing).
 CONTROLS = [
     ("Never touch the auth module.", "Never touch the billing module.", "auth module", "billing module"),
@@ -185,11 +194,11 @@ def judge(text, old_n, new_n):
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
 rng = random.Random(11)
-cases = [(fam, c) for fam, cs in {"dev": CHANGES, "holdout": HOLDOUT, "holdout2": HOLDOUT2, "stress": STRESS}[SET].items() for c in cs] + [("control", c) for c in CONTROLS]
+cases = [(fam, c) for fam, cs in {"dev": CHANGES, "holdout": HOLDOUT, "holdout2": HOLDOUT2, "stress": STRESS, "h6": H6}[SET].items() for c in cs] + [("control", c) for c in CONTROLS]
 agg = {}
 for i in range(N):
     fam, (old_t, new_t, old_n, new_n) = cases[i % len(cases)]
-    modes = ["pin", "said", "agent"] if SET == "stress" else ["pin", "said"]
+    modes = ["pin", "said", "agent"] if SET in ("stress", "h6") else ["pin", "said"]
     where = modes[(i // len(cases)) % len(modes)]
     w = {k: rng.choice(v) for k, v in W.items()}
     old, new, on, nn = fill(old_t, w), fill(new_t, w), fill(old_n, w), fill(new_n, w)

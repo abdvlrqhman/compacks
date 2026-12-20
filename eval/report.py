@@ -197,6 +197,43 @@ if os.path.exists(ph_path):
            f"{r['this_release']['files_kept']} changed files instead of {r['0.4.1']['files_kept']}, because changed files now show their full "
            "path (an agent searching the pack for a path finds it).\n")
 
+# 0.6: wording mid-session, changed-decision styles, secrets.
+if os.path.exists(ph_path) and "v0.6" in json.load(open(ph_path)):
+    V = json.load(open(ph_path))["v0.6"]
+    h4, h5, h7, b = V["h4_first_run"], V["h5_first_run"], V["h7_first_run_final_rules"], V["h3_baseline_0.5.0"]
+    md += ("\n## 8. Wording, harder: statements in the middle of a session\n\n"
+           "Section 7 put each statement in the agent's last message, where the verbatim turn reports keep it anyway. Here it sits "
+           "mid-turn, with more agent messages and five more turns after it, so it only survives if it is recognized; some dead ends "
+           "are split across three messages (approach, failure, giving up). Each set was run once before the fixes it led to; "
+           "those first runs are the numbers to quote.\n\n"
+           "| Set (first run) | Dead ends | Decisions | Rules | Negatives kept out |\n|---|---:|---:|---:|---:|\n"
+           f"| h4, this release | {h4['dead_end']} | {h4['decision']} | {h4['rule']} | {h4['negatives_kept_out']} |\n"
+           f"| h4, 0.5.0 | {h4['0.5.0']['dead_end']} | {h4['0.5.0']['decision']} | {h4['0.5.0']['rule']} | {h4['0.5.0']['negatives_kept_out']} |\n"
+           f"| h5, this release | {h5['dead_end']} | | | {h5['negatives_kept_out']} |\n"
+           f"| h7, final rules | {h7['dead_end']} | | | {h7['negatives_kept_out']} |\n"
+           f"| h7, 0.5.0 | {h7['0.5.0']['dead_end']} | | | {h7['0.5.0']['negatives_kept_out']} |\n"
+           f"\nOn h3 (written first, then developed against) 0.5.0 scored {b['dead_end']} dead ends and {b['decision']} decisions; "
+           "this release scores 50/50 and 35/40 there, but that set is no longer unseen. **Known gap, stated plainly:** dead-end "
+           "recall on wording never seen is about 70% on the last set, short of 80%. What remains is vocabulary: an outcome said "
+           "in words no family holds (\"blurry\", \"غلط\", \"dropped connections\") in the middle message of a split dead end. "
+           "False positives on the negatives (code comments, other companies' choices, questions, hypotheticals, quoted docs) are "
+           "0 of 30 on that set. On this server's 150 largest real sessions the number of dead ends found stays close to 0.5.0's "
+           f"({V['real_sessions']['0.5.0']['dead_end']} → {V['real_sessions']['0.6']['dead_end']}): looser joins were tried and "
+           "dropped because, on real agent prose, they mostly glued status lines together.\n")
+    C = json.load(open(ch_path)).get("h6_0.6")
+    if C:
+        md += (f"\nChanged-decision styles reported at 0 (deploy target, Arabic override, pin update, reversals, a version bump): "
+               f"{C['baseline_0.5.0']} on 0.5.0, {C['after']}. Controls: {C['controls']}.\n")
+se_path = os.path.join(RES, "secrets.json")
+if os.path.exists(se_path):
+    S = json.load(open(se_path))
+    md += ("\n## 9. Secrets\n\n"
+           "Redaction is structural now: a provider prefix plus an opaque body (`pypi-…`, `SG.….…`, `dop_v1_…`, any `word_…`), "
+           "a long token mixing digits, capitals and lowercase, and any value named as a secret (key, token, password, مفتاح, "
+           "توكن, كلمة سر), with paths, file names, URLs, UUIDs, SHAs and versions kept whole. "
+           f"Leaks: **{S['leaks']}** test secrets across 42 formats (including 28 invented providers); false redactions on "
+           f"identifiers: {S['false_redactions_on_identifiers']}. Surfaces: {S['surfaces']}. On real sessions: {S['real_sessions']}.\n")
+
 md += """
 ## What was not compared, and why
 

@@ -223,5 +223,11 @@
    "controls_dropped": 0,
    "controls_flagged": 0
   }
+ },
+ "h6_0.6": {
+  "note": "eval/changes.py --set h6: deploy target, Arabic override, pin update, two reversals, version bump; pinned / a user rule / the agent's own statement. Written before the 0.6 changes; baseline then fixed against it (seen).",
+  "baseline_0.5.0": "4/36 marked",
+  "after": "28/36 marked (12 replaced, 16 flagged 'may be outdated'), 8 unmarked: old values the agent itself stated",
+  "controls": "0 of 24 dropped, 2 flagged"
  }
 }

@@ -151,7 +151,7 @@ pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
         let at = low.find(terms[0].as_str()).unwrap_or(0);
         let start = text.char_indices().map(|(i, _)| i).take_while(|i| *i + 120 <= at).last().unwrap_or(0);
         let snippet: String = text[start..].chars().take(260).collect();
-        hits.push(Hit { n: e.n, label: e.kind.label(), snippet: one_line(&snippet) });
+        hits.push(Hit { n: e.n, label: e.kind.label(), snippet: redact::redact(&one_line(&snippet)) });
         if hits.len() >= limit {
             break;
         }
@@ -250,7 +250,8 @@ pub fn expand(events: &[Event], n: usize, around: usize) -> String {
     let hi = n + around;
     let mut out = String::new();
     for e in events.iter().filter(|e| e.n >= lo && e.n <= hi) {
-        out.push_str(&format!("── ‹{}› {} ──\n{}\n", e.n, e.kind.label(), clip(&e.kind.text(), 20_000)));
+        // The exact text, minus secrets: whatever an agent reads back goes through redaction like everything else.
+        out.push_str(&format!("── ‹{}› {} ──\n{}\n", e.n, e.kind.label(), redact::redact(&clip(&e.kind.text(), 20_000))));
     }
     if out.is_empty() {
         out = format!("no event ‹{n}› in this transcript\n");

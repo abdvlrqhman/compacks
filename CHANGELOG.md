@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0
+
+From a second independent stress test (of 0.5.0). Structural changes, not phrase lists:
+
+- **Secrets, structurally.** A provider prefix plus an opaque body (`pypi-…`, `SG.….…`, `dop_v1_…`, any `word_…`), a long
+  token mixing digits, capitals and lowercase, and any value named as a secret (key, token, password, مفتاح, توكن,
+  كلمة سر) are redacted; paths, file names, URLs, UUIDs, SHAs and versions are kept whole. 0 of 750 test secrets leak
+  across 42 formats (28 of them invented providers); 0 of 22 identifiers touched.
+- **Every surface is redacted:** search results, search across sessions and `expand` (the exact transcript text an
+  agent reads back) went out unredacted before.
+- **Code is not a claim:** fenced blocks, indented code and comment lines never yield decisions or dead ends.
+- **Other people's choices are not ours:** "Stripe moved away from X", "our competitors chose X", "their team decided"
+  are not decisions or dead ends; "Removed it and went back" (a verb first) still is.
+- **Dead ends told across messages:** an attempt in one agent message, the failure in the next, giving up in a third
+  is one dead end, when the later message points back to it. Tried-then-gave-up counts without a reason; short and
+  pronoun-led sentences ("Dropped.", "شيلناه.") carry the sentence before them; narration ("Checking …") and reports of
+  success never count.
+- **Arabic by root with affixes:** tense prefixes (هن، بن، ح) and person suffixes (نا، ت، وا، ينا), the imperfect's
+  dropped alef (هنعتمد), more choice roots (ثبت، حدد، مشي مع، اشتغل بـ).
+- **Changed decisions:** a reversal by an opposite verb (enable / turn off, run / stop running) replaces the old
+  statement; the same subject with a changed value, or with a change cue (now, لأ, bump), flags it "may be outdated"
+  in rules and decisions too, not only pins.
+
+Known gaps, plainly: dead-end recall on never-seen wording is about 70% (35/50 on the last unseen set, first run;
+0.5.0: 25/50), short of 80%; what misses is an outcome in words no family holds, mid-way through a split dead end.
+Changed values the agent itself stated are not marked when the user changes them (8 of 36 on the styles above).
+
 ## 0.5.0
 
 From an independent stress test of 0.4.1: dead ends stuck at 32%, unseen Arabic decisions at 20%, half the negatives

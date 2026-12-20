@@ -35,7 +35,10 @@ static DECISION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
         r"(?i)\b(decided (to|on)|(we|i) decide|decision:|final (call|answer|decision|choice|pick)|going with|go with|chose|chosen|",
         r"we'?ll use|i'?ll use|let'?s use|switch(ing|ed) to|instead of|settl(ed|ing) on|opt(ed|ing) for|we'?re using|",
-        r"stick(ing)? with|(we|i) landed on|(we|i|he|she|they) picked|standardi[sz](e|ed|ing) on|winner is)\b|(?i)^(landed on|picked)\b"
+        r"stick(ing)? with|(we|i) landed on|(we|i|he|she|they) picked|standardi[sz](e|ed|ing) on|winner is|",
+        // the choice verbs as a family, with their inflections
+        r"(choos|select)(e|es|ing) \S+ (for|as|over)|lock(s|ed|ing)? in|commit(s|ted|ting)? to|agree(s|d|ing)? (on|to)|adopt(s|ed|ing)|",
+        r"opt(s|ed|ing)? for|go(es|ing)? forward with|from now on)\b|(?i)^(landed on|picked)\b"
     ))
     .unwrap()
 });
@@ -62,30 +65,66 @@ static NOT_CLAIM: LazyLock<Regex> = LazyLock::new(|| {
         r"|(?i)^(some|many|most|other|several|a lot of) (teams|people|companies|projects|users|folks|devs|developers)\b",
         r"|(?i)\b(other teams|other projects|some teams|many teams|people often|they say)\b",
         r"|(?i)^(if|when|unless|in case|whenever)\b|(?i)\bif (it|that|this|one|they) (also |ever )?fails?\b",
+        r"|(?i)\b(according to|reportedly|apparently|(the )?docs say|by (its|the|their) (maintainers|authors|developers|vendor|creators))\b",
+        r"|(?i)\b(in|per|from) (the|this|that|an?) (article|post|paper|blog|thread|report|talk|video)\b",
         r"|مش متاكد|مش متأكد|لو كنا|يا تري|يا ترى|ايه رايك|إيه رأيك|بنفكر|ناس كتير|بعض الفرق"
     ))
     .unwrap()
 });
-/// A dead end is two things together, however it is worded: something failed, and it was dropped or tried.
+/// A dead end links an approach to a bad outcome or to giving it up, however it is worded, possibly across a turn's
+/// messages. The signals are word families by meaning (stems, not sentences): a bad outcome, giving up, a real attempt.
 static FAILED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
-        r"(?i)\b(fail\w*|crash\w*|hangs?|hanging|hung|freez\w*|froze|deadlock\w*|livelock\w*|thrash\w*|",
-        r"timed? ?out|time-?outs?|broke|broken|too slow|slower|way slower|leak\w*|flak\w*|unstable|chok\w*|blew up|ran out of|",
-        r"oom|out of memory|segfault\w*|panick\w*|incompatible|unusable|useless|stuck|buffers the whole|bottleneck\w*|regress\w*|",
-        r"didn'?t (scale|hold up|cut it)|couldn'?t (handle|keep up)|wouldn'?t (start|build|compile|connect|load))\b"
+        r"(?i)\b(fail\w*|crash\w*|hangs?|hanging|hung|freez\w*|froze|stall\w*|deadlock\w*|livelock\w*|thrash\w*|",
+        r"tim(e|ed|es|ing)[ -]?outs?|timed out|broke|broken|breaks|breaking|chok\w*|corrupt\w*|leak\w*|slow(er|ly|s|ed)?|",
+        r"regress\w*|refus\w*|reject\w*|incompatib\w*|unsupport\w*|flak\w*|unstable|buggy|useless|unusable|no-go|",
+        r"non-starter|dead end|no luck|went nowhere|ended badly|worse|too (slow|heavy|big|expensive|complex|fragile)|",
+        r"not worth|forbid\w*|not allowed|oom|out of memory|segfault\w*|panick\w*|errors?|erroring|bugs|mangl\w*|garbl\w*|",
+        r"blew up|blow(s|ing)? up|through the roof|spik(e|ed|es|ing)|explod\w*|balloon\w*|doubled|tripled|quadrupled|",
+        r"(can'?t|couldn'?t|won'?t|wouldn'?t|didn'?t|doesn'?t|never) (work|build|connect|start|compile|install|load|run|get|got|scale|finish|pass|handle|keep|manage)\w*)\b"
     ))
     .unwrap()
 });
 static ABANDONED: LazyLock<Regex> = LazyLock::new(|| {
+    // ("dropped" only with what was dropped, or a subject: "dropped or garbled words" is not giving anything up)
     Regex::new(concat!(
-        r"(?i)\b(dropp(ed|ing)|abandon(ed|ing)?|ditch(ed|ing)|gave up|giving up|removed it|ripped (it )?out|reverted|rolled (it )?back|",
-        r"scrapp(ed|ing)|threw (it )?out|tossed it|stopped using|moved (away|off)|switched away|replaced it|",
-        r"ruled (it )?out|backed (it )?out|went back to|fell back to)\b"
+        r"(?i)\b(dropp(ed|ing) (it|that|them|this)|(we|i|so) dropped|abandon\w*|revert\w*|roll(ed|ing)? (it |that )?back|remov(ed|ing) (it|that)|(took|take|taken|pull(ed)?|ripp?(ed)?|back(ed)?) (it |that )?out|",
+        r"ditch\w*|scrapp?\w*|gave up|give up|giving up|stop(ped)? using|not using (it|that|them)|no longer us\w*|mov(e|ed|ing) on (from|to (something|another|a different|other|an alternative))|",
+        r"mov(ed|ing) away|switch(ed|ing) away|went back|go(ing)? back|fell back|fall(ing)? back|replac(ed|ing) (it|that)|",
+        r"(it'?s|is|are|was|were) gone|park(ed|ing)? (it|that)|shelv\w*|skipp(ed|ing) (it|that)|threw (it )?out|toss\w*|ruled (it )?out|",
+        r"let (it|that) go|won'?t (use|be using)|not going to use|(aren'?t|isn'?t) going to use|(switch|switched|chang|changed|revert|reverted) back|",
+        r"off the table|out of the question|not an option|no longer an option)\b|(?i)^(dropped|removed|reverted|abandoned|scrapped)\W*$"
     ))
     .unwrap()
 });
-static TRIED: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\b(we tried|i tried|tried \S+ (first|but)|attempted|experimented with|gave .{1,40} a (try|shot))\b").unwrap());
+/// A real attempt (not "installed the dependencies"): tried, experimented, gave it a shot, spent time on, benchmarked.
+static TRIED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(tried|trying|attempt\w*|experiment\w*|gave .{1,40} a (try|shot|go)|spent .{1,40} on|benchmark\w*|prototyp\w*|evaluat\w*|played with|wired up|plugged in)\b").unwrap()
+});
+/// The agent narrating what it is doing next, not stating an outcome.
+static NARRATION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(\*\*)?(next|status|now|then|meanwhile|done|update)\b[:*]|^(\*\*)?[A-Za-z]+ing\b").unwrap());
+/// A report of things working: not a dead end, whatever else it mentions.
+static SUCCESS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)\b(none (leaked|failed|broke)|all (pass|passed|green)|works( now)?|passes|passed|succeeded|fixed)\b").unwrap());
+
+/// Two sentences name the same thing: a token in both that looks like a name (has a digit, a dot, a dash or an
+/// underscore: zephyr42, socket.io, fast-csv).
+fn names_shared(a: &str, b: &str) -> bool {
+    let names = |t: &str| -> Vec<String> {
+        t.split(|c: char| c.is_whitespace() || ",;:()`\"'".contains(c))
+            .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
+            .filter(|w| w.chars().count() >= 4)
+            .collect()
+    };
+    let (na, nb) = (names(a), names(b));
+    na.iter().any(|w| nb.contains(w) && (w.chars().any(|c| c.is_ascii_digit()) || w.contains(['.', '-', '_'])))
+}
+
+/// Not an attempt at all: "haven't tried it yet".
+static UNTRIED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(haven'?t|have not|has not|hasn'?t|never|not yet|didn'?t|did not|won'?t) (tried|try|attempt\w*|experiment\w*)").unwrap()
+});
 /// Not a failure that ended an approach: fixed since, avoided ("instead of crashing"), or a clean test run.
 static FIXED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -94,24 +133,51 @@ static FIXED: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 // Arabic by root, on text normalized the way search does (`crate::arabic`): one alef, ة as ه, ى as ي, no tashkeel,
-// and a word's article or one-letter prefix off (فبطلناه → بطلناه), so a verb's tenses and suffixes all match.
+// and a word's article or one-letter prefix off (فبطلناه → بطلناه). Verb prefixes (هن، بن، ح، بي) and person
+// suffixes (نا، ت، وا، ه) are matched around each root, so tenses and persons all count.
 static AR_FAILED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new("(وقع|بيقع|يقع|فشل|هنج|علق|بطيء|بطيئ|بطئ|تقيل|بياكل|ياكل|خذل|مسدود|مفيش فايده|مافيش فايده|ضيع|مش شغال|بايظ|خرب|ما اشتغل|مشتغلش|ماشتغلش|مانفع|ما نفع|مش نافع)").unwrap()
+    Regex::new("(فشل|وقع|يقع|علق|كراش|هنج|بطيء|بطئ|بطي|طلع تقيل|كان تقيل|بقي تقيل|مشاكل|مشكله|مش نافع|نفعش|مش شغال|شتغلش|خرب|بايظ|باظ|ضيع|مسدود|مفيش فايده|مافيش فايده|خذل|ياكل|رفض|ايرور|اخطاء|غلطات|بوظ|عطل|كسر|(مش|مكانش|ماكانش|ما) ?(بي|ب|ي)?شتغل)").unwrap()
 });
 static AR_ABANDONED: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new("(سيب|سب|شل|شيل|رمي|بطل|استبعد|غير|الغي|تراجع|بدل|استغني)(نا|ناه|ناها|ته|تها|نالو)|وقفنا|رجعنا").unwrap());
-static AR_TRIED: LazyLock<Regex> = LazyLock::new(|| Regex::new("(جرب|حاول)(نا|ت)").unwrap());
+    LazyLock::new(|| Regex::new("(سيب|سب|شيل|شل|رمي|بطل|استبعد|استغني|الغي|شطب|غير|بدل|رجع|وقف)(نا|ناه|ناها|ته|تها|نالو|ت|وا)|بلاش|ارجع").unwrap());
+static AR_TRIED: LazyLock<Regex> = LazyLock::new(|| Regex::new("(جرب|حاول|ركب)(نا|ت|وا)").unwrap());
 static AR_CHOSE: LazyLock<Regex> = LazyLock::new(|| {
-    // First person or done: "we chose", "it was decided"; not "choose one" said to the user, nor "until you decide".
-    Regex::new("(قررنا|قررت|اتقرر|قرار نهائي|اتحسم|حسمنا|حسمت|استقرينا|استقر راينا|رسينا|رسيت|هنعتمد|اعتمدنا|اتفقنا|اخترنا|اخترت|هنختار|اختيار وقع|وقع اختيار|نمشي ب|نمشي علي|نمضي مع|نكمل ب|كسب مقارنه)").unwrap()
+    // First person or done ("we chose", "it was decided"), with tense prefixes; not "choose one" said to the user.
+    Regex::new(concat!(
+        // the imperfect drops a verb's leading alef: هن + عتمد, ن + ختار
+        "(^|\\s)(هن|بن|ح|هي|ن)(قرر|اختار|ختار|اختر|ختر|اعتمد|عتمد|ثبت|حدد|استقر|ستقر|رسي|اتفق|تفق|حسم)",
+        "|(^|\\s)(ا|ات)?(قرر|اختار|اختر|اعتمد|ثبت|حدد|استقر|رسي|اتفق|حسم)(نا|ينا|ت|وا)",
+        "|(^|\\s)(هن|بن|ح|ن)?(مشي|مشين|شتغل|كمل|مضي)(نا|ت|وا)?\\s*(مع|ب|علي)",
+        "|اتقرر|اتحسم|قرار نهائي|اختيار وقع|وقع اختيار|كسب مقارنه"
+    ))
+    .unwrap()
+});
+/// Someone else acting by choice ("Stripe moved away from X", "our competitor switched", "their team decided"):
+/// not the agent's claim. A tool failing ("X crashed") is about the tool, so only choice verbs count here.
+static THIRD_PARTY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)^(the |our |their |a |an |some |many |other )?(competitors?|rivals?|upstream|vendors?|customers?|clients?|users?|",
+        r"they|their \w+|other \w+|another \w+|[A-Z][\w.-]*)( \w+){0,2} (switched|moved|decided|chose|abandoned|dropped|picked|adopted|migrated|ditched|went|opted|settled)\b"
+    ))
+    .unwrap()
 });
 
-/// The sentences of a message that assert something: not questions, hedges or other people's stories.
+/// The sentences of a message that assert something: not questions, hedges or other people's stories, and nothing
+/// inside code (fenced blocks, comment lines): a `// decided to remove X` comment is code, not the agent speaking.
 fn claims(t: &str) -> Vec<String> {
     // A sentence ends at . ! ? followed by a space or the line's end (not inside `render.ts` or `0.4.1`).
     static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]+(?:\s+|$)").unwrap());
     let mut out = vec![];
+    let mut fence = false;
     for line in t.lines() {
+        let l = line.trim_start();
+        if l.starts_with("```") || l.starts_with("~~~") {
+            fence = !fence;
+            continue;
+        }
+        if fence || line.starts_with("    ") || line.starts_with('\t') || ["//", "/*", "* ", "--", ";;", "<!--"].iter().any(|c| l.starts_with(c)) {
+            continue;
+        }
         let mut start = 0;
         let ends: Vec<usize> = END.find_iter(line).map(|m| m.end()).chain(std::iter::once(line.len())).collect();
         for end in ends {
@@ -119,7 +185,8 @@ fn claims(t: &str) -> Vec<String> {
             start = end.max(start);
             let question = raw.ends_with(['?', '؟']) || raw.contains("? ");
             let s = one_line(raw.trim_end_matches(['.', '!', '?', '؟']));
-            if !question && s.len() >= 8 && !s.starts_with(['#', '>', '|', '`']) && !NOT_CLAIM.is_match(&s) {
+            // Short sentences stay: "Dropped." or "وقفناه." can be the end of a dead end told across messages.
+            if !question && s.chars().count() >= 3 && !s.starts_with(['#', '>', '|', '`']) && !NOT_CLAIM.is_match(&s) && !third_party(&s) {
                 out.push(s);
             }
         }
@@ -127,17 +194,68 @@ fn claims(t: &str) -> Vec<String> {
     out
 }
 
+fn third_party(s: &str) -> bool {
+    static FIRST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(we|i|i'm|i've|we're|we've|us|our team|the team)\b").unwrap());
+    // A sentence opening with an adverb has the agent as its implied subject ("Then switched to X").
+    const OPENERS: [&str; 20] = [
+        "then",
+        "so",
+        "also",
+        "finally",
+        "later",
+        "eventually",
+        "first",
+        "next",
+        "now",
+        "instead",
+        "always",
+        "never",
+        "just",
+        "already",
+        "today",
+        "yesterday",
+        "again",
+        "ultimately",
+        "initially",
+        "originally",
+    ];
+    let head = s.split_whitespace().take(3).collect::<Vec<_>>().join(" ");
+    // ... and so does one opening with a verb: "Removed it and went back", "Benchmarked X" (-ed, -ing).
+    let opener = s.split_whitespace().next().is_some_and(|w| {
+        let w = w.to_lowercase();
+        let w = w.trim_end_matches(',');
+        OPENERS.contains(&w) || w.ends_with("ed") || w.ends_with("ing")
+    });
+    THIRD_PARTY.is_match(s) && !opener && !FIRST.is_match(&head)
+}
+
 fn has_arabic(s: &str) -> bool {
     s.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
 }
 
 fn dead_end(s: &str) -> bool {
+    // Narrating the next step ("Running the QA to catch …") and reporting success are never dead ends.
+    if (NARRATION.is_match(s) && !s.to_lowercase().starts_with("tried")) || SUCCESS.is_match(s) {
+        return false;
+    }
     DEAD_END.is_match(s)
         || (FAILED.is_match(s) && (ABANDONED.is_match(s) || TRIED.is_match(s)) && !FIXED.is_match(s))
+        || (TRIED.is_match(s) && !UNTRIED.is_match(s) && ABANDONED.is_match(s)) // tried it, then gave it up, even with no reason given
         || has_arabic(s) && {
             let ar = crate::arabic(s);
-            AR_DEAD_END.is_match(s) || (AR_FAILED.is_match(&ar) && (AR_ABANDONED.is_match(&ar) || AR_TRIED.is_match(&ar)))
+            AR_DEAD_END.is_match(s)
+                || (AR_FAILED.is_match(&ar) && (AR_ABANDONED.is_match(&ar) || AR_TRIED.is_match(&ar)))
+                || (AR_TRIED.is_match(&ar) && AR_ABANDONED.is_match(&ar))
         }
+}
+
+/// The dead-end signals one sentence carries: (a bad outcome, given up, a real attempt).
+fn signals(s: &str) -> (bool, bool, bool) {
+    let ar = if has_arabic(s) { crate::arabic(s) } else { String::new() };
+    let bad = (FAILED.is_match(s) && !FIXED.is_match(s)) || (!ar.is_empty() && AR_FAILED.is_match(&ar));
+    let gave_up = ABANDONED.is_match(s) || (!ar.is_empty() && AR_ABANDONED.is_match(&ar));
+    let tried = (TRIED.is_match(s) && !UNTRIED.is_match(s)) || (!ar.is_empty() && AR_TRIED.is_match(&ar));
+    (bad, gave_up, tried)
 }
 
 fn decision(s: &str) -> bool {
@@ -559,17 +677,89 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     // Decisions and dead ends the agent stated in its replies.
     let mut dec = vec![];
     let mut dead = vec![];
-    for (n, t) in assistant.iter().rev() {
-        for sent in claims(t) {
+    let said: Vec<Vec<String>> = assistant.iter().map(|(_, t)| claims(t)).collect();
+    // A dead end said by pronoun ("Not worth it, rolled back", "It never connected") names its approach in the
+    // sentence before; that one comes along.
+    static STARTS_ELLIPTIC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(it|that|this|they|not|so|then)\b|^(ده|دي|ف)").unwrap());
+    // (Arabic: a verb's object suffix is the "it": شيلناه، استبعدته.)
+    static ELLIPTIC: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)^(it|that|this|they|not|so|then)\b|\b(it|that|them)\b|منه|عنه|ده|دي|\S(ناه|ته|تها|وه|ناها|ناهم)([\s.،]|$)").unwrap());
+    for ((n, _), sents) in assistant.iter().zip(&said).rev() {
+        for (k, sent) in sents.iter().cloned().enumerate() {
             if sent.len() > 300 {
                 continue;
             }
             if dead_end(&sent) && dead.len() < 8 {
+                // Only a sentence that opens with "it/that/not…" or is a few words long leans on the one before.
+                let leans = STARTS_ELLIPTIC.is_match(&sent) || sent.split_whitespace().count() <= 6;
+                let sent = match k.checked_sub(1).map(|p| &sents[p]) {
+                    Some(prev) if leans && prev.len() + sent.len() < 300 => format!("{prev} … {sent}"),
+                    _ => sent,
+                };
                 dead.push(Item::new(Kind::DeadEnd, sent).refs(vec![*n]).weight(50 + recency(*n)));
             } else if decision(&sent) && dec.len() < 8 {
                 dec.push(Item::new(Kind::Decision, sent).refs(vec![*n]).weight(45 + recency(*n)));
             }
         }
+    }
+    // Dead ends told across a turn: the approach in one message, the failure in the next, giving up in a third. Up to
+    // three consecutive agent messages of the same turn are read together when no single sentence held both signals.
+    let turn = |n: usize| owner.partition_point(|(u, _)| *u < n);
+    let mut i = assistant.len();
+    while i > 0 && dead.len() < 8 {
+        i -= 1;
+        let end = assistant[i].0;
+        let mut found = None;
+        for j in (i.saturating_sub(2)..=i).rev() {
+            if turn(assistant[j].0) != turn(end) {
+                break;
+            }
+            // Progress narration ("Checking …", "Committing …", "Status: …") is not part of a dead end unless it is
+            // an attempt, and a window that also reports success ("none leaked", "passes") is not one either.
+            // Report bullets, bold labels and voice lines stand alone (a sentence of their own can still be a dead end).
+            let sents: Vec<&String> = said[j..=i]
+                .iter()
+                .flatten()
+                .filter(|s| (!NARRATION.is_match(s) || signals(s).2) && !s.starts_with("- ") && !s.starts_with("**") && !s.starts_with('<'))
+                .collect();
+            if sents.iter().any(|s| SUCCESS.is_match(s)) {
+                continue;
+            }
+            let sig: Vec<(bool, bool, bool)> = sents.iter().map(|s| signals(s)).collect();
+            let bad = sig.iter().any(|x| x.0);
+            // Across messages, the later signal must point back: it names something the window named, or says "it".
+            // A later signal must point back to the first sentence: it names the same thing, or says "it".
+            let linked = sents
+                .iter()
+                .zip(&sig)
+                .skip(1)
+                .any(|(s, x)| (x.0 || x.1) && (ELLIPTIC.is_match(s) || s.split_whitespace().count() <= 3 || names_shared(s, sents[0])));
+            // Across messages it takes an explicit attempt to open the story (or the message just before it) and a
+            // bad outcome in it: agents narrate a lot, and loose joins of status lines are not dead ends.
+            let opened = sig.first().is_some_and(|x| x.2)
+                || j.checked_sub(1).filter(|&p| turn(assistant[p].0) == turn(end)).and_then(|p| said[p].last()).is_some_and(|s| signals(s).2);
+            // Within one message only the sentence rules above apply (long reports join unrelated sentences).
+            if j < i && linked && opened && bad {
+                found = Some((j, sents, sig));
+                break;
+            }
+        }
+        let Some((j, sents, sig)) = found else { continue };
+        let known = sents.iter().any(|s| dead.iter().any(|d: &Item| d.text.contains(s.as_str())));
+        if !known {
+            // The window's first sentence names the approach; then every sentence that carries a signal. When the
+            // first one only says "it", the approach is in the message before (same turn).
+            let mut parts: Vec<&str> =
+                sents.iter().zip(&sig).enumerate().filter(|(k, (_, (b, g, t)))| *k == 0 || *b || *g || *t).map(|(_, (s, _))| s.as_str()).collect();
+            // The approach is usually named just before the failure: the previous message's last sentence comes
+            // along (same turn) unless the window already opens with an attempt.
+            let opens_with_attempt = sig.first().is_some_and(|x| x.2);
+            if let Some(prev) = j.checked_sub(1).filter(|&p| turn(assistant[p].0) == turn(end) && !opens_with_attempt).and_then(|p| said[p].last()) {
+                parts.insert(0, prev);
+            }
+            dead.push(Item::new(Kind::DeadEnd, clip(&parts.join(" … "), 300)).refs(vec![assistant[j].0, end]).weight(50 + recency(end)));
+        }
+        i = j;
     }
     items.extend(dec);
     items.extend(dead);
@@ -785,5 +975,28 @@ mod claim_tests {
             assert!(claims(t).iter().all(|c| !dead_end(c) && !decision(c)), "not a claim: {t} -> {:?}", claims(t));
         }
         assert_eq!(claims("Going with zephyr. Is it fast?"), vec!["Going with zephyr".to_string()]);
+    }
+    #[test]
+    fn code_and_other_peoples_choices_are_not_claims() {
+        assert!(claims("```js\n// we decided to replace zephyr here\n```").is_empty(), "fenced code");
+        assert!(claims("    # dropped corvid because it hung").is_empty(), "indented code comment");
+        for t in ["Our competitors chose lumen for their apps.", "Netflix migrated away from quill years ago.", "Their team decided to go with basalt."] {
+            assert!(claims(t).is_empty(), "third party: {t}");
+        }
+        // ...while the agent's own sentences that open with a verb or an adverb stay.
+        assert_eq!(claims("Removed it and went back to nginx.").len(), 1);
+        assert_eq!(claims("Then switched to ferro for the cache.").len(), 1);
+    }
+    #[test]
+    fn arabic_roots_take_prefixes_and_suffixes() {
+        for s in ["هنعتمد zephyr للتخزين", "استقرينا عليه: corvid", "ثبتنا على lumen خلاص", "هنشتغل بـ quill من النهارده"]
+        {
+            assert!(decision(s), "decision: {s}");
+        }
+        for s in ["basalt بياكل الذاكرة فبطلناه", "جربت ferro وطلع تقيل جداً", "nimbus مكانش بيشتغل مع ويندوز فاستبعدته"]
+        {
+            assert!(dead_end(s), "dead end: {s}");
+        }
+        assert!(!dead_end("وقفت سبع سيرفيسز تقيلة"), "stopping heavy services is not a dead end");
     }
 }
