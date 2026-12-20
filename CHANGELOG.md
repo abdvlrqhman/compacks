@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0
+
+From an independent stress test of 0.4.1: dead ends stuck at 32%, unseen Arabic decisions at 20%, half the negatives
+(questions, hypotheticals, other teams' experience) recorded as decisions or dead ends, and changed decisions marked in
+only 20 of 100 cases on new styles.
+
+- **Only assertions count.** Questions, hedges, hypotheticals and other people's stories are never decisions, dead ends
+  or rules.
+- **Dead ends are two signals together** (it failed; it was dropped or tried), not one phrase; Arabic by root.
+- **The agent's turn-end reports are kept word for word** (last four turns), like the user's messages: decisions and
+  dead ends in wording no rule knows still reach the next context. Unseen wording: 30/30 decisions and 30/30 dead ends
+  in the pack (0.4.1: 5/30, 10/30); labeling them is still partial (5/30, 20/30). Cost: the repair the hook injects
+  grows about 20% (median 2192 → 2636 tokens on this server's compactions).
+- **Changed decisions:** the user's later words replace the agent's earlier decisions too, not only rules; "X, not Y"
+  corrections and "ignore / forget the old X" count; the agent's kept reports are marked "changed later" when replaced.
+- **Changed files show their full path** again (files only read stay grouped by folder), so searching the pack for a
+  path finds it.
+- Decisions recognized more strictly on real sessions: "picked up", "until you decide", and instructions to the user no
+  longer count.
+- New benchmark: `eval/phrasings.py` (docs/benchmarks.md §7).
+
 ## 0.4.2
 
 - `compacks init antigravity`: the MCP server in the Antigravity app (`~/.gemini/antigravity/mcp_config.json`) and,

@@ -31,7 +31,8 @@ without a model call, in any harness.
 | Real compactions scored by a model judge (paraphrase counts), 46 on the server | 80% | **99%** | **100%** |
 | Every published compaction prompt, same 10 windows, same model, judged | 55–91% (best: Goose) | **99%** | |
 | Planted facts: 540 in 45 synthetic sessions, two phrasing sets never used for tuning | | **100%** | |
-| **Changed decisions:** 56 changes on unseen phrasings, the agent gets the latest (0.2.9: 0%) | | **100%** | |
+| **Changed decisions:** 56 changes on our unseen phrasings, the agent gets the latest (0.2.9: 0%) | | **100%** | |
+| **Decisions and dead ends in wording no rule knows:** 60 unseen sentences, still in the pack (0.4.1: 25%) | | **100%** | |
 | Live sessions in Claude Code, Codex and OpenCode: 8 facts quizzed after compacting | 8/8 | | 8/8 |
 
 <sub>The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions

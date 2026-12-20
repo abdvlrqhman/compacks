@@ -50,6 +50,19 @@ what the harness's fresh summary is missing is rendered, plus the rules.
 **Verify.** The same facts double as a linter: `compacks verify` reports which required facts a summary kept, which
 it lost, and any file path it invented.
 
+## What counts as a decision, a dead end, a rule
+
+- **Only what is asserted.** A question, a hedge or hypothetical ("maybe we should…", "if we had chosen…", "مش متأكد",
+  "لو كنا…"), or someone else's experience ("some teams abandoned…") is never recorded as a decision, a dead end or a
+  rule, whatever words it uses.
+- **Dead ends are two signals together:** something failed (crashed, deadlocked, timed out, too slow, وقع, هنج …) and
+  it was dropped or tried (dropped, ripped out, went back to, سيبناه, بطلناه …). Arabic is matched by root after the same
+  normalization search uses, so a verb's tenses and suffixes all count.
+- **What no rule recognizes still arrives.** The user's messages were always kept word for word; now so is the agent's
+  report at the end of each turn (its asserted sentences, the last four turns), so a decision or dead end in wording no
+  rule knows reaches the next context in the agent's own words. Measured in
+  [benchmarks §7](benchmarks.md#7-wording-decisions-dead-ends-and-rules-however-they-are-phrased).
+
 ## Memory across sessions
 
 - **Pins** (`compacks_pin`, `compacks pin`) are project-scoped by default: every later session in the project, and in
