@@ -136,9 +136,12 @@ if machines:
     for m in machines:
         F, fk = m["facts"], m["by_kind"].get("file", [0, 0, 0])
         md += f"| {m['machine']} | {m['version']} | {m['compactions']} | {F} | {pct(m['native']['kept'], F)} | {pct(m['pack']['kept'], F)} | {pct(m['summary_plus_repair']['kept'], F)} | {pct(fk[1], fk[2])} |\n"
-    md += ("\nThe Windows PC's sessions change many more files per compaction (about 38). On 0.2.4, which listed one file "
-           "per line, the pack kept 79% (files 70%) and summary + repair 88%; 0.2.5 groups files by folder, which took files to "
-           "81% in fewer tokens. Rules, errors, goals, plan and delegations are at 100% on both.\n")
+    md += ("\nThese machines' sessions change many more files per compaction (about 38 on the PC), so files are where packs "
+           "still lose facts. On 0.2.4, which listed one file per line, the PC's pack kept 79% (files 70%) and summary + "
+           "repair 88%; 0.2.5 groups files by folder, which took files to 81% in fewer tokens. Rules, errors, goals and "
+           "delegations are at 100% on every machine; the plan (tasks) is at 91% on the laptop. Codex sessions on these "
+           "machines are not counted: recent Codex versions record a compaction with an empty summary (the history is "
+           "trimmed instead), so there is no summary text to score.\n")
 
 md += """
 ## What was not compared, and why

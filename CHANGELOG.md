@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.9
+
+- Packs are reproducible: identifiers that tie on rank were ordered by a per-run hash, so two runs over the same
+  transcript could keep a different 16 (seen as a one-token difference between two `compacks report` runs).
+- Benchmarks: a third machine (a Windows laptop, 174 compactions): harness summary 20%, Compacks pack 87%,
+  summary + repair 94%.
+
 ## 0.2.8
 
 - Hooks and MCP entries always use the full path to compacks, never the bare name. `init` used to write `compacks hook`
