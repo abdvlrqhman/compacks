@@ -62,6 +62,10 @@ it lost, and any file path it invented.
   else's choice ("Stripe moved away from X", "their team decided …").
 - **A dead end can span messages:** an attempt, then the failure, then giving up, in consecutive agent messages of one
   turn, is one dead end when the later message points back ("it", or the same name).
+- **Labels are best effort; presence is the guarantee.** Rules recognize the wording they were built on and stay
+  phrase-shaped on wording they weren't (an independent judge measured it: docs/benchmarks.md §8). What the agent needs
+  arrives anyway, in your words and its own; for labels that follow meaning, `compacks distill` with `COMPACKS_LLM`
+  adds a model's reading as a checked delta.
 - **What no rule recognizes still arrives.** The user's messages were always kept word for word; now so is the agent's
   report at the end of each turn (its asserted sentences, the last four turns), so a decision or dead end in wording no
   rule knows reaches the next context in the agent's own words. Measured in

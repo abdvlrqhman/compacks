@@ -147,7 +147,8 @@ static AR_CHOSE: LazyLock<Regex> = LazyLock::new(|| {
         // the imperfect drops a verb's leading alef: هن + عتمد, ن + ختار
         "(^|\\s)(هن|بن|ح|هي|ن)(قرر|اختار|ختار|اختر|ختر|اعتمد|عتمد|ثبت|حدد|استقر|ستقر|رسي|اتفق|تفق|حسم)",
         "|(^|\\s)(ا|ات)?(قرر|اختار|اختر|اعتمد|ثبت|حدد|استقر|رسي|اتفق|حسم)(نا|ينا|ت|وا)",
-        "|(^|\\s)(هن|بن|ح|ن)?(مشي|مشين|شتغل|كمل|مضي)(نا|ت|وا)?\\s*(مع|ب|علي)",
+        // the preposition on its own ("كمل بيه"، "اشتغل بـ X"), not the first letter of the next word ("كمل بقى")
+        "|(^|\\s)(هن|بن|ح|ن)?(مشي|مشين|شتغل|كمل|مضي)(نا|ت|وا)?\\s*(مع|علي|بيه|بيها|ب)([\\s،,.!]|$)",
         "|اتقرر|اتحسم|قرار نهائي|اختيار وقع|وقع اختيار|كسب مقارنه"
     ))
     .unwrap()
@@ -233,7 +234,14 @@ fn has_arabic(s: &str) -> bool {
     s.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
 }
 
+/// The sentence without quoted speech: «سيبنا X بعد أسبوع» or "we dropped X" in quotes is someone's words, not a claim.
+fn unquoted(s: &str) -> String {
+    static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"«[^»]*»|“[^”]*”|"[^"]{3,}""#).unwrap());
+    QUOTED.replace_all(s, " ").into_owned()
+}
+
 fn dead_end(s: &str) -> bool {
+    let s = &unquoted(s);
     // Narrating the next step ("Running the QA to catch …") and reporting success are never dead ends.
     if (NARRATION.is_match(s) && !s.to_lowercase().starts_with("tried")) || SUCCESS.is_match(s) {
         return false;
@@ -251,6 +259,7 @@ fn dead_end(s: &str) -> bool {
 
 /// The dead-end signals one sentence carries: (a bad outcome, given up, a real attempt).
 fn signals(s: &str) -> (bool, bool, bool) {
+    let s = &unquoted(s);
     let ar = if has_arabic(s) { crate::arabic(s) } else { String::new() };
     let bad = (FAILED.is_match(s) && !FIXED.is_match(s)) || (!ar.is_empty() && AR_FAILED.is_match(&ar));
     let gave_up = ABANDONED.is_match(s) || (!ar.is_empty() && AR_ABANDONED.is_match(&ar));
@@ -259,6 +268,7 @@ fn signals(s: &str) -> (bool, bool, bool) {
 }
 
 fn decision(s: &str) -> bool {
+    let s = &unquoted(s);
     DECISION.is_match(s) && !s.contains("picked up") || has_arabic(s) && (AR_DECISION.is_match(s) || AR_CHOSE.is_match(&crate::arabic(s)))
 }
 
@@ -702,6 +712,25 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             }
         }
     }
+    // The user's own words count too ("we tried X last month, it kept crashing, so we dropped it"): they are always
+    // kept verbatim, and now labeled when they say what was decided or what failed. Up to four of each.
+    // Only short messages: long ones are mostly pasted logs, reports and briefs, which say "failed" about other things.
+    static LOGLINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(\d{4}-\d\d-\d\d|\[|\*\*|- |\d+[-.)] *\w+:)").unwrap());
+    let (mut udec, mut udead) = (0, 0);
+    for (n, t) in owner.iter().rev().filter(|(_, t)| t.chars().count() <= 200 && !LOGLINE.is_match(t)) {
+        for sent in claims(t) {
+            if sent.len() > 300 || dec.iter().chain(dead.iter()).any(|d: &Item| d.text == sent) {
+                continue;
+            }
+            if dead_end(&sent) && udead < 4 {
+                dead.push(Item::new(Kind::DeadEnd, sent).detail("the user said").refs(vec![*n]).weight(50 + recency(*n)));
+                udead += 1;
+            } else if decision(&sent) && !CONSTRAINT.is_match(&sent) && udec < 4 {
+                dec.push(Item::new(Kind::Decision, sent).detail("the user said").refs(vec![*n]).weight(45 + recency(*n)));
+                udec += 1;
+            }
+        }
+    }
     // Dead ends told across a turn: the approach in one message, the failure in the next, giving up in a third. Up to
     // three consecutive agent messages of the same turn are read together when no single sentence held both signals.
     let turn = |n: usize| owner.partition_point(|(u, _)| *u < n);
@@ -998,5 +1027,7 @@ mod claim_tests {
             assert!(dead_end(s), "dead end: {s}");
         }
         assert!(!dead_end("وقفت سبع سيرفيسز تقيلة"), "stopping heavy services is not a dead end");
+        assert!(!decision("عسل كمل بقى"), "carry on is not a choice");
+        assert!(!dead_end("«سيبنا zephyr بعد أسبوع» قالها في البودكاست"), "quoted speech");
     }
 }

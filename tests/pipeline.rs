@@ -553,3 +553,26 @@ fn search_and_expand_never_return_a_secret() {
     assert!(!hits.is_empty() && hits.iter().all(|h| !h.snippet.contains("51HxQ2bR")), "search");
     assert!(!compacks::expand(&t.events, 0, 2).contains("51HxQ2bR"), "expand");
 }
+
+#[test]
+fn a_pin_never_echoes_its_secret_and_a_repin_marks_the_old_value() {
+    isolated();
+    let cwd = std::env::temp_dir().join(format!("compacks-pinleak-{}", std::process::id()));
+    std::fs::create_dir_all(&cwd).unwrap();
+    let key = format!("rk_{}_{}", "live", "51HxQ2bR7kLmN0pQrStUvWx");
+    let pin = |t: &str| compacks::pin(&cwd, None, compacks::store::Scope::Project, &Item::new(Kind::Note, t).source(Source::Pin), None).unwrap();
+    let done = pin(&format!("deploy key is {key}"));
+    assert!(!done.stored.text.contains("51HxQ2bR"), "the echo is the stored, redacted text: {}", done.stored.text);
+    pin("Node version: 22");
+    pin("Bump Node to 24");
+    let old = compacks::store::pins(&cwd, None).into_iter().find(|p| p.text == "Node version: 22").unwrap();
+    assert!(old.detail.as_deref().is_some_and(|d| d.contains("may be outdated")), "{old:?}");
+}
+
+#[test]
+fn the_users_own_short_messages_are_labeled() {
+    let lines = vec![user("Build it."), user("We tried zephyr42 last month, it kept crashing, so we dropped it."), user("go with corvid9 for the queue")];
+    let (p, _) = compacks::build_from_str(&jsonl(&lines), None);
+    assert!(texts(&p, Kind::DeadEnd).iter().any(|d| d.contains("zephyr42")), "{:?}", texts(&p, Kind::DeadEnd));
+    assert!(texts(&p, Kind::Decision).iter().any(|d| d.contains("corvid9")), "{:?}", texts(&p, Kind::Decision));
+}

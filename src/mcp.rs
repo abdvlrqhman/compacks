@@ -81,7 +81,8 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
             }
             let scope = if st("scope") == "session" { store::Scope::Session } else { store::Scope::Project };
             let done = crate::pin(&cwd(), key.as_deref(), scope, &item, Some(st("replaces")))?;
-            let mut out = format!("pinned ({:?}, {}): {}", kind, if scope == store::Scope::Session { "session" } else { "project" }, item.text).to_lowercase();
+            let mut out =
+                format!("pinned ({:?}, {}): {}", kind, if scope == store::Scope::Session { "session" } else { "project" }, done.stored.text).to_lowercase();
             for r in &done.retired {
                 out.push_str(&format!("\nreplaced (kept as history): {}", r.text));
             }

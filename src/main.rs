@@ -253,7 +253,7 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             };
             let scope = if session.is_some() { store::Scope::Session } else { store::Scope::Project };
             let done = compacks::pin(&cwd, session.as_deref(), scope, &item, a.get("--replaces"))?;
-            println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&item.text));
+            println!("{} pinned {} {}", ui::cyan("✓"), ui::muted(&format!("{kind:?}").to_lowercase()), ui::text(&done.stored.text));
             for r in &done.retired {
                 println!("  {} {}", ui::dim("replaces"), ui::muted(&r.text));
             }
