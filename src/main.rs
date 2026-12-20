@@ -444,6 +444,12 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
             if let Some(note) = compacks::path::ensure().filter(|_| !quiet) {
                 println!("{} {}", ui::cyan("✓"), ui::text(&note));
             }
+            // And repoints hooks / MCP entries an older init wrote with the bare name `compacks`.
+            if compacks::path::our_dir().is_some() {
+                for fixed in install::repair().into_iter().filter(|_| !quiet) {
+                    println!("{} {}", ui::cyan("✓"), ui::text(&format!("now uses the full path: {fixed}")));
+                }
+            }
             if a.has("--check") {
                 let tag = compacks::update::latest()?;
                 let newer = compacks::update::parse(&tag) > compacks::update::parse(env!("CARGO_PKG_VERSION"));
