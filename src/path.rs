@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 /// Our own install folder: the only one this ever adds.
-fn our_dir() -> Option<PathBuf> {
+pub fn our_dir() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?.to_path_buf();
     (dir == crate::store::home_dir().join(".compacks").join("bin")).then_some(dir)

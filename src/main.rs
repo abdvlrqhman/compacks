@@ -433,7 +433,8 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
         "path" => {
             match compacks::path::ensure() {
                 Some(note) => println!("{} {}", ui::cyan("✓"), ui::text(&note)),
-                None => println!("{}", ui::muted("compacks is on your PATH (or isn't installed in ~/.compacks/bin)")),
+                None if compacks::path::our_dir().is_some() => println!("{} {}", ui::cyan("✓"), ui::text("compacks is already on your PATH")),
+                None => println!("{}", ui::muted("this compacks isn't the one in ~/.compacks/bin (a dev or cargo build): PATH left alone")),
             }
             Ok(())
         }
