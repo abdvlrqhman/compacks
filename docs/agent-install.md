@@ -72,7 +72,7 @@ Two optional extras the user may want (ask first, don't do them unasked):
 Tell the user, briefly:
 
 1. The version installed, and which agents are now wired (from step 3).
-2. Which config files changed, and that each has a `.compacks-backup` copy.
+2. Which config files changed. Each one that existed before has a `.compacks-backup` copy; new ones have none.
 3. That hooks and MCP servers load when a session starts: they should restart their agents, and open a new terminal
    for `compacks` to be on PATH.
 4. How to undo it: restore the `*.compacks-backup` files (or delete the `compacks` entries), then delete `~/.compacks`.
