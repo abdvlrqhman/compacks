@@ -98,6 +98,10 @@ pub fn update() -> Result<Outcome, String> {
     let t = target().ok_or("no prebuilt binary for this platform")?;
     let ext = if cfg!(windows) { "zip" } else { "tar.gz" };
     let asset = format!("compacks-{t}.{ext}");
+    // A release is published first and its binaries upload over the next few minutes.
+    if !rel["assets"].as_array().into_iter().flatten().any(|a| a["name"].as_str() == Some(&asset)) {
+        return Err(format!("{tag} is still being published ({asset} isn't uploaded yet): try again in a few minutes"));
+    }
     let dir = store::root().join("update");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let archive = dir.join(&asset);
@@ -192,6 +196,14 @@ pub fn maybe_background() {
     let _ = std::fs::create_dir_all(stamp.parent().unwrap());
     let _ = std::fs::write(&stamp, VERSION);
     let _ = Command::new(exe).args(["update", "--quiet"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+}
+
+/// After a failed background update, check again in about an hour instead of tomorrow.
+pub fn retry_soon() {
+    let stamp = store::root().join("update").join("checked");
+    if let Ok(f) = std::fs::File::options().write(true).open(&stamp) {
+        let _ = f.set_modified(SystemTime::now() - DAY + std::time::Duration::from_secs(3600));
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 {
   "name": "compacks",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Compaction that keeps what matters, for any AI agent harness. By Spacie.",
   "license": "Apache-2.0",
   "homepage": "https://github.com/abdvlrqhman/compacks",

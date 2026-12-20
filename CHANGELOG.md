@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- `compacks update` right after a release: a release is published first and its binaries upload over the next couple of
+  minutes. Updating in that window said "the release has no compacks-….zip"; it now says the release is still being
+  published, and the daily background update retries in an hour instead of the next day.
+
 ## 0.4.0
 
 Versions now count up one minor step per release (0.4, 0.5 … 0.99), then 1.0.
