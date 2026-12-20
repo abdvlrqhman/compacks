@@ -243,7 +243,7 @@ if os.path.exists(se_path):
            "توكن, كلمة سر), with paths, file names, URLs, UUIDs, SHAs and versions kept whole. "
            f"Leaks: **{S['leaks']}** test secrets across 42 formats (including 28 invented providers); false redactions on "
            f"identifiers: {S['false_redactions_on_identifiers']}. Surfaces: {S['surfaces']}. On real sessions: {S['real_sessions']}. "
-           f"Independent check of 0.6.0: {S.get('independent_v0.6.0', '')}. Fixed since: {S.get('0.6.1', '')}.\n")
+           f"Independent check of 0.6.0: {S.get('independent_v0.6.0', '')}. Fixed since: {S.get('0.6.1', '')}; {S.get('0.6.2', '')}.\n")
 
 md += """
 ## What was not compared, and why

@@ -234,9 +234,30 @@ fn has_arabic(s: &str) -> bool {
     s.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
 }
 
+/// A long message that reads like third-party docs (README section headings, code blocks): pasted, not said.
+fn pasted_docs(t: &str) -> bool {
+    static SECTION: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?im)^#{1,4}\s*(installation|install|usage|license|contributing|getting started|quick ?start|requirements|configuration|api|api reference|features|examples?|faq|changelog|overview|التثبيت|الاستخدام|الترخيص)\b").unwrap()
+    });
+    // Headings and code blocks alone don't tell: a long brief has them too. README section names do: three of them, or
+    // two with Installation / License / Contributing, which no brief to an agent carries.
+    let mut names: Vec<String> = SECTION.captures_iter(t).map(|c| c[1].to_lowercase()).collect();
+    names.sort();
+    names.dedup();
+    let readme_only = names.iter().any(|n| ["installation", "install", "license", "contributing", "التثبيت", "الترخيص"].contains(&n.as_str()));
+    t.len() > 1200 && (names.len() >= 3 || (names.len() >= 2 && readme_only))
+}
+
 /// The sentence without quoted speech: «سيبنا X بعد أسبوع» or "we dropped X" in quotes is someone's words, not a claim.
 fn unquoted(s: &str) -> String {
-    static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"«[^»]*»|“[^”]*”|"[^"]{3,}""#).unwrap());
+    // («…», “…”, "…", and '…' when it opens a quote, so "don't" and "it's" are not taken for one)
+    static QUOTED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r#"«[^»]*»|“[^”]*”|‘[^’]*’|"[^"]{3,}"|(^|[\s(])'[^'
+]{3,}'"#,
+        )
+        .unwrap()
+    });
     QUOTED.replace_all(s, " ").into_owned()
 }
 
@@ -653,10 +674,11 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
         items.push(Item::new(Kind::Ask, clip(t, if i < 4 { 900 } else { 400 })).refs(vec![*n]).weight(w));
     }
 
-    // Constraints: the user's own imperative sentences, verbatim. Newest first, near-duplicates once.
+    // Constraints: the user's own imperative sentences, verbatim. Newest first, near-duplicates once. A pasted README
+    // or vendor doc is not the user's rules: its "always"/"never" lines are someone else's (still kept verbatim).
     let mut seen = std::collections::HashSet::new();
     let mut constraints = vec![];
-    for (n, t) in owner.iter().rev() {
+    for (n, t) in owner.iter().rev().filter(|(_, t)| !pasted_docs(t)) {
         for sent in claims(t) {
             if sent.len() <= 320
                 && (CONSTRAINT.is_match(&sent) || has_arabic(&sent) && (AR_CONSTRAINT.is_match(&sent) || AR_CONSTRAINT.is_match(&crate::arabic(&sent))))
@@ -1029,5 +1051,21 @@ mod claim_tests {
         assert!(!dead_end("وقفت سبع سيرفيسز تقيلة"), "stopping heavy services is not a dead end");
         assert!(!decision("عسل كمل بقى"), "carry on is not a choice");
         assert!(!dead_end("«سيبنا zephyr بعد أسبوع» قالها في البودكاست"), "quoted speech");
+    }
+}
+
+#[cfg(test)]
+mod source_tests {
+    use super::{dead_end, pasted_docs};
+    #[test]
+    fn quotes_and_pasted_docs_are_not_the_users_claims() {
+        assert!(!dead_end("As their CTO put it, 'we abandoned zephyr in a week because it kept crashing'"), "single-quoted speech");
+        assert!(dead_end("Tried zephyr, it kept crashing, so we dropped it"), "our own words still count");
+        let readme = format!(
+            "# acme-sdk\n\n## Installation\n\n```sh\nnpm install acme\n```\n\n## Usage\n\nAlways call init() first. Never share your key.\n\n## License\n\nMIT\n{}",
+            "Lorem ipsum dolor sit amet. ".repeat(50)
+        );
+        assert!(pasted_docs(&readme));
+        assert!(!pasted_docs("Always run the tests before pushing. Never touch migrations."));
     }
 }

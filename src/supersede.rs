@@ -36,6 +36,8 @@ static REPLACED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?i)(?:\binstead of|\brather than|\bno longer (?:use |using |need |want )?|\bswitch(?:ed|ing)? (?:away )?from |\bmov(?:e|ed|ing) (?:away )?from |\b(?:ignore|forget|disregard|drop) (?:the |my |our )?(?:old |earlier |previous )?|بدل(?:ا|ًا)? (?:من |عن )?)\s*([^\s,.;:!?()"`]+(?: [^\s,.;:!?()"`]+){0,2})"#).unwrap()
 });
 static REPLACE_WITH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\breplac(?:e|ing) ([^,.;:!?()]{2,60}?) with\b").unwrap());
+/// A hyphenated or underscored name: its head is what it names (billing-old, billing_new → billing).
+static COMPOUND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b([A-Za-z][A-Za-z0-9]{2,})[-_][A-Za-z0-9]+\b").unwrap());
 static NEGATION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\b(?:don't|dont|do not|never|stop|no|not|no longer|avoid)\b|(?:^|\s)(?:مش|متستخدمش|لا|بلاش)(?:\s|$)").unwrap());
 const STOP: [&str; 28] = [
@@ -215,11 +217,20 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
     if NEGATION.is_match(newer) != NEGATION.is_match(older) && strip(newer) == strip(older) && words(&strip(newer)).len() >= 2 {
         return Some(Match::Sure("reversed"));
     }
-    // A different value for the same subject.
+    // A different value for the same subject; a different subject ("api port" vs "admin port", "staging deploy
+    // target" vs "production deploy target") is a different thing, whatever else they share.
     if let (Some((s1, p1)), Some((s2, p2))) = (subject(newer), subject(older)) {
         if s1 == s2 && p1 != p2 {
             return Some(Match::Sure("same subject"));
         }
+        if stems(&s1) != stems(&s2) {
+            return None;
+        }
+    }
+    // A renamed value: the same hyphenated name with another tail ("billing-old" → "billing-new").
+    let heads = |t: &str| COMPOUND.replace_all(t, "$1").to_string();
+    if COMPOUND.is_match(newer) && COMPOUND.is_match(older) && norm(&heads(newer)) == norm(&heads(older)) {
+        return Some(Match::Sure("a name changed"));
     }
     // A short span changed, the words around it the same ("host the docs on Netlify" → "… on Cloudflare Pages").
     let (bn, bo) = (norm(&CHANGE.replace_all(newer, " ")), norm(&CHANGE.replace_all(older, " "))); // "now use X" vs "use Y"
@@ -227,8 +238,25 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
     let pre = tn.iter().zip(&to).take_while(|(a, b)| a == b).count();
     let suf = tn.iter().rev().zip(to.iter().rev()).take_while(|(a, b)| a == b).count().min(tn.len().min(to.len()) - pre);
     let (dn, d_o) = (tn.len() - pre - suf, to.len() - pre - suf);
-    if pre >= 1 && pre + suf >= 2 && (1..=3).contains(&dn) && (1..=3).contains(&d_o) {
-        return Some(if changed { Match::Sure("a short span changed") } else { Match::Maybe });
+    // (The shared part before it must name something: "it is …" vs "it is …" is a status line, not a rule.)
+    let framed = tn[..pre].iter().any(|w| w.chars().count() >= 3 && !STOP.contains(w) && !PRONOUNS.contains(w) && !["is", "are", "was"].contains(w));
+    if pre >= 1 && pre + suf >= 2 && framed && (1..=3).contains(&dn) && (1..=3).contains(&d_o) {
+        // A content word right after the span means the span qualifies it ("the auth module" vs "the billing
+        // module": two things); otherwise it is the value ("use npm for installs" → "use pnpm …"), cue or not.
+        // (After a preposition it is a value even when a word follows: "host the docs on GitHub Pages" → "… on
+        // Cloudflare Pages".)
+        let after_prep = ["on", "to", "with", "in", "at", "from", "via", "using", "into", "onto"].contains(&tn[pre - 1]);
+        let qualifies =
+            !after_prep && tn.get(pre + dn).is_some_and(|w| w.chars().count() >= 3 && !STOP.contains(w) && !CONNECT.contains(w) && !COMMON.contains(w));
+        // (A different path or quoted name, already judged unsure above, stays unsure: often a second rule.)
+        // (An old span longer than the new one — "push, or upload" → "yourself" — would lose something: unsure.)
+        return if qualifies {
+            None
+        } else if maybe || d_o > dn + 1 {
+            Some(Match::Maybe)
+        } else {
+            Some(Match::Sure("a value changed in place"))
+        };
     }
     // Reversed by an opposite verb ("enable caching" → "turn off caching", "run the migrations" → "stop running them").
     let (pn, po) = (polarity(newer), polarity(older));
@@ -245,7 +273,23 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
         sn.iter().filter(|w| !so.contains(w)).count() + vn.iter().filter(|v| !vo.contains(v)).count(),
     );
     let value_changed = vo.iter().any(|v| !vn.contains(v)) && vn.iter().any(|v| !vo.contains(v));
-    if shared >= 1 && (1..=2).contains(&gone) && (1..=3).contains(&came) && (value_changed || changed || shared >= 2) {
+    // The old statement names a subject and a value ("deploy target is staging"); the new one speaks of that subject
+    // without the old value ("deploying to production now"): probably a new value, flagged, not retired.
+    // (Only short statements: a label with a paragraph after it is not a subject with a value.)
+    if let Some((subj, pred)) = subject(older) {
+        let (ss, sp) = (stems(&subj), stems(&pred));
+        let short = subj.split_whitespace().count() <= 3 && pred.split_whitespace().count() <= 3 && newer.split_whitespace().count() <= 12;
+        if short && ss.iter().any(|w| sn.contains(w)) && !sp.is_empty() && !sp.iter().any(|w| sn.contains(w)) && subject(newer).is_none() {
+            return Some(Match::Maybe);
+        }
+    }
+    // Words (not values) differing on both sides: a different attribute or scope, so both stand, unflagged.
+    let word = |w: &&String| !w.chars().all(|c| c.is_ascii_digit());
+    let (wgone, wcame) = (so.iter().filter(word).any(|w| !sn.contains(w)), sn.iter().filter(word).any(|w| !so.contains(w)));
+    if wgone && wcame {
+        return None;
+    }
+    if shared >= 1 && (1..=2).contains(&gone) && (1..=3).contains(&came) && value_changed {
         maybe = true;
     }
     // Mostly the same words (not counting words every rule uses).
@@ -449,6 +493,8 @@ mod tests {
             ("استخدم SQLite بدل Postgres", "استخدم Postgres في التطوير"),
             ("المنفذ: 4000", "المنفذ: 3000"),
             ("Store sessions in Redis with a 1h TTL", "Store sessions in Redis"),
+            ("Use the billing-new queue for invoices", "Use the billing-old queue for invoices"),
+            ("Use pnpm for installs", "Use npm for installs"),
         ] {
             assert!(sure(newer, older), "should replace: {newer:?} over {older:?} ({:?})", compare(newer, older));
         }
@@ -463,6 +509,11 @@ mod tests {
             ("It is broken again", "It is fine now"),
             ("Use Postgres for local dev", "Use Postgres for local dev"),
             ("Add a column instead of a new table", "Keep the users table small"),
+            ("Production deploy target: us-east", "Staging deploy target: eu-west"),
+            ("The admin port is 4000", "The api port is 3000"),
+            ("Python version: 3.12", "Node version: 22"),
+            ("Always run the tests before pushing", "Always run yarn lint before committing"),
+            ("Don't merge to main yourself", "Don't merge to main, push, or upload"),
             // Seen on real transcripts before these rules were tightened:
             ("Validate every script, not only phone_tracking", "Only render the pieces that changed"),
             ("Make sure ALL numbers in the entire episode are fixed, not just the ones I mentioned", "just fix the mouth overlay file for future use"),

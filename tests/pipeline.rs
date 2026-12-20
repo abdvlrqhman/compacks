@@ -496,7 +496,7 @@ fn a_changed_value_replaces_its_pin_everywhere() {
     pin("The API port is 3000");
     pin("Never touch the auth module");
     let second = pin("Never touch the billing module");
-    assert!(second.retired.is_empty() && second.similar.len() == 1, "a separate rule is flagged, never retired");
+    assert!(second.retired.is_empty() && second.similar.is_empty(), "a separate rule is neither retired nor flagged");
 
     // A later session: the user changes the port in conversation, without pinning anything.
     let line = |n: u32, role: &str, text: &str| {
@@ -575,4 +575,33 @@ fn the_users_own_short_messages_are_labeled() {
     let (p, _) = compacks::build_from_str(&jsonl(&lines), None);
     assert!(texts(&p, Kind::DeadEnd).iter().any(|d| d.contains("zephyr42")), "{:?}", texts(&p, Kind::DeadEnd));
     assert!(texts(&p, Kind::Decision).iter().any(|d| d.contains("corvid9")), "{:?}", texts(&p, Kind::Decision));
+}
+
+#[test]
+fn no_surface_leaks_a_secret_in_any_case() {
+    // Tokens built at runtime (no literal secrets in the repository), behind English and Arabic trigger words.
+    let tokens = [
+        "qwertyuiopasdfghjklzxcvbnmqwertyuiopasdf".to_string(),
+        format!("{}{}", "0123456789abcdef", "0123456789abcdef"),
+        format!("rk_{}_{}", "live", "51HxQ2bR7kLmN0pQrStUvWx"),
+        format!("Ab{}Zz{}", "3dE5gH7jK9mN1pQ", "8wY0aC3eF6hJ2k"),
+    ];
+    let triggers = ["التوكن بتاعنا", "مفتاح النشر:", "كلمة السر", "the api key is", "token:"];
+    let mut lines = vec![user("Set up deploys.")];
+    for t in &tokens {
+        for g in triggers {
+            lines.push(user(&format!("{g} {t} للنشر deploy")));
+        }
+    }
+    let raw = jsonl(&lines);
+    let (p, tr) = compacks::build_from_str(&raw, None);
+    let pack = render::render(&p, &Options { budget: 100_000, ..Default::default() }).to_lowercase();
+    let found: String = compacks::search(&tr.events, "deploy", 100).iter().map(|h| h.snippet.to_lowercase()).collect::<Vec<_>>().join("\n");
+    let expanded = compacks::expand(&tr.events, 10, 30).to_lowercase();
+    for t in &tokens {
+        let tail = t[t.len() - 14..].to_lowercase();
+        for (surface, text) in [("pack", &pack), ("search", &found), ("expand", &expanded)] {
+            assert!(!text.contains(&tail), "{surface} leaks {tail}");
+        }
+    }
 }
