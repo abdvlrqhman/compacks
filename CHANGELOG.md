@@ -5,7 +5,7 @@
 A full review: every item was reproduced on 0.6.2 first and has a test unless noted.
 
 **Speed**
-- **Long sessions finish.** A 157 MB session took 99 s, past the hooks' 20 s limit, so nothing was restored; now about 4 s.
+- **Long sessions finish.** A 157 MB session took 99 s, past the hooks' 20 s limit, so nothing was restored; now about 6 s.
   Same output as 0.6.2 on 820 real transcripts.
 
 **Crashes.** An Arabic teammate note, a file path or an Arabic subject cut inside a letter stopped the whole program. All
