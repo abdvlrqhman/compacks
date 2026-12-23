@@ -5,7 +5,8 @@ use std::sync::LazyLock;
 
 const R: &str = "[redacted]";
 
-static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)").unwrap());
+static PRIVATE_KEY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)").unwrap());
 static JWT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}").unwrap());
 static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
@@ -15,10 +16,31 @@ static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
     ))
     .unwrap()
 });
-static URL_PASSWORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+):[^\s@/]+@").unwrap());
+static URL_PASSWORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]*):[^\s/\x22'<>]+@").unwrap());
 static ASSIGNED: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)\b([A-Za-z0-9_.-]*?(secret|passw(?:or)?d|pwd|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|session[_-]?key)[A-Za-z0-9_.-]*)(["']?\s*[:=]\s*["']?)([^\s"',;)]{4,})"#).unwrap()
+    Regex::new(r#"(?i)\b([A-Za-z0-9_.-]*?(secret|passw(?:or)?d|passphrase|pwd|token|api[_-]?key|access[_-]?key|private[_-]?key|credential|session[_-]?key)[A-Za-z0-9_.-]*)(\\*["']?\s*[:=]\s*\\*["']?)([^\s"',;)]{4,})"#).unwrap()
 });
+/// A quoted password goes whole, spaces, commas and all.
+static QUOTED_PASSWORD: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)\b([A-Za-z0-9_.-]*(?:secret|passw(?:or)?d|passphrase|pwd)[A-Za-z0-9_.-]*["']?\s*[:=]\s*)(?:"(?:[^"\\\n]|\\.)+"|'[^'\n]+')"#).unwrap()
+});
+/// Webhook and bot URLs whose path is the credential: whoever has the URL can post.
+static WEBHOOK: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r"(?i)(hooks\.slack(?:-gov)?\.com/(?:services|workflows|triggers)/|discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/|",
+        r"api\.telegram\.org/(?:file/)?bot|\.webhook\.office\.com/webhookb2/)[^\s\x22'<>)?]*[^\s\x22'<>)?/](/(?:sendMessage|getUpdates|getMe|setWebhook)\b)?"
+    ))
+    .unwrap()
+});
+/// Passwords given to a command: `--password X`, `sshpass -p X`, `mysql -pX`, `curl -u user:X`.
+static FLAG: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        r#"(--(?:password|passwd|passphrase|pass|pwd|token|secret|api-?key|access-token|auth-token|client-secret)(?:=|\s+)|\bsshpass\s+-p\s*|"#,
+        r#"\b(?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump)\b[^\n|;&]*?\s-p|\bcurl\b[^\n|;&]*?\s(?:-u|--user)[ =]?\s*["']?[^\s:"']+:)("[^"\n]+"|'[^'\n]+'|[^\s"']+)"#
+    ))
+    .unwrap()
+});
+static COOKIE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)\b((?:set-)?cookie:\s*)[\w.-]+=[^\n"']+"#).unwrap());
 static BEARER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}").unwrap());
 
 /// A provider prefix and an opaque body, whatever the provider: `pypi-…`, `SG.….…`, `dop_v1_…`, `npm_…`, `hf_…`.
@@ -174,21 +196,35 @@ pub fn redact(text: &str) -> String {
     redact_all(text)
 }
 
+/// `re.replace_all`, skipped when none of `needs` (ASCII, any case) is in the text: the pattern can't match without
+/// one of them, and looking for a word costs far less than running a pattern over a long transcript.
+fn swap<'t>(re: &Regex, needs: &[&str], text: &'t str, with: impl regex_lite::Replacer) -> std::borrow::Cow<'t, str> {
+    if needs.iter().any(|n| crate::contains_ci(text.as_bytes(), n.as_bytes())) { re.replace_all(text, with) } else { text.into() }
+}
+
 fn redact_all(text: &str) -> String {
-    let t = PRIVATE_KEY.replace_all(text, "[redacted private key]");
-    let t = JWT.replace_all(&t, R);
+    let t = swap(&PRIVATE_KEY, &["PRIVATE KEY"], text, "[redacted private key]");
+    let t = swap(&JWT, &["eyJ"], &t, R);
     let t = TOKENS.replace_all(&t, R);
-    let t = URL_PASSWORD.replace_all(&t, |c: &Captures| format!("{}:{R}@", &c[1]));
+    let t = swap(&URL_PASSWORD, &["://"], &t, |c: &Captures| format!("{}:{R}@", &c[1]));
+    let t = swap(&WEBHOOK, &["hooks.slack", "webhook", "api.telegram"], &t, |c: &Captures| format!("{}{R}{}", &c[1], c.get(2).map_or("", |m| m.as_str())));
+    let t = swap(&COOKIE, &["cookie"], &t, |c: &Captures| format!("{}{R}", &c[1]));
+    let t = swap(&FLAG, &["--", "sshpass", "mysql", "mariadb", "curl"], &t, |c: &Captures| {
+        let v = c[2].trim_matches(['"', '\'']);
+        // "the --token option", a variable, a placeholder and the next option are not values
+        if v.chars().count() < 4 || plain(v) || v.starts_with(['$', '<', '{', '-', '[', '%']) { c[0].to_string() } else { format!("{}{R}", &c[1]) }
+    });
+    let t = swap(&QUOTED_PASSWORD, &["secret", "pass", "pwd"], &t, |c: &Captures| format!("{}\"{R}\"", &c[1]));
     // A password's value always goes; a token's or key's only when it looks random, so "max_tokens=200000" stays.
-    let t = ASSIGNED.replace_all(&t, |c: &Captures| {
+    let t = swap(&ASSIGNED, &["secret", "pass", "pwd", "token", "key", "credential"], &t, |c: &Captures| {
         let (what, value) = (c[2].to_lowercase(), &c[4]);
         let random =
             (value.len() >= 12 && value.chars().any(|ch| ch.is_ascii_digit()) && value.chars().any(|ch| ch.is_ascii_alphabetic())) || value.len() >= 20;
         if what.contains("secret") || what.contains("pass") || what.contains("pwd") || random { format!("{}{}{R}", &c[1], &c[3]) } else { c[0].to_string() }
     });
-    let t = BEARER.replace_all(&t, |c: &Captures| format!("{} {R}", &c[1]));
-    let t = URL_PARAM.replace_all(&t, |c: &Captures| format!("{}{R}", &c[1]));
-    let t = URL_USER.replace_all(&t, |c: &Captures| if plain(&c[2]) { c[0].to_string() } else { format!("{}{R}@", &c[1]) });
+    let t = swap(&BEARER, &["Bearer", "Basic"], &t, |c: &Captures| format!("{} {R}", &c[1]));
+    let t = swap(&URL_PARAM, &["="], &t, |c: &Captures| format!("{}{R}", &c[1]));
+    let t = swap(&URL_USER, &["://"], &t, |c: &Captures| if plain(&c[2]) { c[0].to_string() } else { format!("{}{R}@", &c[1]) });
     let t = GLUED_HEX.replace_all(&t, |c: &Captures| {
         // the letters must not all be hex themselves (a SHA is all hex), and the body must mix digits and letters
         let letters = c[1].chars().any(|ch| !ch.is_ascii_hexdigit());
@@ -201,8 +237,8 @@ fn redact_all(text: &str) -> String {
             (b.chars().any(|ch| ch.is_ascii_uppercase()), b.chars().any(|ch| ch.is_ascii_lowercase()), b.chars().any(|ch| ch.is_ascii_digit()));
         if (up && low) || (dig && (up || low)) { R.to_string() } else { c[0].to_string() }
     });
-    let t = PREFIXED_UUID.replace_all(&t, R);
-    let t = LICENSE.replace_all(&t, |c: &Captures| {
+    let t = swap(&PREFIXED_UUID, &["-"], &t, R);
+    let t = swap(&LICENSE, &["-"], &t, |c: &Captures| {
         let v = &c[0];
         let ok = v.chars().any(|ch| ch.is_ascii_digit()) && v.chars().any(|ch| ch.is_ascii_uppercase()) && !UUID.is_match(v);
         if ok { R.to_string() } else { v.to_string() }
@@ -232,6 +268,8 @@ fn named(text: &str) -> String {
         }
         let seed = m.as_str().to_lowercase().contains("seed") || m.as_str().contains("mnemonic") || m.as_str().contains("استرداد");
         let arabic = has_arabic(m.as_str());
+        let word = m.as_str().to_lowercase();
+        let password = ["pass", "pwd", "باس", "سر", "مرور"].iter().any(|p| word.contains(p));
         let mut pos = m.end();
         let (mut words, mut skipped, mut sep) = (0, 0, false);
         for (k, w) in after.split_whitespace().take(if seed { 30 } else { 6 }).enumerate() {
@@ -271,7 +309,10 @@ fn named(text: &str) -> String {
             let env_name = v.contains('_')
                 && (v.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_') || v.chars().all(|c| c.is_ascii_lowercase() || c == '_'));
             let path = v.contains('/') && v.split('/').any(|p| p.len() >= 2 && p.chars().all(|c| c.is_ascii_lowercase() || "-_.~".contains(c)));
-            if placed && value_like && v.chars().count() >= 8 && !(plain(v) || env_name || path || v.contains("://") || v.starts_with("[redacted")) {
+            // Keys are long; people's passwords are not ("the password is hunter2"): five characters mixing letters and digits.
+            let long = v.chars().count() >= 8
+                || password && v.chars().count() >= 5 && v.chars().any(|c| c.is_ascii_digit()) && v.chars().any(|c| c.is_ascii_alphabetic());
+            if placed && value_like && long && !(plain(v) || env_name || path || v.contains("://") || v.starts_with("[redacted")) {
                 let start = at + w.find(v).unwrap_or(0);
                 cut.push((start, start + v.len()));
             }
@@ -493,6 +534,44 @@ mod tests {
             "Your key works, but Gemini-API isn't switched on for its project",
             "curl --noproxy '*' -s -m 30 with the key from .env",
             "Arabic triggers (مفتاح/توكن/كلمة السر) unrecognized",
+        ] {
+            assert_eq!(redact(t), t);
+        }
+    }
+
+    #[test]
+    fn passwords_people_type_and_credential_urls() {
+        // In two pieces: whole, GitHub's push protection takes this invented URL for a real one.
+        let slack = format!("post to https://hooks.slack.com/{}/T01ABCDEF/B02GHIJKL/aBcDeFgHiJkLmNoPqRsTuVwX ok", "services");
+        for (t, gone) in [
+            ("redis://:hunter2pw@db:6379/0", "hunter2"),
+            ("postgres://app:p@ssw0rdXY@db/x", "ssw0rd"),
+            (slack.as_str(), "aBcDeFg"),
+            ("https://discord.com/api/webhooks/123456789012345678/aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789", "aBcDeFg"),
+            ("https://api.telegram.org/bot123456789:AAEaBcDeFgHiJkLmNoPqRsTuVwXyZ012345/sendMessage", "AAEaBc"),
+            ("-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGabc\n-----END PGP PRIVATE KEY BLOCK-----", "lQOYB"),
+            ("the password is hunter2", "hunter2"),
+            ("password hunter2 for the admin", "hunter2"),
+            ("password: \"correct horse battery\"", "battery"),
+            ("{\"password\": \"pa$$, end\"}", "end"),
+            (r#"curl -d "{\"password\":\"hunter2\"}""#, "hunter2"),
+            ("curl -u admin:s3cretpw https://x.io", "s3cret"),
+            ("mysql --password hunter2x -u root", "hunter2x"),
+            ("sshpass -p Tr0ub4dor ssh host", "Tr0ub"),
+            ("mysql -u root -pS3cretPw1 db", "S3cret"),
+            ("Cookie: sessionid=abcdef1234567890", "abcdef12"),
+            ("الباسورد هو Ab12cd", "Ab12cd"),
+        ] {
+            assert!(!redact(t).contains(gone), "leaked: {t} -> {}", redact(t));
+        }
+        for t in [
+            "pass the --token option and the --password flag",
+            "mysql --port 3306 -u root -p",
+            "curl -u $USER:$PASS https://x.io",
+            "the password is wrong, reset it",
+            "http://localhost:3000/path and http://db:5432",
+            "the cookie: we need a banner for it",
+            "https://discord.com/api/webhooks docs",
         ] {
             assert_eq!(redact(t), t);
         }

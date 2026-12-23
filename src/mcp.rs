@@ -81,8 +81,7 @@ fn call(name: &str, a: &Value) -> Result<String, String> {
             }
             let scope = if st("scope") == "session" { store::Scope::Session } else { store::Scope::Project };
             let done = crate::pin(&cwd(), key.as_deref(), scope, &item, Some(st("replaces")))?;
-            let mut out =
-                format!("pinned ({:?}, {}): {}", kind, if scope == store::Scope::Session { "session" } else { "project" }, done.stored.text).to_lowercase();
+            let mut out = format!("pinned ({}, {}): {}", st("kind"), if scope == store::Scope::Session { "session" } else { "project" }, done.stored.text);
             for r in &done.retired {
                 out.push_str(&format!("\nreplaced (kept as history): {}", r.text));
             }
@@ -120,7 +119,9 @@ pub fn respond(msg: &Value) -> Option<Value> {
         "tools/list" => json!({ "tools": tools() }),
         "tools/call" => {
             let p = &msg["params"];
-            match call(p["name"].as_str().unwrap_or(""), &p["arguments"]) {
+            // A bug in one call must not end the server: the agent would lose every tool for the rest of the session.
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(p["name"].as_str().unwrap_or(""), &p["arguments"])));
+            match r.unwrap_or_else(|_| Err("compacks: internal error on this call (please report it); the other tools still work".into())) {
                 Ok(t) => json!({ "content": [{ "type": "text", "text": t }] }),
                 Err(e) => json!({ "content": [{ "type": "text", "text": e }], "isError": true }),
             }

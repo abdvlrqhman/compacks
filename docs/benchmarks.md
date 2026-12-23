@@ -9,6 +9,10 @@ the live plan, pinned decisions. A fact is *kept* when its text (or a changed fi
 gets back. Exact matching is strict on summaries that paraphrase, so the native summaries were also scored by an
 independent model judge that counts a paraphrase as kept.
 
+**The limit of this measure.** The fact list comes from Compacks' own extractor (`examples/bench.rs`), and the pack is scored
+against it. So the pack's near-100% shows that what Compacks finds reaches the agent; a fact the extractor never recognizes
+is missing from the list, not counted as lost. Sections 3, 6, 7 and 8 use facts fixed before any tool ran.
+
 ## 1. Real compactions: 46 Claude Code compactions from 14 real sessions
 
 The sessions this team ran on the server this was built on. For each compaction: the facts created since the previous
@@ -153,6 +157,25 @@ Changed-decision styles reported at 0 (deploy target, Arabic override, pin updat
 ## 9. Secrets
 
 Redaction is structural now: a provider prefix plus an opaque body (`pypi-…`, `SG.….…`, `dop_v1_…`, any `word_…`), a long token mixing digits, capitals and lowercase, and any value named as a secret (key, token, password, مفتاح, توكن, كلمة سر), with paths, file names, URLs, UUIDs, SHAs and versions kept whole. Leaks: **0 of 750** test secrets across 42 formats (including 28 invented providers); false redactions on identifiers: 0 of 22. Surfaces: pack, verbatim turn reports, pins, archive (as before) and now search results, search across sessions and expand. On real sessions: 80 largest sessions here: redactions in packs went from 20 to 56; reviewed: API-key headers, tunnel --token values, proxy passwords, invite tokens, auth headers and an Arabic 'بالكي دا …' key now caught; long Google Drive file ids are also redacted (an id indistinguishable from a token). Independent check of 0.6.0: 11/720 leaked (1.5%) across pack/search/expand, 80 formats x 9; 0/90 on previously leaking formats; 32/33 unseen provider prefixes clean; 240/240 benign identifiers untouched; pin echo 80/80 leaked (fixed in 0.6.1). Fixed since: pin echo (CLI and MCP reply) now prints the stored, redacted text; Airtable-style pat<14>.<64hex>, base64 starting with '/' after 'key:', and letters-only random-case values after مفتاح/توكن/كلمة السر are caught (tests: named_secrets_of_any_shape); search snippets are redacted before Arabic text is lowercased and normalized (case-folding had made tokens look like words); values named in Arabic (مفتاح النشر، المفتاح السري، كلمة المرور، رمز الوصول، التوكن بتاعنا …) are redacted whatever their shape; credential query parameters (sig, X-Amz-Signature, auth, token, key …) and tokens used as URL user names, keeping the URL; shape families: dapi<hex>-2, sdk-<uuid>, key<14>, grouped license keys, *-Key headers, docker auth, seed phrases; SSH public keys, pk_live_ publishable keys and sha512- integrity hashes are never redacted (tests: named_secrets_urls_and_shape_families, no_surface_leaks_a_secret_in_any_case).
+
+A review for 0.6.3 found 16 more shapes that leaked (passwords people type, credentials on a command line, webhook URLs, PGP
+keys, cookies and others); each is now a test. Known limit: a password that is an ordinary word ("the password is
+swordfish") cannot be told from "the password is wrong".
+
+## 10. Speed
+
+`compacks pack` on this server's real Claude Code sessions, 0.6.2 against 0.6.3 (hooks have a 20 s limit):
+
+| Session | 0.6.2 | 0.6.3 |
+|---|---:|---:|
+| 157 MB, 30822 lines | 99.5 s | about 4 s |
+| 107 MB | 8.5 s | 3.2 s |
+| 68 MB | 8.5 s | 1.6 s |
+| 11 MB, many rules and pins | 14.7 s | under 1 s |
+| 300 random sessions: median / 95th percentile | 56 ms / 1036 ms | 65 ms / 351 ms |
+
+The speed change alone was checked for identical output: the same pack JSON as 0.6.2 on 820 real transcripts, with and without
+pins, except one where 0.6.2 crashes.
 
 ## What was not compared, and why
 

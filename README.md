@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/abdvlrqhman/compacks/actions/workflows/ci.yml"><img src="https://github.com/abdvlrqhman/compacks/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-07e1fe?labelColor=03070b" alt="Apache-2.0"></a>
-  <img src="https://img.shields.io/badge/one%20binary-~1%20MB-07e1fe?labelColor=03070b" alt="one binary, about 1 MB">
+  <img src="https://img.shields.io/badge/one%20binary-~2%20MB-07e1fe?labelColor=03070b" alt="one binary, about 2 MB">
   <img src="https://img.shields.io/badge/built%20with-Rust-07e1fe?labelColor=03070b" alt="Rust">
   <a href="https://spacie.net"><img src="https://img.shields.io/badge/by-Spacie-07e1fe?labelColor=03070b" alt="by Spacie"></a>
 </p>
@@ -15,8 +15,8 @@ summary. One compaction later, the rules you set, the files it changed, the erro
 already failed and the task it handed to another agent are gone or blurred, and the agent carries on without them.
 
 **Compacks puts them back.** It reads the session's full transcript (which every harness keeps on disk), extracts the
-working state as typed facts with exact provenance, and hands the agent what its summary left out, in milliseconds,
-without a model call, in any harness.
+working state as typed facts with exact provenance, and hands the agent what its summary left out, usually in
+under a second, without a model call, in any harness.
 
 <p align="center"><img src="assets/diagrams/benchmark.png" alt="What survives a compaction: on 46 judged real compactions Claude Code + Compacks 100%, Compacks pack 99%, Claude Code summary 80%; on 254 compactions across 3 machines 95%, 88% and 23%; published compaction prompts 55–91%, Compacks 99%; changed decisions: Compacks 100%, before 0%" width="100%"></p>
 
@@ -34,9 +34,11 @@ without a model call, in any harness.
 | **Changed decisions:** 56 changes on our unseen phrasings, the agent gets the latest (0.2.9: 0%) | | **100%** | |
 | **Decisions and dead ends in wording no rule knows:** 60 unseen sentences, still in the pack (0.4.1: 25%) | | **100%** | |
 | Live sessions in Claude Code, Codex and OpenCode: 8 facts quizzed after compacting | 8/8 | | 8/8 |
-| **Secrets:** 750 test secrets in 42 formats, 28 of them invented providers (none may reach the agent) | | **0 leaked** | |
+| **Secrets:** 750 test secrets in 42 formats, 28 of them invented providers (none may reach the agent). Later review found 16 more shapes that did, fixed in 0.6.3 | | **0 leaked** | |
 
-<sub>The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions
+<sub>**Read these with care:** the list of facts comes from Compacks' own extractor, so its near-100% scores mostly show that
+what it finds reaches the agent; what it never recognizes is not counted against it. Only the harness summary was scored by a
+model judge; the pack's number is exact matching. The harness summary is Claude Code's own unless named. Method, raw numbers and how to re-run it on your own sessions
 (`compacks report`): <a href="docs/benchmarks.md">docs/benchmarks.md</a>.</sub>
 
 ## Install
@@ -112,9 +114,10 @@ original text, or search everything compaction removed.
   competes on weight. Sections come in a fixed order so consecutive packs share a prefix, which keeps prompt caches warm.
 - **Nothing is lost for good.** The pack is an index into the full transcript, which stays searchable (`compacks_search`)
   and expandable (`compacks_expand`), across every past session of the project too (`search --all`).
-- **Light.** One native Rust binary, about 1 MB, no runtime, no database, no daemon. A 95 MB transcript packs in under a second.
-- **Private.** Everything stays on your machine. Secrets (API keys, tokens, passwords, private keys) are redacted before
-  anything is stored or injected. No telemetry.
+- **Light.** One native Rust binary, about 2 MB, no runtime, no database, no daemon. Median 65 ms per pack over 300 real
+  sessions (95% under 0.4 s); the largest one here, 157 MB, takes about 4 s.
+- **Private.** Everything stays on your machine. Secrets it recognizes (API keys, tokens, passwords, private keys)
+  are redacted before anything is stored or injected; a password that is a plain word can still slip through. No telemetry.
 
 The design comes out of a survey of 13 harnesses, the provider APIs, the 2023–2026 research and 16 open-source memory
 projects: [research/landscape.md](research/landscape.md). Deeper: [docs/how-it-works.md](docs/how-it-works.md).
@@ -203,8 +206,8 @@ compaction happens, from the transcript itself, with no model and no service, an
 **What does it cost?** Nothing per use: extraction is local and deterministic. The repair it injects after a
 compaction is about 2,000 tokens at the median, smaller than a typical harness summary.
 
-**Does anything leave my machine?** No. The only network call is the daily update check against this repository's
-releases.
+**Does anything leave my machine?** Not on its own: the only network call is the daily update check against this repository's
+releases. If you set a model command for `distill`, that command gets the pack and recent transcript, with recognized secrets out.
 
 ## Contributing
 

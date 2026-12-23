@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.3
+
+A full review: every item was reproduced on 0.6.2 first and has a test unless noted.
+
+**Speed**
+- **Long sessions finish.** A 157 MB session took 99 s, past the hooks' 20 s limit, so nothing was restored; now about 4 s.
+  Same output as 0.6.2 on 820 real transcripts.
+
+**Crashes.** An Arabic teammate note, a file path or an Arabic subject cut inside a letter stopped the whole program. All
+three are fixed, and an error in one hook, MCP call or HTTP request no longer ends the process.
+
+**Secrets**
+- A sentence that replaced a pin reached the pack, `~/.compacks` and `hooks.log` unredacted.
+- Keys were redacted after long text was cut, so part of a key at the cut survived.
+- `distill` sent the raw transcript to the model command, and stored its "next step" as is.
+- OpenCode exports were cached raw; they are redacted now and removed after 7 days.
+- New shapes: short passwords ("the password is hunter2"), quoted ones with spaces, `--password`, `curl -u`, `mysql -p`,
+  `sshpass -p`, `redis://:pw@`, passwords holding an `@`, Slack, Discord and Telegram URLs, PGP private keys, cookies.
+- Installers, the plugin launcher and the npm launcher verify the release's checksum (only `compacks update` did). The updater
+  no longer puts `GH_TOKEN` on a command line. CI actions are pinned by commit. (Checked by hand.)
+- Quoted text can't close the `<compact-pack>` block or the reminder around it.
+
+**Wrong facts in packs**
+- Background agents were listed as done while still running; failed and killed ones are named as such.
+- Several commands in one message got each other's results. `grep` finding nothing is no longer an open error, and errors
+  say what failed instead of "Exit code 1".
+- `/srv/app-old/x` was shown as `old/x` in `/srv/app`. A greeting is no longer the goal, and a long goal is never dropped.
+- A pasted README or code block could replace your pins.
+- A new session's brief repeated pins and brought back retired ones.
+- A hook whose transcript was missing used another session's; the CLI inside Claude Code reads its own session.
+
+**Files**
+- `init` replaced a settings file it could not read, and one bad config stopped the other agents from being wired.
+- Checkpoints grew with every turn (now 20 per session); two writers could corrupt a pack; files are private from the first byte.
+- With an empty `HOME` or `COMPACKS_HOME`, memory was written into the project folder. (Checked by hand.)
+- A failing `distill` model cost you the snapshot before a compaction.
+- The plugin's MCP config moved out of the repository root, where opening this repo in Claude Code failed to start it.
+- `compacks <command> --help` prints help instead of running the command.
+
 ## 0.6.2
 
 From the independent check of 0.6.1:

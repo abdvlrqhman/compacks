@@ -1,6 +1,6 @@
 [package]
 name = "compacks"
-version = "0.6.2"
+version = "0.6.3"
 edition = "2024"
 rust-version = "1.85"
 description = "Compact packs: compaction that keeps what matters, for any AI agent harness."
@@ -22,5 +22,4 @@ serde_json = { version = "1.0.157", features = ["preserve_order"] }
 opt-level = 3
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = true

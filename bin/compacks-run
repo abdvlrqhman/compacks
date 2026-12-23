@@ -2,7 +2,7 @@
 # Plugin launcher: run the compacks binary, wherever it is. Never blocks the harness: if no binary can be
 # found or fetched, it exits 0 silently (hooks then do nothing).
 # Order: $COMPACKS_BIN, `compacks` on PATH, ~/.compacks/bin/compacks, then a one-time download of the
-# release binary for this platform (set COMPACKS_NO_DOWNLOAD=1 to forbid it).
+# release binary for this platform, checksum-verified (set COMPACKS_NO_DOWNLOAD=1 to forbid it).
 set -u
 for c in "${COMPACKS_BIN:-}" "$(command -v compacks 2>/dev/null)" "$HOME/.compacks/bin/compacks" "$HOME/.compacks/bin/compacks.exe"; do
   [ -n "$c" ] && [ -x "$c" ] && exec "$c" "$@"
@@ -16,12 +16,14 @@ case "$(uname -s)-$(uname -m)" in
   *) exit 0 ;;
 esac
 dir="$HOME/.compacks/bin"; mkdir -p "$dir" || exit 0
-url="https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t.tar.gz"
-if command -v curl >/dev/null 2>&1 && curl -fsSL "$url" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then :
-elif command -v wget >/dev/null 2>&1 && wget -qO- "$url" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then :
-elif command -v gh >/dev/null 2>&1; then
-  # private repository: the GitHub CLI is signed in
-  gh release download -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -O - 2>/dev/null | tar -xz -C "$dir" 2>/dev/null || exit 0
-else exit 0; fi
-[ -x "$dir/compacks" ] && exec "$dir/compacks" "$@"
-exit 0
+url="https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t"
+tmp=$(mktemp -d "$dir/.get-XXXXXX") || exit 0
+trap 'rm -rf "$tmp"' EXIT
+get() { curl -fsSL "$1" -o "$2" 2>/dev/null || wget -qO "$2" "$1" 2>/dev/null; }
+get "$url.tar.gz" "$tmp/c.tar.gz" && get "$url.sha256" "$tmp/sum" || exit 0
+# Nothing runs unless it is the file the release says it is.
+got=$( (sha256sum "$tmp/c.tar.gz" 2>/dev/null || shasum -a 256 "$tmp/c.tar.gz" 2>/dev/null) | cut -d' ' -f1)
+[ -n "$got" ] && [ "$got" = "$(cut -d' ' -f1 "$tmp/sum")" ] || exit 0
+tar -xzf "$tmp/c.tar.gz" -C "$tmp" 2>/dev/null && [ -x "$tmp/compacks" ] && mv -f "$tmp/compacks" "$dir/compacks" || exit 0
+rm -rf "$tmp"; trap - EXIT
+exec "$dir/compacks" "$@"

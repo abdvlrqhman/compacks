@@ -36,9 +36,11 @@ fn bare(c: &str) -> bool {
 /// `[mcp_servers.compacks]` in Codex's config.toml pointed at `cmd`, or None when it already is (or isn't there).
 fn codex_fix(cur: &str, cmd: &str) -> Option<String> {
     let at = cur.find("[mcp_servers.compacks]")?;
-    let line = cur[at..].lines().find(|l| l.trim_start().starts_with("command"))?;
+    // Its own table only: the next `command` may belong to another server.
+    let end = cur[at..].find("\n[").map_or(cur.len(), |i| at + i);
+    let line = cur[at..end].lines().find(|l| l.trim_start().starts_with("command"))?;
     let want = format!("command = {}", json!(cmd));
-    (line.trim() != want).then(|| cur.replacen(line, &want, 1))
+    (line.trim() != want).then(|| format!("{}{}{}", &cur[..at], cur[at..end].replacen(line, &want, 1), &cur[end..]))
 }
 
 /// Point entries an older Compacks wrote with a bare `compacks` at the absolute path. `compacks update` (and so the
@@ -97,8 +99,11 @@ fn read_json(p: &Path) -> Result<Value, String> {
         Ok(t) if !t.trim().is_empty() => {
             serde_json::from_str(&t).map_err(|e| format!("{} is not plain JSON ({e}); add Compacks by hand, see docs/install.md", p.display()))
         }
+        // Only a missing or empty file starts fresh: one that can't be read must not be replaced.
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("cannot read {} ({e}); left as it is", p.display())),
         _ => Ok(json!({})),
     }
+    .and_then(|v: Value| if v.is_object() { Ok(v) } else { Err(format!("{} is not a JSON object; left as it is", p.display())) })
 }
 
 fn write(p: &Path, data: &str, dry: bool) -> Result<(), String> {
@@ -131,7 +136,8 @@ fn add_hooks(settings: &mut Value, cmd: &str) -> bool {
     let hooks = settings.as_object_mut().unwrap().entry("hooks").or_insert_with(|| json!({}));
     let mut changed = false;
     for (event, matcher, timeout) in HOOKS {
-        let list = hooks.as_object_mut().unwrap().entry(event).or_insert_with(|| json!([]));
+        let Some(hooks) = hooks.as_object_mut() else { return false };
+        let list = hooks.entry(event).or_insert_with(|| json!([]));
         let mut found = false;
         for h in list.as_array_mut().into_iter().flatten().flat_map(|g| g["hooks"].as_array_mut().into_iter().flatten()) {
             if h["command"].as_str().is_some_and(ours) {
@@ -172,14 +178,16 @@ fn claude(args: &[&str]) -> bool {
     cli("claude", args)
 }
 
+fn odd(p: &Path) -> String {
+    format!("{} has an unexpected shape; add Compacks by hand, see docs/install.md", p.display())
+}
+
 fn mcp_entry(cmd: &str) -> Value {
     json!({ "command": cmd, "args": ["mcp"] })
 }
 
 pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
     let home = home_dir();
-    let cwd = std::env::current_dir().unwrap_or_default();
-    let cmd = exe();
     let detected: Vec<&str> = HARNESSES
         .iter()
         .copied()
@@ -197,11 +205,24 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
     if targets.is_empty() {
         println!("No supported harness found. Name one: compacks init claude|codex|gemini|opencode|cursor|antigravity");
     }
-    for h in targets {
+    // One agent's unreadable config must not keep the others from being wired.
+    let failed: Vec<String> = targets.into_iter().filter_map(|h| wire(h, project, dry).err()).collect();
+    if failed.is_empty() { Ok(()) } else { Err(failed.join("\n  ")) }
+}
+
+/// Wire one harness.
+fn wire(h: &str, project: bool, dry: bool) -> Result<(), String> {
+    let (home, cwd, cmd) = (home_dir(), std::env::current_dir().unwrap_or_default(), exe());
+    {
         match h {
             "claude" => {
                 let settings_path = if project { cwd.join(".claude").join("settings.json") } else { home.join(".claude").join("settings.json") };
                 let mut s = read_json(&settings_path)?;
+                if s["enabledPlugins"]["compacks@compacks"] == json!(true) {
+                    // Both would inject every restore twice.
+                    ok("Claude Code: the Compacks plugin is on and brings its own hooks and MCP server");
+                    return Ok(());
+                }
                 if add_hooks(&mut s, &cmd) {
                     write_json(&settings_path, &s, dry)?;
                     ok(&format!("Claude Code: hooks (PreCompact, SessionStart, Stop, SubagentStart) in {}", settings_path.display()));
@@ -212,7 +233,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                 if project {
                     let p = cwd.join(".mcp.json");
                     let mut m = read_json(&p)?;
-                    m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
+                    m.as_object_mut()
+                        .unwrap()
+                        .entry("mcpServers")
+                        .or_insert_with(|| json!({}))
+                        .as_object_mut()
+                        .ok_or_else(|| odd(&p))?
+                        .insert("compacks".into(), mcp_entry(&cmd));
                     write_json(&p, &m, dry)?;
                     ok(&format!("Claude Code: MCP server in {}", p.display()));
                 } else if !dry && {
@@ -231,7 +258,10 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
             }
             "codex" => {
                 let p = home.join(".codex").join("config.toml");
-                let cur = fs::read_to_string(&p).unwrap_or_default();
+                let cur = match fs::read_to_string(&p) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("cannot read {} ({e}); left as it is", p.display())),
+                    r => r.unwrap_or_default(),
+                };
                 if let Some(next) = codex_fix(&cur, &cmd) {
                     write(&p, &next, dry)?;
                     ok(&format!("Codex: MCP server updated in {}", p.display()));
@@ -247,7 +277,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
             "gemini" | "cursor" => {
                 let p = if h == "gemini" { home.join(".gemini").join("settings.json") } else { home.join(".cursor").join("mcp.json") };
                 let mut m = read_json(&p)?;
-                m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
+                m.as_object_mut()
+                    .unwrap()
+                    .entry("mcpServers")
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                    .ok_or_else(|| odd(&p))?
+                    .insert("compacks".into(), mcp_entry(&cmd));
                 write_json(&p, &m, dry)?;
                 ok(&format!("{}: MCP server in {}", if h == "gemini" { "Gemini CLI" } else { "Cursor" }, p.display()));
             }
@@ -259,7 +295,8 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                 if let Some(o) = mcp.as_object_mut() {
                     o.remove("compacks"); // an entry an older Compacks wrote in the 1.x shape
                 }
-                mcp.as_object_mut().unwrap().entry("servers").or_insert_with(|| json!({}))["compacks"] = json!({ "type": "local", "command": [cmd, "mcp"] });
+                mcp.as_object_mut().ok_or_else(|| odd(&p))?.entry("servers").or_insert_with(|| json!({}))["compacks"] =
+                    json!({ "type": "local", "command": [cmd, "mcp"] });
                 // OpenCode has no compaction hook to restore from, so it gets standing instructions instead.
                 let guide = crate::store::root().join("AGENT_INSTRUCTIONS.md");
                 write(&guide, AGENT_INSTRUCTIONS, dry)?;
@@ -278,7 +315,13 @@ pub fn init(which: &[String], project: bool, dry: bool) -> Result<(), String> {
                 if app.exists() {
                     let p = app.join("mcp_config.json");
                     let mut m = read_json(&p)?;
-                    m.as_object_mut().unwrap().entry("mcpServers").or_insert_with(|| json!({}))["compacks"] = mcp_entry(&cmd);
+                    m.as_object_mut()
+                        .unwrap()
+                        .entry("mcpServers")
+                        .or_insert_with(|| json!({}))
+                        .as_object_mut()
+                        .ok_or_else(|| odd(&p))?
+                        .insert("compacks".into(), mcp_entry(&cmd));
                     write_json(&p, &m, dry)?;
                     ok(&format!("Antigravity: MCP server in {}", p.display()));
                     done = true;
@@ -325,5 +368,19 @@ mod tests {
         let fixed = codex_fix(toml, "/home/u/.compacks/bin/compacks").unwrap();
         assert!(fixed.contains("command = \"/home/u/.compacks/bin/compacks\"") && fixed.contains("[x]\na = 1"));
         assert!(codex_fix(&fixed, "/home/u/.compacks/bin/compacks").is_none(), "second run changes nothing");
+    }
+
+    #[test]
+    fn unreadable_configs_and_other_servers_are_left_alone() {
+        let p = std::env::temp_dir().join(format!("compacks-install-{}.json", std::process::id()));
+        for bad in [&b"{\"model\":\"opus\",\"x\":\"\xff\"}"[..], b"[]", b"{ /* note */ }"] {
+            fs::write(&p, bad).unwrap();
+            assert!(read_json(&p).is_err(), "must not start fresh over {:?}", String::from_utf8_lossy(bad));
+        }
+        fs::remove_file(&p).unwrap();
+        assert_eq!(read_json(&p).unwrap(), json!({}), "a missing file starts fresh");
+        // Our table has no command: the next server's is not ours to change.
+        let toml = "[mcp_servers.compacks]\nurl = \"http://x\"\n\n[mcp_servers.other]\ncommand = \"other\"\n";
+        assert!(codex_fix(toml, "/bin/compacks").is_none());
     }
 }

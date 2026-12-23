@@ -36,18 +36,15 @@ pub fn parse(v: &str) -> (u64, u64, u64) {
 
 fn curl(args: &[&str]) -> Result<Vec<u8>, String> {
     let mut cmd = Command::new("curl");
+    // No token: the repository is public, and one on a command line shows in every user's process list.
     cmd.args(["-fsSL", "--max-time", "60", "-H", "User-Agent: compacks-updater"]);
-    // A token is only needed while the repository is private.
-    if let Ok(t) = std::env::var("GH_TOKEN").or_else(|_| std::env::var("GITHUB_TOKEN")) {
-        cmd.args(["-H", &format!("Authorization: Bearer {t}")]);
-    }
     let o = cmd.args(args).stderr(Stdio::null()).output().map_err(|e| format!("curl not available: {e}"))?;
     if o.status.success() { Ok(o.stdout) } else { Err(format!("download failed: {}", args.last().unwrap_or(&""))) }
 }
 
 fn release() -> Result<serde_json::Value, String> {
     let body = curl(&[&format!("https://api.github.com/repos/{REPO}/releases/latest")])
-        .map_err(|_| format!("no release reachable at github.com/{REPO}/releases (none published yet, offline, or a private repo without GH_TOKEN)"))?;
+        .map_err(|_| format!("no release reachable at github.com/{REPO}/releases (offline, or GitHub's hourly limit reached)"))?;
     serde_json::from_slice(&body).map_err(|e| e.to_string())
 }
 
@@ -56,7 +53,7 @@ pub fn latest() -> Result<String, String> {
     release()?["tag_name"].as_str().map(String::from).ok_or_else(|| "no release found".into())
 }
 
-/// A release asset's bytes, through the API (works for public and private repositories alike).
+/// A release asset's bytes, through the API.
 fn asset_bytes(rel: &serde_json::Value, name: &str) -> Result<Vec<u8>, String> {
     let url = rel["assets"]
         .as_array()
@@ -75,9 +72,19 @@ fn managed(exe: &Path) -> Option<&'static str> {
         Some("installed with cargo: run `cargo install --git https://github.com/abdvlrqhman/compacks --force`")
     } else if p.contains("/target/debug/") || p.contains("/target/release/") {
         Some("a development build: update it with git pull && cargo build --release")
+    } else if !writable(exe) {
+        Some("installed where this user can't write: update it the way it was installed")
     } else {
         None
     }
+}
+
+/// Its folder takes new files (an install in /opt or /usr belongs to whoever put it there).
+fn writable(exe: &Path) -> bool {
+    let probe = exe.with_extension(format!("probe-{}", std::process::id()));
+    let ok = std::fs::File::create(&probe).is_ok();
+    let _ = std::fs::remove_file(&probe);
+    ok
 }
 
 pub enum Outcome {
@@ -150,6 +157,12 @@ fn swap(exe: &Path, fresh: &Path) -> Result<(), String> {
     // A previous old binary may still be running (Windows keeps it locked): then park this one under another name.
     if std::fs::remove_file(&old).is_err() && old.exists() {
         old = exe.with_extension(format!("old-{}", std::process::id()));
+    }
+    // Where the system allows it the new binary replaces the old name in one step: a hook starting right now always
+    // finds one of the two.
+    if cfg!(unix) {
+        let _ = std::fs::hard_link(exe, &old);
+        return std::fs::rename(&staged, exe).map_err(|e| e.to_string());
     }
     std::fs::rename(exe, &old).map_err(|e| e.to_string())?;
     if let Err(e) = std::fs::rename(&staged, exe) {

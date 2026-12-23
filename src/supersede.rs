@@ -110,7 +110,7 @@ fn subject(t: &str) -> Option<(String, String)> {
     let c = SUBJECT.captures(t.trim())?;
     let subj = norm(&c[1]);
     let first = subj.split(' ').next().unwrap_or("");
-    let colon = !c[0].contains(" is ") && !c[0].contains(" are ") && c[0].get(c[1].len()..).is_some_and(|r| r.trim_start().starts_with(':'));
+    let colon = !c[0].contains(" is ") && !c[0].contains(" are ") && c[0][c.get(1).unwrap().end() - c.get(0).unwrap().start()..].trim_start().starts_with(':');
     let label = colon
         && (LABELS.contains(&subj.as_str())
             || subj.starts_with("his ")
@@ -176,8 +176,7 @@ struct Form {
     heads: Option<String>,
     /// Without its change words ("now use X" → "use X").
     bare: String,
-    /// Its verb's sign, whether anything follows the verb, and that rest's stems.
-    polarity: (i8, bool, Vec<String>),
+    polarity: (i8, Vec<String>),
 }
 
 struct Subject {
@@ -220,7 +219,7 @@ impl Form {
             }),
             heads: COMPOUND.is_match(t).then(|| norm(&COMPOUND.replace_all(t, "$1"))),
             bare: norm(&CHANGE.replace_all(t, " ")),
-            polarity: (sign, !rest.is_empty(), stems(&rest)),
+            polarity: (sign, stems(&rest)),
         }
     }
 }
@@ -354,8 +353,8 @@ fn same(newer: &Form, older: &Form, changed: bool) -> Option<Match> {
         };
     }
     // Reversed by an opposite verb ("enable caching" → "turn off caching", "run the migrations" → "stop running them").
-    let ((a, some, what_n), (b, _, what_o)) = (&newer.polarity, &older.polarity);
-    if *a != 0 && *b != 0 && a != b && *some && what_n == what_o {
+    let ((a, what_n), (b, what_o)) = (&newer.polarity, &older.polarity);
+    if *a != 0 && *b != 0 && a != b && !what_n.is_empty() && what_n == what_o {
         return Some(Match::Sure("reversed"));
     }
     // The same subject with a different value, in other words ("deploy target is staging" → "deploying to
@@ -395,14 +394,28 @@ pub fn replaceable(k: Kind) -> bool {
     matches!(k, Kind::Constraint | Kind::Decision | Kind::Goal | Kind::Note | Kind::Id)
 }
 
-/// The user's own sentences, with the event they came from. Questions don't decide anything.
-fn statements(events: &[Event]) -> Vec<(usize, Statement)> {
+/// The user's own sentences, with the event they came from: secrets out (they become pins and notes), questions out
+/// (they decide nothing), and nothing from a pasted README or a code block (someone else's words must not change a pin).
+/// Only from event `from` on.
+fn statements(events: &[Event], from: usize) -> Vec<(usize, Statement)> {
     // A sentence ends at . ! ? followed by a space or the line's end (not inside `render.ts` or `0.2.9`).
     static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]+(?:\s+|$)").unwrap());
     let mut out = vec![];
-    for e in events {
+    for e in events.iter().filter(|e| e.n >= from) {
         let EventKind::User(t) = &e.kind else { continue };
-        for line in t.lines().filter(|l| !l.trim_start().starts_with(['>', '|', '`', '#'])) {
+        if crate::extract::pasted_docs(t) {
+            continue;
+        }
+        let t = crate::redact::redact(t);
+        let mut fence = false;
+        for line in t.lines() {
+            let l = line.trim_start();
+            if l.starts_with("```") || l.starts_with("~~~") {
+                fence = !fence;
+            }
+            if fence || l.starts_with(['>', '|', '`', '~', '#']) {
+                continue;
+            }
             let mut start = 0;
             let ends: Vec<usize> = END.find_iter(line).map(|m| m.end()).chain(std::iter::once(line.len())).collect();
             for end in ends {
@@ -426,12 +439,19 @@ fn short(t: &str) -> String {
 /// a newer one replaces are dropped with a "was:" note on the newer one.
 pub fn apply(pack: &mut Pack, events: &[Event]) {
     let key = crate::store::session_key(pack);
-    let said = statements(events);
+    // Pinned in this session: only what the user said after it counts as newer.
+    let cut = |pin: &Item| pin.from.as_deref().and_then(|f| f.rsplit_once('#')).filter(|(k, _)| *k == key).and_then(|(_, n)| n.parse().ok()).unwrap_or(0);
+    // Reading a long session's sentences is the slow part: start at the first one that could replace something.
+    let from = pack.items.iter().filter(|i| i.status == Status::Active).filter_map(|i| match i.source {
+        Source::Pin if replaceable(i.kind) => Some(cut(i)),
+        Source::Extract if matches!(i.kind, Kind::Constraint | Kind::Decision) || i.detail.as_deref() == Some(REPORT) => i.refs.first().map(|n| n + 1),
+        _ => None,
+    });
+    let said = from.min().map_or(vec![], |n| statements(events, n));
     let mut added = vec![];
     let mut gone: Vec<(String, String)> = vec![]; // (replaced statement, what replaced it)
     for pin in pack.items.iter_mut().filter(|i| i.source == Source::Pin && i.status == Status::Active && replaceable(i.kind)) {
-        // Pinned in this session: only what the user said after it counts as newer.
-        let cut = pin.from.as_deref().and_then(|f| f.rsplit_once('#')).filter(|(k, _)| *k == key).and_then(|(_, n)| n.parse().ok()).unwrap_or(0);
+        let cut = cut(pin);
         let mut maybe = None;
         let old = Statement::new(&pin.text);
         for (n, s) in said.iter().rev().filter(|(n, _)| *n >= cut) {

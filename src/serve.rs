@@ -11,22 +11,37 @@ use crate::render::{self, Options};
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 const MAX_BODY: usize = 256 * 1024 * 1024;
+const MAX_HEAD: u64 = 64 * 1024;
+const MAX_CONNECTIONS: usize = 32;
 
 pub fn run(addr: &str) -> Result<(), String> {
     let l = TcpListener::bind(addr).map_err(|e| format!("cannot listen on {addr}: {e}"))?;
     eprintln!("compacks: listening on http://{addr}");
+    static OPEN: AtomicUsize = AtomicUsize::new(0);
     for s in l.incoming().flatten() {
+        // Past the limit a client is refused, not queued: each connection may hold a large transcript in memory.
+        if OPEN.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+            OPEN.fetch_sub(1, Ordering::SeqCst);
+            let mut s = s;
+            let _ = write!(s, "HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            continue;
+        }
         std::thread::spawn(move || {
-            let _ = handle(s);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handle(s)));
+            OPEN.fetch_sub(1, Ordering::SeqCst);
         });
     }
     Ok(())
 }
 
 fn handle(mut s: TcpStream) -> std::io::Result<()> {
-    let mut r = BufReader::new(s.try_clone()?);
+    s.set_read_timeout(Some(Duration::from_secs(30)))?;
+    s.set_write_timeout(Some(Duration::from_secs(30)))?;
+    let mut r = BufReader::new(s.try_clone()?).take(MAX_HEAD);
     let mut first = String::new();
     r.read_line(&mut first)?;
     let mut len = 0usize;
@@ -46,8 +61,10 @@ fn handle(mut s: TcpStream) -> std::io::Result<()> {
     let (code, body) = if len > MAX_BODY {
         (413, json!({ "error": "body too large" }))
     } else {
-        let mut buf = vec![0; len];
-        r.read_exact(&mut buf)?;
+        // Read as it arrives: a client only announcing a large body must not get that much memory.
+        r.set_limit(len as u64);
+        let mut buf = vec![];
+        r.read_to_end(&mut buf)?;
         route(method, path, &buf)
     };
     let text = body.to_string();
