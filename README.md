@@ -114,8 +114,8 @@ original text, or search everything compaction removed.
   competes on weight. Sections come in a fixed order so consecutive packs share a prefix, which keeps prompt caches warm.
 - **Nothing is lost for good.** The pack is an index into the full transcript, which stays searchable (`compacks_search`)
   and expandable (`compacks_expand`), across every past session of the project too (`search --all`).
-- **Light.** One native Rust binary, about 2 MB, no runtime, no database, no daemon. Median 65 ms per pack over 300 real
-  sessions (95% under 0.4 s); the largest one here, 157 MB, takes about 4 s.
+- **Light.** One native Rust binary, about 2 MB, no runtime, no database, no daemon. Median 90 ms per pack over 300 real
+  sessions (95% under 0.5 s); the largest one here, 157 MB, takes about 6 s.
 - **Private.** Everything stays on your machine. Secrets it recognizes (API keys, tokens, passwords, private keys)
   are redacted before anything is stored or injected; a password that is a plain word can still slip through. No telemetry.
 

@@ -164,15 +164,16 @@ swordfish") cannot be told from "the password is wrong".
 
 ## 10. Speed
 
-`compacks pack` on this server's real Claude Code sessions, 0.6.2 against 0.6.3 (hooks have a 20 s limit):
+`compacks pack` on this server's real Claude Code sessions, the published
+0.6.2 and 0.6.3 Linux binaries (hooks have a 20 s limit):
 
 | Session | 0.6.2 | 0.6.3 |
 |---|---:|---:|
-| 157 MB, 30822 lines | 99.5 s | about 4 s |
-| 107 MB | 8.5 s | 3.2 s |
-| 68 MB | 8.5 s | 1.6 s |
-| 11 MB, many rules and pins | 14.7 s | under 1 s |
-| 300 random sessions: median / 95th percentile | 56 ms / 1036 ms | 65 ms / 351 ms |
+| 157 MB, 30822 lines | 99.5 s | about 6 s |
+| 107 MB | 8.5 s | 5.2 s |
+| 68 MB | 8.5 s | 2.6 s |
+| 11 MB, many rules and pins | 14.7 s | 1.0 s |
+| 300 random sessions: median / 95th percentile | 56 ms / 1036 ms | 89 ms / 481 ms |
 
 The speed change alone was checked for identical output: the same pack JSON as 0.6.2 on 820 real transcripts, with and without
 pins, except one where 0.6.2 crashes.
