@@ -873,12 +873,16 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     }
 
     // Commands and errors. An error is fixed when the same command later succeeds.
+    let keys: Vec<String> = cmds.iter().map(|c| command_key(&c.cmd)).collect();
+    let mut last_ok: HashMap<&str, usize> = HashMap::new();
+    for i in (0..cmds.len()).filter(|&i| cmds[i].ok == Some(true)) {
+        last_ok.insert(&keys[i], i);
+    }
     for (i, c) in cmds.iter().enumerate() {
         if c.ok != Some(false) {
             continue;
         }
-        let key = command_key(&c.cmd);
-        let fixed = cmds[i + 1..].iter().any(|l| l.ok == Some(true) && command_key(&l.cmd) == key);
+        let fixed = last_ok.get(keys[i].as_str()).is_some_and(|&l| l > i);
         let err = if c.err.is_empty() { "failed".to_string() } else { c.err.clone() };
         items.push(
             Item::new(Kind::Error, err)

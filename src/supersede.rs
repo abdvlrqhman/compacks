@@ -110,7 +110,7 @@ fn subject(t: &str) -> Option<(String, String)> {
     let c = SUBJECT.captures(t.trim())?;
     let subj = norm(&c[1]);
     let first = subj.split(' ').next().unwrap_or("");
-    let colon = !c[0].contains(" is ") && !c[0].contains(" are ") && c[0][c[1].len()..].trim_start().starts_with(':');
+    let colon = !c[0].contains(" is ") && !c[0].contains(" are ") && c[0].get(c[1].len()..).is_some_and(|r| r.trim_start().starts_with(':'));
     let label = colon
         && (LABELS.contains(&subj.as_str())
             || subj.starts_with("his ")
@@ -144,97 +144,192 @@ fn forms(t: &str) -> Vec<&str> {
     out
 }
 
-/// Is `newer` about the same thing as `older`, and does it replace it?
-pub fn compare(newer: &str, older: &str) -> Option<Match> {
-    if norm(newer) == norm(older) {
-        return None;
-    }
-    // A change word ("now", "instead", "change of plan", …) in the newer statement, lead-in included, and not in the older.
-    let changed = CHANGE.is_match(newer) && !CHANGE.is_match(older);
-    let mut best = None;
-    for n in forms(newer) {
-        for o in forms(older) {
-            match compare_one(n, o, changed) {
-                Some(Match::Sure(r)) => return Some(Match::Sure(r)),
-                Some(Match::Maybe) => best = Some(Match::Maybe),
-                None => {}
-            }
+/// Everything `compare` looks at in one statement, worked out once: a long session compares every rule and pin with
+/// every sentence the user wrote, and running the patterns per pair took longer than a hook may.
+pub struct Statement {
+    pub text: String,
+    /// It has a change word ("now", "instead", "change of plan", …), lead-in included.
+    cue: bool,
+    norm: String,
+    forms: Vec<Form>,
+}
+
+/// One form of a statement (see `forms`): as written, or without its lead-in.
+struct Form {
+    norm: String,
+    len: usize,
+    words: Vec<String>,
+    content: Vec<String>,
+    stems: Vec<String>,
+    values: Vec<String>,
+    skeleton: String,
+    /// What it says it replaces ("instead of X", "replace X with"): the content words of each.
+    names: Vec<Vec<String>>,
+    /// Its own words without those: what it chose.
+    chosen: String,
+    /// "tab width 4, not 2": (4, 2).
+    fixes: Vec<(String, String)>,
+    negated: bool,
+    unnegated: String,
+    subject: Option<Subject>,
+    /// With hyphenated names cut to their head (billing-old → billing), when it has any.
+    heads: Option<String>,
+    /// Without its change words ("now use X" → "use X").
+    bare: String,
+    /// Its verb's sign, whether anything follows the verb, and that rest's stems.
+    polarity: (i8, bool, Vec<String>),
+}
+
+struct Subject {
+    name: String,
+    value: String,
+    name_stems: Vec<String>,
+    value_stems: Vec<String>,
+    short: bool,
+}
+
+impl Form {
+    fn new(t: &str) -> Form {
+        static NOT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)([^\s,;:]+), not ([^\s,;:.!?]+)").unwrap());
+        // What it names, up to a connector ("Sidekiq to RQ" → Sidekiq).
+        let named = |gone: &str| -> Vec<String> {
+            norm(gone).split(' ').take_while(|w| !CONNECT.contains(w)).filter(|w| !STOP.contains(w) && !COMMON.contains(w)).map(String::from).collect()
+        };
+        let unnegated = norm(&NEGATION.replace_all(t, " "));
+        let (sign, rest) = polarity(t);
+        let words = words(t);
+        Form {
+            norm: norm(t),
+            len: t.split_whitespace().count(),
+            content: words.iter().filter(|w| !COMMON.contains(&w.as_str())).cloned().collect(),
+            words,
+            stems: stems(t),
+            values: values(t),
+            skeleton: skeleton(t),
+            names: REPLACED.captures_iter(t).chain(REPLACE_WITH.captures_iter(t)).map(|c| named(&c[1])).filter(|n| !n.is_empty()).collect(),
+            chosen: format!(" {} ", norm(&REPLACE_WITH.replace_all(&REPLACED.replace_all(t, " "), " "))),
+            fixes: NOT.captures_iter(t).map(|c| (norm(&c[1]), norm(&c[2]))).collect(),
+            negated: NEGATION.is_match(t),
+            unnegated,
+            subject: subject(t).map(|(name, value)| Subject {
+                name_stems: stems(&name),
+                value_stems: stems(&value),
+                short: name.split_whitespace().count() <= 3 && value.split_whitespace().count() <= 3,
+                name,
+                value,
+            }),
+            heads: COMPOUND.is_match(t).then(|| norm(&COMPOUND.replace_all(t, "$1"))),
+            bare: norm(&CHANGE.replace_all(t, " ")),
+            polarity: (sign, !rest.is_empty(), stems(&rest)),
         }
     }
-    best
 }
 
-fn compare_one(newer: &str, older: &str, changed: bool) -> Option<Match> {
+impl Statement {
+    pub fn new(text: &str) -> Statement {
+        Statement { cue: CHANGE.is_match(text), norm: norm(text), forms: forms(text).into_iter().map(Form::new).collect(), text: text.to_string() }
+    }
+
+    /// Is this statement about the same thing as `older`, and does it replace it?
+    pub fn compare(&self, older: &Statement) -> Option<Match> {
+        if self.norm == older.norm {
+            return None;
+        }
+        let changed = self.cue && !older.cue;
+        let mut best = None;
+        for n in &self.forms {
+            for o in &older.forms {
+                match compare_one(n, o, changed) {
+                    Some(Match::Sure(r)) => return Some(Match::Sure(r)),
+                    Some(Match::Maybe) => best = Some(Match::Maybe),
+                    None => {}
+                }
+            }
+        }
+        best
+    }
+
+    /// Probably replaces it, strongly enough to flag outside pins: about the same thing, and a value changed or the
+    /// newer one says it is a change ("now", "لأ", "bump"). Plain word overlap is flagged on pins only.
+    pub fn probable(&self, older: &Statement) -> bool {
+        // (`forms` always starts with the statement as written)
+        let (n, o) = (&self.forms[0], &older.forms[0]);
+        (values_changed(n, o) || (self.cue && !older.cue)) && o.stems.iter().any(|w| n.stems.contains(w)) && self.compare(older) == Some(Match::Maybe)
+    }
+}
+
+/// `Statement::compare` for one pair.
+pub fn compare(newer: &str, older: &str) -> Option<Match> {
+    Statement::new(newer).compare(&Statement::new(older))
+}
+
+/// `Statement::probable` for one pair.
+pub fn probable(newer: &str, older: &str) -> bool {
+    Statement::new(newer).probable(&Statement::new(older))
+}
+
+fn values_changed(n: &Form, o: &Form) -> bool {
+    o.values.iter().any(|v| !n.values.contains(v)) && n.values.iter().any(|v| !o.values.contains(v))
+}
+
+fn compare_one(newer: &Form, older: &Form, changed: bool) -> Option<Match> {
     let m = same(newer, older, changed)?;
     // A long older statement the newer one only touches holds more than it replaces: flag it, keep it.
-    let (wn, wo) = (words(newer), words(older));
-    let shared = wo.iter().filter(|w| wn.contains(w)).count();
-    Some(if matches!(m, Match::Sure(_)) && wo.len() > 8 && shared * 5 < wo.len() * 2 { Match::Maybe } else { m })
+    let shared = older.words.iter().filter(|w| newer.words.contains(w)).count();
+    Some(if matches!(m, Match::Sure(_)) && older.words.len() > 8 && shared * 5 < older.words.len() * 2 { Match::Maybe } else { m })
 }
 
-fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
-    let (n, o) = (norm(newer), norm(older));
+fn same(newer: &Form, older: &Form, changed: bool) -> Option<Match> {
+    let (n, o) = (&newer.norm, &older.norm);
     if n == o || n.is_empty() || o.is_empty() {
         return None;
     }
-    // It names what it replaces.
+    // It names what it replaces: every content word of it must be in the older.
     // (Where the older one says "instead of X" too, X is not something it chose.)
-    let chosen = format!(" {} ", norm(&REPLACE_WITH.replace_all(&REPLACED.replace_all(older, " "), " ")));
-    for c in REPLACED.captures_iter(newer).chain(REPLACE_WITH.captures_iter(newer)) {
-        // What it names, up to a connector ("Sidekiq to RQ" → Sidekiq); every content word of it must be in the older.
-        let gone = norm(&c[1]);
-        let named: Vec<&str> = gone.split(' ').take_while(|w| !CONNECT.contains(w)).filter(|w| !STOP.contains(w) && !COMMON.contains(w)).collect();
-        if !named.is_empty() && named.iter().all(|w| w.chars().count() >= 3 && chosen.contains(&format!(" {w} "))) {
-            return Some(Match::Sure("names what it replaces"));
-        }
+    if newer.names.iter().any(|named| named.iter().all(|w| w.chars().count() >= 3 && older.chosen.contains(&format!(" {w} ")))) {
+        return Some(Match::Sure("names what it replaces"));
     }
     // A correction: "tab width 4, not 2" replaces what said 2 (and not 4).
-    static NOT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)([^\s,;:]+), not ([^\s,;:.!?]+)").unwrap());
-    let ow: Vec<&str> = o.split(' ').collect();
-    for c in NOT.captures_iter(newer) {
-        let (now, then) = (norm(&c[1]), norm(&c[2]));
-        if !now.is_empty() && !then.is_empty() && ow.contains(&then.as_str()) && !ow.contains(&now.as_str()) && !STOP.contains(&then.as_str()) {
+    let says = |w: &str| o.split(' ').any(|x| x == w);
+    for (now, then) in &newer.fixes {
+        if !now.is_empty() && !then.is_empty() && says(then) && !says(now) && !STOP.contains(&then.as_str()) {
             return Some(Match::Sure("a correction"));
         }
     }
     // The same, with more detail ("store sessions in Redis" → "… in Redis with a 1h TTL").
-    if n.starts_with(&format!("{o} ")) && o.split(' ').count() >= 3 {
+    if n.strip_prefix(o.as_str()).is_some_and(|r| r.starts_with(' ')) && o.split(' ').count() >= 3 {
         return Some(Match::Sure("more detail"));
     }
     let mut maybe = false;
     // Only the values differ.
-    let (sn, so) = (skeleton(newer), skeleton(older));
-    let (vn, vo) = (values(newer), values(older));
-    if sn == so && sn.split(' ').filter(|w| *w != "#").count() >= 2 && !vn.is_empty() && vn != vo {
-        let scalar = vn.iter().chain(&vo).all(|v| SCALAR.is_match(v));
+    let (vn, vo) = (&newer.values, &older.values);
+    if newer.skeleton == older.skeleton && newer.skeleton.split(' ').filter(|w| *w != "#").count() >= 2 && !vn.is_empty() && vn != vo {
+        let scalar = vn.iter().chain(vo).all(|v| SCALAR.is_match(v));
         if scalar || changed {
             return Some(Match::Sure("value changed"));
         }
         maybe = true; // a different path or name may be a second rule; the rules below may still be sure
     }
     // The same sentence, reversed.
-    let strip = |t: &str| norm(&NEGATION.replace_all(t, " "));
-    if NEGATION.is_match(newer) != NEGATION.is_match(older) && strip(newer) == strip(older) && words(&strip(newer)).len() >= 2 {
+    if newer.negated != older.negated && newer.unnegated == older.unnegated && newer.unnegated.split(' ').filter(|w| w.chars().count() >= 3).count() >= 2 {
         return Some(Match::Sure("reversed"));
     }
     // A different value for the same subject; a different subject ("api port" vs "admin port", "staging deploy
     // target" vs "production deploy target") is a different thing, whatever else they share.
-    if let (Some((s1, p1)), Some((s2, p2))) = (subject(newer), subject(older)) {
-        if s1 == s2 && p1 != p2 {
+    if let (Some(a), Some(b)) = (&newer.subject, &older.subject) {
+        if a.name == b.name && a.value != b.value {
             return Some(Match::Sure("same subject"));
         }
-        if stems(&s1) != stems(&s2) {
+        if a.name_stems != b.name_stems {
             return None;
         }
     }
     // A renamed value: the same hyphenated name with another tail ("billing-old" → "billing-new").
-    let heads = |t: &str| COMPOUND.replace_all(t, "$1").to_string();
-    if COMPOUND.is_match(newer) && COMPOUND.is_match(older) && norm(&heads(newer)) == norm(&heads(older)) {
+    if newer.heads.is_some() && newer.heads == older.heads {
         return Some(Match::Sure("a name changed"));
     }
     // A short span changed, the words around it the same ("host the docs on Netlify" → "… on Cloudflare Pages").
-    let (bn, bo) = (norm(&CHANGE.replace_all(newer, " ")), norm(&CHANGE.replace_all(older, " "))); // "now use X" vs "use Y"
-    let (tn, to): (Vec<&str>, Vec<&str>) = (bn.split(' ').collect(), bo.split(' ').collect());
+    let (tn, to): (Vec<&str>, Vec<&str>) = (newer.bare.split(' ').collect(), older.bare.split(' ').collect()); // "now use X" vs "use Y"
     let pre = tn.iter().zip(&to).take_while(|(a, b)| a == b).count();
     let suf = tn.iter().rev().zip(to.iter().rev()).take_while(|(a, b)| a == b).count().min(tn.len().min(to.len()) - pre);
     let (dn, d_o) = (tn.len() - pre - suf, to.len() - pre - suf);
@@ -259,27 +354,24 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
         };
     }
     // Reversed by an opposite verb ("enable caching" → "turn off caching", "run the migrations" → "stop running them").
-    let (pn, po) = (polarity(newer), polarity(older));
-    if pn.0 != 0 && po.0 != 0 && pn.0 != po.0 && !pn.1.is_empty() && stems(&pn.1) == stems(&po.1) {
+    let ((a, some, what_n), (b, _, what_o)) = (&newer.polarity, &older.polarity);
+    if *a != 0 && *b != 0 && a != b && *some && what_n == what_o {
         return Some(Match::Sure("reversed"));
     }
     // The same subject with a different value, in other words ("deploy target is staging" → "deploying to
     // production now"): words alone can't prove it, so it is flagged, never retired.
-    let (sn, so) = (stems(newer), stems(older));
+    let (sn, so) = (&newer.stems, &older.stems);
     let shared = so.iter().filter(|w| sn.contains(w)).count();
     // A changed value (20 → 24, release/1.x → release/2.x) is a difference even when no word changed.
     let (gone, came) = (
         so.iter().filter(|w| !sn.contains(w)).count() + vo.iter().filter(|v| !vn.contains(v)).count(),
         sn.iter().filter(|w| !so.contains(w)).count() + vn.iter().filter(|v| !vo.contains(v)).count(),
     );
-    let value_changed = vo.iter().any(|v| !vn.contains(v)) && vn.iter().any(|v| !vo.contains(v));
     // The old statement names a subject and a value ("deploy target is staging"); the new one speaks of that subject
     // without the old value ("deploying to production now"): probably a new value, flagged, not retired.
     // (Only short statements: a label with a paragraph after it is not a subject with a value.)
-    if let Some((subj, pred)) = subject(older) {
-        let (ss, sp) = (stems(&subj), stems(&pred));
-        let short = subj.split_whitespace().count() <= 3 && pred.split_whitespace().count() <= 3 && newer.split_whitespace().count() <= 12;
-        if short && ss.iter().any(|w| sn.contains(w)) && !sp.is_empty() && !sp.iter().any(|w| sn.contains(w)) && subject(newer).is_none() {
+    if let Some(s) = older.subject.as_ref().filter(|s| s.short && newer.len <= 12 && newer.subject.is_none()) {
+        if s.name_stems.iter().any(|w| sn.contains(w)) && !s.value_stems.is_empty() && !s.value_stems.iter().any(|w| sn.contains(w)) {
             return Some(Match::Maybe);
         }
     }
@@ -289,27 +381,13 @@ fn same(newer: &str, older: &str, changed: bool) -> Option<Match> {
     if wgone && wcame {
         return None;
     }
-    if shared >= 1 && (1..=2).contains(&gone) && (1..=3).contains(&came) && value_changed {
+    if shared >= 1 && (1..=2).contains(&gone) && (1..=3).contains(&came) && values_changed(newer, older) {
         maybe = true;
     }
     // Mostly the same words (not counting words every rule uses).
-    let content = |t: &str| words(t).into_iter().filter(|w| !COMMON.contains(&w.as_str())).collect::<Vec<_>>();
-    let (wn, wo) = (content(newer), content(older));
+    let (wn, wo) = (&newer.content, &older.content);
     let shared = wo.iter().filter(|w| wn.contains(w)).count();
     (maybe || (wo.len() >= 3 && wn.len() >= 3 && shared * 2 >= wn.len().max(wo.len()))).then_some(Match::Maybe)
-}
-
-/// Probably replaces it, strongly enough to flag outside pins: about the same thing, and a value changed or the newer
-/// one says it is a change ("now", "لأ", "bump"). Plain word overlap is flagged on pins only.
-pub fn probable(newer: &str, older: &str) -> bool {
-    if compare(newer, older) != Some(Match::Maybe) {
-        return false;
-    }
-    let (vn, vo) = (values(newer), values(older));
-    let value_changed = vo.iter().any(|v| !vn.contains(v)) && vn.iter().any(|v| !vo.contains(v));
-    let cue = CHANGE.is_match(newer) && !CHANGE.is_match(older);
-    let (sn, so) = (stems(newer), stems(older));
-    (value_changed || cue) && so.iter().any(|w| sn.contains(w))
 }
 
 /// Kinds a newer statement can replace. Dead ends, tasks, files and errors are records of what happened, not choices.
@@ -318,7 +396,7 @@ pub fn replaceable(k: Kind) -> bool {
 }
 
 /// The user's own sentences, with the event they came from. Questions don't decide anything.
-fn statements(events: &[Event]) -> Vec<(usize, String)> {
+fn statements(events: &[Event]) -> Vec<(usize, Statement)> {
     // A sentence ends at . ! ? followed by a space or the line's end (not inside `render.ts` or `0.2.9`).
     static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?؟]+(?:\s+|$)").unwrap());
     let mut out = vec![];
@@ -331,7 +409,7 @@ fn statements(events: &[Event]) -> Vec<(usize, String)> {
                 let s = line[start..end.max(start)].trim();
                 start = end.max(start);
                 if s.len() >= 8 && s.len() <= 320 && !s.ends_with(['?', '؟']) {
-                    out.push((e.n, s.trim_end_matches(['.', '!']).to_string()));
+                    out.push((e.n, Statement::new(s.trim_end_matches(['.', '!']))));
                 }
             }
         }
@@ -355,10 +433,11 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
         // Pinned in this session: only what the user said after it counts as newer.
         let cut = pin.from.as_deref().and_then(|f| f.rsplit_once('#')).filter(|(k, _)| *k == key).and_then(|(_, n)| n.parse().ok()).unwrap_or(0);
         let mut maybe = None;
+        let old = Statement::new(&pin.text);
         for (n, s) in said.iter().rev().filter(|(n, _)| *n >= cut) {
-            match compare(s, &pin.text) {
+            match s.compare(&old) {
                 Some(Match::Sure(_)) => {
-                    let mut new = Item::new(pin.kind, s.clone())
+                    let mut new = Item::new(pin.kind, s.text.clone())
                         .detail(format!("was: {} (pinned)", short(&pin.text)))
                         .refs(vec![*n])
                         .source(Source::Pin)
@@ -366,17 +445,17 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
                     new.replaces = Some(pin.id.clone());
                     new.from = Some(format!("{key}#{}", n + 1)); // the statement it came from is not newer than it
                     pin.status = Status::Superseded;
-                    gone.push((pin.text.clone(), s.clone()));
+                    gone.push((pin.text.clone(), s.text.clone()));
                     added.push(new);
                     maybe = None;
                     break;
                 }
-                Some(Match::Maybe) if maybe.is_none() => maybe = Some((*n, s.clone())),
+                Some(Match::Maybe) if maybe.is_none() => maybe = Some((*n, &s.text)),
                 _ => {}
             }
         }
         if let Some((n, s)) = maybe {
-            pin.detail = Some(format!("may be outdated: newer ‹{n}› says “{}”", short(&s)));
+            pin.detail = Some(format!("may be outdated: newer ‹{n}› says “{}”", short(s)));
         }
     }
     pack.items.extend(added);
@@ -397,17 +476,19 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     for i in idx {
         let at = pack.items[i].refs[0];
         let old = pack.items[i].text.clone();
-        let hit = said.iter().enumerate().rev().find(|(j, (n, s))| *n > at && !used.contains(j) && matches!(compare(s, &old), Some(Match::Sure(_))));
+        let was_said = Statement::new(&old);
+        let hit = said.iter().enumerate().rev().find(|(j, (n, s))| *n > at && !used.contains(j) && matches!(s.compare(&was_said), Some(Match::Sure(_))));
         let Some((j, (n, s))) = hit else {
             // Not sure, but probably about the same thing: say so where the old one is shown.
-            if let Some((n, s)) = said.iter().rev().find(|(n, s)| *n > at && probable(s, &old)) {
+            if let Some((n, s)) = said.iter().rev().find(|(n, s)| *n > at && s.probable(&was_said)) {
                 if pack.items[i].detail.is_none() {
-                    pack.items[i].detail = Some(format!("may be outdated: newer ‹{n}› says “{}”", short(s)));
+                    pack.items[i].detail = Some(format!("may be outdated: newer ‹{n}› says “{}”", short(&s.text)));
                 }
             }
             continue;
         };
         used.push(j);
+        let s = &s.text;
         pack.items[i].status = Status::Superseded;
         let was = format!("was: {}", short(&old));
         // The user's newer words take the old one's place: a rule stays a rule, an agent's decision becomes theirs.
@@ -439,15 +520,15 @@ pub fn apply(pack: &mut Pack, events: &[Event]) {
     // So do the agent's own reports kept verbatim, when something the user said later replaces a sentence in them.
     for it in pack.items.iter_mut().filter(|it| it.kind == Kind::Note && it.detail.as_deref() == Some(REPORT) && !it.refs.is_empty()) {
         let at = it.refs[0];
-        let find = |_: bool| {
-            it.text
-                .split(" … ")
-                .flat_map(|x| x.split(". "))
-                .find_map(|old| said.iter().rev().find(|(n, s)| *n > at && matches!(compare(s, old), Some(Match::Sure(_)))).cloned())
-        };
         // Sure only: reports are long, and a probable match in one is more often noise than a change.
-        if let Some((n, s)) = find(true) {
-            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(&s)));
+        let hit = it
+            .text
+            .split(" … ")
+            .flat_map(|x| x.split(". "))
+            .map(Statement::new)
+            .find_map(|old| said.iter().rev().find(|(n, s)| *n > at && matches!(s.compare(&old), Some(Match::Sure(_)))));
+        if let Some((n, s)) = hit {
+            it.detail = Some(format!("changed later ‹{n}›: “{}”", short(&s.text)));
         }
     }
 }
@@ -497,6 +578,13 @@ mod tests {
             ("Use pnpm for installs", "Use npm for installs"),
         ] {
             assert!(sure(newer, older), "should replace: {newer:?} over {older:?} ({:?})", compare(newer, older));
+        }
+    }
+    #[test]
+    fn an_article_before_an_arabic_subject_does_not_crash() {
+        for k in 1..6 {
+            let t = format!("the {}ه: {}", "x".repeat(k), "الخادم هو السيرفر الجديد");
+            let _ = compare(&t, "the api port: 3000");
         }
     }
     #[test]
