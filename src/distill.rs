@@ -62,12 +62,19 @@ Rules: copy file paths, identifiers and error messages exactly; never invent a p
     )
 }
 
+/// Set for the model's command: an agent CLI run by `distill` (`claude -p`) has our hooks too, and must not save its
+/// session as this project's last one or start another distill.
+pub const DISTILLING: &str = "COMPACKS_DISTILLING";
+/// How every `distill` prompt opens, to tell its transcripts from the user's.
+pub const PROMPT_START: &str = "You maintain the working memory of a coding agent whose context will be compacted.";
+
 /// Run `cmd` through the shell with `input` on stdin; stop it after `timeout`.
 pub fn run(cmd: &str, input: &str, timeout: Duration) -> Result<String, String> {
     let (sh, flag) = if cfg!(windows) { ("cmd", "/C") } else { ("sh", "-c") };
     let mut child = Command::new(sh)
         .arg(flag)
         .arg(cmd)
+        .env(DISTILLING, "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -93,6 +100,7 @@ pub fn run(cmd: &str, input: &str, timeout: Duration) -> Result<String, String> 
         }
         if start.elapsed() > timeout {
             let _ = child.kill();
+            let _ = child.wait();
             return Err(format!("`{cmd}` took longer than {}s", timeout.as_secs()));
         }
         std::thread::sleep(Duration::from_millis(50));
@@ -123,7 +131,7 @@ pub fn apply(pack: &mut Pack, reply: &str, transcript_text: &str) -> Result<Outc
     let mut add = vec![];
     for (list, kind, w) in [(&d.decisions, Kind::Decision, 55), (&d.dead_ends, Kind::DeadEnd, 52)] {
         for x in list.iter() {
-            if ok(&x.text) {
+            if ok(&format!("{} {}", x.text, x.why.as_deref().unwrap_or(""))) {
                 add.push(
                     Item::new(kind, crate::redact::redact(&one_line(&x.text)))
                         .detail(crate::redact::redact(x.why.as_deref().unwrap_or("")))
@@ -136,7 +144,7 @@ pub fn apply(pack: &mut Pack, reply: &str, transcript_text: &str) -> Result<Outc
     if let Some(n) = d.next_step.filter(|n| !n.trim().is_empty()) {
         if ok(&n) {
             pack.items.retain(|i| !(i.source == Source::Llm && i.kind == Kind::Task));
-            add.push(Item::new(Kind::Task, one_line(&n)).detail("next step").source(Source::Llm).weight(82));
+            add.push(Item::new(Kind::Task, crate::redact::redact(&one_line(&n))).detail("next step").source(Source::Llm).weight(82));
         }
     }
     if let Some(n) = d.narrative.filter(|n| !n.trim().is_empty()) {
@@ -155,12 +163,12 @@ pub fn apply(pack: &mut Pack, reply: &str, transcript_text: &str) -> Result<Outc
     Ok(Outcome { added, retired, rejected })
 }
 
-/// The last `max_chars` of the transcript as plain text, for the prompt.
+/// The last `max_chars` of the transcript as plain text, for the prompt. Secrets out: the model may not be local.
 pub fn recent_text(events: &[Event], max_chars: usize) -> String {
     let mut parts = vec![];
     let mut used = 0;
     for e in events.iter().rev() {
-        let t = format!("‹{}› {}: {}", e.n, e.kind.label(), clip(&e.kind.text(), 1500));
+        let t = format!("‹{}› {}: {}", e.n, e.kind.label(), clip(&crate::redact::redact(&e.kind.text()), 1500));
         used += t.len();
         if used > max_chars {
             break;

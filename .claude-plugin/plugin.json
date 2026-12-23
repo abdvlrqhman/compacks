@@ -1,6 +1,6 @@
 {
   "name": "compacks",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Compaction that keeps what matters: restores the rules, decisions, dead ends, files, errors and delegated work your context compaction dropped.",
   "author": {
     "name": "Spacie",
@@ -16,6 +16,6 @@
     "mcp"
   ],
   "hooks": "./hooks/claude-codex-hooks.json",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./.claude-plugin/mcp.json",
   "icon": "./.claude-plugin/icon.png"
 }

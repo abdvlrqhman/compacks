@@ -154,7 +154,13 @@ pub fn detect(raw: &str) -> Format {
         return Format::OpenCode;
     }
     for line in t.lines().take(20) {
-        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(line) else {
+            // A first line longer than what was read (Codex writes its whole instructions there).
+            if line.starts_with('{') && line.chars().take(300).collect::<String>().contains("\"session_meta\"") {
+                return Format::Codex;
+            }
+            continue;
+        };
         if v.get("messages").is_some() {
             return Format::Messages;
         }
@@ -231,7 +237,7 @@ fn machine(t: &str) -> bool {
 
 fn push_user(out: &mut Vec<Event>, n: usize, raw: &str) {
     // DevDash marks a teammate's message: their words, but never the owner's rules.
-    if raw.trim_start().starts_with("<system-reminder>This message is from") && raw[..raw.len().min(400)].contains("teammate") {
+    if raw.trim_start().starts_with("<system-reminder>This message is from") && raw.chars().take(400).collect::<String>().contains("teammate") {
         out.push(Event { n, kind: EventKind::System(format!("teammate: {}", strip_injected(raw))) });
         return;
     }

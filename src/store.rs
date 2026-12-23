@@ -5,18 +5,24 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+/// A variable that is set to something: an empty one would put everything in the current folder.
+fn env_path(k: &str) -> Option<PathBuf> {
+    std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
 pub fn home_dir() -> PathBuf {
-    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    env_path("HOME").or_else(|| env_path("USERPROFILE")).unwrap_or_else(std::env::temp_dir)
 }
 
 pub fn root() -> PathBuf {
-    std::env::var_os("COMPACKS_HOME").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".compacks"))
+    env_path("COMPACKS_HOME").unwrap_or_else(|| home_dir().join(".compacks"))
 }
 
 /// A session's folder name: its id when known, else a hash of its transcript path.
 pub fn session_key(pack: &Pack) -> String {
     let raw = pack.session.clone().unwrap_or_else(|| format!("t{:016x}", fnv(pack.transcript.as_deref().unwrap_or("-"))));
-    raw.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect()
+    let key: String = raw.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
+    if key.is_empty() { format!("t{:016x}", fnv(&raw)) } else { key }
 }
 
 /// The project a folder belongs to: the nearest folder with `.git` (file or dir), else the folder itself.
@@ -50,10 +56,26 @@ pub(crate) fn write_atomic(path: &Path, data: &str) -> Result<(), String> {
     if let Some(d) = path.parent() {
         fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
-    let tmp = path.with_extension("tmp");
-    fs::write(&tmp, data).map_err(|e| e.to_string())?;
-    private(&tmp);
-    fs::rename(&tmp, path).map_err(|e| e.to_string())
+    // Its own name per write: hooks and the MCP server can save the same pack at the same moment.
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let tmp = path.with_extension(format!("tmp-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let done = open_private(&tmp, false).and_then(|mut f| std::io::Write::write_all(&mut f, data.as_bytes())).and_then(|()| {
+        private(&tmp);
+        fs::rename(&tmp, path)
+    });
+    if done.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    done.map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+/// Open a file for writing that only its owner can read from its first byte on.
+pub(crate) fn open_private(path: &Path, append: bool) -> std::io::Result<fs::File> {
+    let mut o = fs::OpenOptions::new();
+    o.create(true).append(append).write(true).truncate(!append);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    o.open(path)
 }
 
 /// Compacks keeps verbatim session text: a file it writes is readable by its owner only (0600), and so is the
@@ -76,6 +98,9 @@ pub fn load_pack(key: &str) -> Option<Pack> {
     serde_json::from_str(&fs::read_to_string(root().join("sessions").join(key).join("pack.json")).ok()?).ok()
 }
 
+/// Checkpoints kept per session. The Stop hook saves one after most turns, so without a limit they only grow.
+const CHECKPOINTS: usize = 20;
+
 /// Save the pack; when its items changed, also keep a numbered checkpoint (for `compacks diff`).
 pub fn save_pack(pack: &Pack) -> Result<PathBuf, String> {
     let dir = root().join("sessions").join(session_key(pack));
@@ -86,15 +111,25 @@ pub fn save_pack(pack: &Pack) -> Result<PathBuf, String> {
         ids(&old) != ids(pack) || old.narrative != pack.narrative
     });
     if changed {
-        let n = fs::read_dir(dir.join("checkpoints")).map(|d| d.count()).unwrap_or(0) + 1;
+        let old = checkpoints(&session_key(pack));
+        let n = old.last().and_then(|p| p.file_stem()?.to_str()?.parse::<usize>().ok()).unwrap_or(0) + 1;
         write_atomic(&dir.join("checkpoints").join(format!("{n:04}.json")), &json)?;
+        for p in old.iter().rev().skip(CHECKPOINTS - 1) {
+            let _ = fs::remove_file(p);
+        }
     }
     write_atomic(&path, &json)?;
     Ok(path)
 }
 
 pub fn checkpoints(key: &str) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = fs::read_dir(root().join("sessions").join(key).join("checkpoints")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    let mut v: Vec<PathBuf> = fs::read_dir(root().join("sessions").join(key).join("checkpoints"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
     v.sort();
     v
 }
@@ -120,7 +155,7 @@ pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> 
         fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
     use std::io::Write;
-    let mut f = fs::OpenOptions::new().create(true).append(true).open(&path).map_err(|e| e.to_string())?;
+    let mut f = open_private(&path, true).map_err(|e| e.to_string())?;
     writeln!(f, "{}", serde_json::to_string(&item).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     private(&path);
     Ok(path)
@@ -130,9 +165,15 @@ pub fn add_pin(cwd: &Path, session: Option<&str>, scope: Scope, item: &Item) -> 
 /// a pin with status `superseded` retires it.
 pub fn pins(cwd: &Path, session: Option<&str>) -> Vec<Item> {
     let mut files = vec![project_dir(cwd).join("pins.jsonl")];
-    if let Some(s) = session {
-        files.push(root().join("sessions").join(s).join("pins.jsonl"));
-    }
+    files.extend(session.map(session_pins));
+    current(&files)
+}
+
+fn session_pins(session: &str) -> PathBuf {
+    root().join("sessions").join(session).join("pins.jsonl")
+}
+
+fn current(files: &[PathBuf]) -> Vec<Item> {
     let mut out: Vec<Item> = vec![];
     for f in files {
         for line in fs::read_to_string(f).unwrap_or_default().lines() {
@@ -144,6 +185,11 @@ pub fn pins(cwd: &Path, session: Option<&str>) -> Vec<Item> {
     }
     out.retain(|i| i.status != Status::Superseded);
     out
+}
+
+/// Where a current pin lives: this session's file, or else the project's.
+pub(crate) fn scope_of(session: Option<&str>, id: &str) -> Scope {
+    if session.is_some_and(|s| current(&[session_pins(s)]).iter().any(|p| p.id == id)) { Scope::Session } else { Scope::Project }
 }
 
 /// A file's first line, without reading the rest (Codex rollouts can be hundreds of MB).
@@ -184,15 +230,20 @@ pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
     let mut found: Vec<PathBuf> = vec![];
     // Claude Code: ~/.claude/projects/<cwd with every non-alphanumeric char as '-'>/<session>.jsonl
     let enc: String = cwd.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
-    walk(&claude_dir().join("projects").join(enc), &mut found, 0);
+    let here = claude_dir().join("projects").join(enc);
+    // Two sessions can be open in one folder: inside Claude Code, the one asking says which it is.
+    if let Some(own) = std::env::var_os("CLAUDE_CODE_SESSION_ID").map(|id| here.join(id).with_extension("jsonl")).filter(|p| p.is_file()) {
+        return Some(own);
+    }
+    walk(&here, &mut found, 0);
     // Codex: ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl, matched on the cwd in its first line.
     let mut codex = vec![];
     walk(&codex_dir().join("sessions"), &mut codex, 3);
     codex.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
-    let want = cwd.to_string_lossy();
+    // As JSON writes it (a Windows path has its backslashes doubled).
+    let want = format!("\"cwd\":{}", serde_json::json!(cwd.to_string_lossy()));
     for p in codex.into_iter().take(40) {
-        let head = first_line(&p);
-        if head.contains(&format!("\"cwd\":\"{want}\"")) {
+        if first_line(&p).contains(&want) {
             found.push(p);
             break;
         }
@@ -204,22 +255,51 @@ pub fn find_transcript(cwd: &Path) -> Option<PathBuf> {
             found.push(p);
         }
     }
-    if let Some(p) = found.into_iter().max_by_key(|p| mtime(p)) {
+    found.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
+    // A session `distill` ran (`claude -p` in this folder) is Compacks talking to a model, not the user's.
+    if let Some(p) = found.into_iter().find(|p| !mentions_text(p, crate::distill::PROMPT_START)) {
         return Some(p);
     }
     opencode_export(cwd)
 }
 
 /// OpenCode keeps sessions in its own database: export the newest one of this folder through its CLI
-/// (cached in ~/.compacks/cache; only tried when no other transcript is found).
+/// (cached in ~/.compacks/cache, secrets out; only tried when no other transcript is found).
 fn opencode_export(cwd: &Path) -> Option<PathBuf> {
     let run = |args: &[&str]| std::process::Command::new("opencode").args(args).current_dir(cwd).output().ok().filter(|o| o.status.success()).map(|o| o.stdout);
     let list: serde_json::Value = serde_json::from_slice(&run(&["session", "list", "--format", "json", "-n", "1"])?).ok()?;
     let id = list.as_array()?.first()?.get("id")?.as_str()?.to_string();
     let data = run(&["session", "export", &id])?;
     let path = root().join("cache").join(format!("opencode-{id}.json"));
-    write_atomic(&path, &String::from_utf8_lossy(&data)).ok()?;
+    let mut export: serde_json::Value = serde_json::from_slice(&data).ok()?;
+    redact_strings(&mut export);
+    write_atomic(&path, &export.to_string()).ok()?;
+    // Old exports are only copies: OpenCode still has the session.
+    let old = SystemTime::now() - std::time::Duration::from_secs(7 * 24 * 3600);
+    for e in fs::read_dir(root().join("cache")).into_iter().flatten().flatten() {
+        if e.file_name().to_string_lossy().starts_with("opencode-") && mtime(&e.path()) < old {
+            let _ = fs::remove_file(e.path());
+        }
+    }
     Some(path)
+}
+
+/// Every string in a JSON document redacted on its own, so the document stays valid.
+fn redact_strings(v: &mut serde_json::Value) {
+    match v {
+        serde_json::Value::String(s) => *s = crate::redact::redact(s),
+        serde_json::Value::Array(a) => a.iter_mut().for_each(redact_strings),
+        serde_json::Value::Object(o) => o.values_mut().for_each(redact_strings),
+        _ => {}
+    }
+}
+
+/// The start of a file holds `text`.
+fn mentions_text(p: &Path, text: &str) -> bool {
+    use std::io::Read;
+    let mut head = vec![];
+    let _ = fs::File::open(p).map(|f| f.take(64 * 1024).read_to_end(&mut head));
+    String::from_utf8_lossy(&head).contains(text)
 }
 
 /// Retire a pin: by its id, or by its exact text. A copy marked superseded goes into the same file,
@@ -240,8 +320,7 @@ pub fn retire_with(cwd: &Path, session: Option<&str>, which: &str, why: &str) ->
         old.detail = Some(why.to_string());
     }
     old.at = Some(now());
-    let in_session = session.is_some_and(|s| fs::read_to_string(root().join("sessions").join(s).join("pins.jsonl")).unwrap_or_default().contains(&old.id));
-    let scope = if in_session { Scope::Session } else { Scope::Project };
+    let scope = scope_of(session, &old.id);
     add_pin(cwd, session, scope, &old)?;
     Ok((old, scope))
 }
@@ -340,6 +419,11 @@ pub fn all_transcripts(cwd: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The project a saved pack belongs to. Recorded when it was built: its worktree may be gone since.
+fn project_of(env: &Env) -> Option<PathBuf> {
+    env.project.clone().map(PathBuf::from).or_else(|| env.cwd.as_deref().map(|c| project_root(Path::new(c))))
+}
+
 /// The newest saved pack of another session in the same project (for "where the last session left off").
 pub fn last_pack(cwd: &Path, except: Option<&str>) -> Option<Pack> {
     let want = project_root(cwd);
@@ -348,7 +432,7 @@ pub fn last_pack(cwd: &Path, except: Option<&str>) -> Option<Pack> {
     packs.sort_by_key(|p| std::cmp::Reverse(mtime(p)));
     packs
         .into_iter()
-        .take(60)
+        .take(200)
         .filter_map(|p| serde_json::from_str::<Pack>(&fs::read_to_string(p).ok()?).ok())
-        .find(|pk| pk.session.as_deref() != except && pk.env.cwd.as_deref().is_some_and(|c| project_root(Path::new(c)) == want))
+        .find(|pk| pk.session.as_deref() != except && project_of(&pk.env) == Some(want.clone()))
 }

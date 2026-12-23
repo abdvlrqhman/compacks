@@ -2,7 +2,8 @@
 // npx compacks …: runs the native compacks binary, fetching it once from the GitHub release
 // (no install scripts). Same lookup as the plugins: $COMPACKS_BIN, PATH, ~/.compacks/bin.
 const { spawnSync, execFileSync } = require('node:child_process')
-const { existsSync, mkdirSync } = require('node:fs')
+const { createHash } = require('node:crypto')
+const { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } = require('node:fs')
 const { join, delimiter } = require('node:path')
 const os = require('node:os')
 
@@ -15,13 +16,21 @@ if (!bin) {
   const targets = { 'linux-x64': 'x86_64-unknown-linux-musl', 'linux-arm64': 'aarch64-unknown-linux-musl', 'darwin-x64': 'x86_64-apple-darwin', 'darwin-arm64': 'aarch64-apple-darwin', 'win32-x64': 'x86_64-pc-windows-msvc', 'win32-arm64': 'aarch64-pc-windows-msvc' }
   const t = targets[`${process.platform}-${process.arch}`]
   if (!t) { console.error(`compacks: no prebuilt binary for ${process.platform}-${process.arch}; cargo install --git https://github.com/abdvlrqhman/compacks`); process.exit(1) }
-  const url = `https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-${t}.${process.platform === 'win32' ? 'zip' : 'tar.gz'}`
+  const win = process.platform === 'win32'
+  const url = `https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-${t}`
   mkdirSync(dir, { recursive: true })
-  process.stderr.write(`compacks: downloading ${t}…\n`)
-  if (process.platform === 'win32') {
-    execFileSync('powershell', ['-NoProfile', '-Command', `$z="$env:TEMP\\compacks.zip"; Invoke-WebRequest '${url}' -OutFile $z; Expand-Archive $z -DestinationPath '${dir}' -Force`], { stdio: 'inherit' })
-  } else {
-    execFileSync('sh', ['-c', `curl -fsSL '${url}' | tar -xz -C '${dir}'`], { stdio: 'inherit' })
+  const tmp = mkdtempSync(join(dir, '.get-'))
+  try {
+    process.stderr.write(`compacks: downloading ${t}…\n`)
+    const get = (u) => execFileSync('curl', ['-fsSL', u], { maxBuffer: 1 << 28 })
+    const data = get(`${url}.${win ? 'zip' : 'tar.gz'}`)
+    const want = get(`${url}.sha256`).toString().trim().split(/\s+/)[0].toLowerCase()
+    if (createHash('sha256').update(data).digest('hex') !== want) { console.error('compacks: checksum mismatch, nothing installed'); process.exit(1) }
+    writeFileSync(join(tmp, 'c'), data)
+    execFileSync('tar', ['-xf', join(tmp, 'c'), '-C', tmp]) // Windows 10+ ships a tar that reads zip
+    renameSync(join(tmp, exe), join(dir, exe))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
   }
   bin = join(dir, exe)
 }

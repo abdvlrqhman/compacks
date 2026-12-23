@@ -21,7 +21,12 @@ fn env_num(k: &str, d: usize) -> usize {
 pub fn run() {
     let mut input = String::new();
     let _ = std::io::stdin().read_to_string(&mut input);
-    match handle(&input) {
+    // The hooks of a model command `distill` started: that session is Compacks' own, not the user's.
+    if std::env::var_os(crate::distill::DISTILLING).is_some() {
+        return;
+    }
+    let r = std::panic::catch_unwind(|| handle(&input)).unwrap_or_else(|_| Err("internal error in a hook (please report it)".into()));
+    match r {
         Ok(Some(out)) => println!("{out}"),
         Ok(None) => {}
         Err(e) => log(&e),
@@ -32,8 +37,10 @@ fn log(msg: &str) {
     use std::io::Write;
     let p = store::root().join("hooks.log");
     let _ = std::fs::create_dir_all(store::root());
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&p) {
-        let _ = writeln!(f, "{msg}");
+    // Started over at 256 KB: it is for finding out what just went wrong.
+    let small = std::fs::metadata(&p).map_or(true, |m| m.len() < 256 * 1024);
+    if let Ok(mut f) = store::open_private(&p, small) {
+        let _ = writeln!(f, "{}", crate::redact::redact(msg));
         store::private(&p);
     }
 }
@@ -47,7 +54,12 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
     let event = s("hook_event_name");
     let cwd = PathBuf::from(if s("cwd").is_empty() { "." } else { s("cwd") });
-    let transcript = Some(s("transcript_path")).filter(|t| !t.is_empty() && Path::new(t).exists()).map(PathBuf::from).or_else(|| store::find_transcript(&cwd));
+    // Guess only when the harness names no transcript: a named one that isn't written yet must not become another
+    // session's.
+    let transcript = match s("transcript_path") {
+        "" => store::find_transcript(&cwd),
+        t => Some(PathBuf::from(t)).filter(|p| p.exists()),
+    };
     let budget = env_num("COMPACKS_BUDGET", 3000);
     if event == "SessionStart" {
         crate::update::maybe_background();
@@ -59,19 +71,23 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
             let mut items = store::pins(&cwd, None);
             let sid = Some(s("session_id")).filter(|x| !x.is_empty());
             if let Some(last) = store::last_pack(&cwd, sid) {
-                items.extend(
-                    last.items
-                        .into_iter()
-                        .filter(|i| {
-                            i.status == Status::Active
-                                && matches!(i.kind, Kind::Goal | Kind::Task | Kind::Error | Kind::Delegation | Kind::DeadEnd | Kind::Decision)
-                        })
-                        .map(|mut i| {
-                            i.weight -= 10;
-                            i.detail = Some(format!("last session{}", i.detail.map(|d| format!(" · {d}")).unwrap_or_default()));
-                            i
-                        }),
-                );
+                let left: Vec<Item> = last
+                    .items
+                    .into_iter()
+                    .filter(|i| {
+                        // (Its pins are not repeated: the project's current ones are above, and a retired one must stay gone.)
+                        i.status == Status::Active
+                            && i.source != Source::Pin
+                            && !items.iter().any(|p| p.id == i.id)
+                            && matches!(i.kind, Kind::Goal | Kind::Task | Kind::Error | Kind::Delegation | Kind::DeadEnd | Kind::Decision)
+                    })
+                    .map(|mut i| {
+                        i.weight -= 10;
+                        i.detail = Some(format!("last session{}", i.detail.map(|d| format!(" · {d}")).unwrap_or_default()));
+                        i
+                    })
+                    .collect();
+                items.extend(left);
             }
             if items.is_empty() {
                 return Ok(None);
@@ -102,13 +118,13 @@ pub fn handle(input: &str) -> Result<Option<String>, String> {
             let (mut pack, t) = crate::build(&path, None)?;
             if std::env::var("COMPACKS_DISTILL_ON_COMPACT").is_ok_and(|v| v == "1") {
                 if let Ok(cmd) = std::env::var("COMPACKS_LLM") {
-                    let reply = crate::distill::run(
-                        &cmd,
-                        &crate::distill::prompt(&pack, &crate::distill::recent_text(&t.events, 40_000)),
-                        std::time::Duration::from_secs(50),
-                    )?;
+                    // The model is a bonus: when it fails, the pack is saved all the same.
+                    let prompt = crate::distill::prompt(&pack, &crate::distill::recent_text(&t.events, 40_000));
                     let src: String = t.events.iter().map(|e| e.kind.text()).collect::<Vec<_>>().join("\n");
-                    crate::distill::apply(&mut pack, &reply, &src)?;
+                    let done = crate::distill::run(&cmd, &prompt, std::time::Duration::from_secs(50)).and_then(|r| crate::distill::apply(&mut pack, &r, &src));
+                    if let Err(e) = done {
+                        log(&format!("distill: {e}"));
+                    }
                 }
             }
             store::save_pack(&pack)?;

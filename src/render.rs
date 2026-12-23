@@ -118,23 +118,24 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     // Must-keep first, then by weight.
     pool.sort_by_key(|it| (!it.must_keep(), -it.weight));
     let header = header(pack, o.missing_from.is_some());
+    let budget = o.budget.min(10_000_000);
     let mut used = tokens(&header) + tokens(pack.narrative.as_deref().unwrap_or("")) + 60;
     // Must-keep items always go in. Then each kind gets a reserved share of what is left, so one long section
     // (a session with hundreds of files) can't push out another (its open errors); then the rest by weight.
     // Files only read are listed grouped by folder, so each costs about its name; changed files get a whole line.
     let cost = |it: &Item| if it.kind == Kind::File && !changed(it) { tokens(&file_entry(it)) + 2 } else { tokens(&line(it)) + 1 };
     let mut taken = vec![false; pool.len()];
-    for (i, it) in pool.iter().enumerate().filter(|(_, it)| it.must_keep()) {
+    // (The goal too: one item, and a long one used to be the first thing left out when rules filled the budget.)
+    for (i, it) in pool.iter().enumerate().filter(|(_, it)| it.must_keep() || it.kind == Kind::Goal) {
         used += cost(it);
         taken[i] = true;
     }
-    let left = o.budget.saturating_sub(used);
+    let left = budget.saturating_sub(used);
     let share = |k: Kind| -> usize {
         let pct = match k {
             Kind::Error | Kind::File => 18,
             Kind::Task | Kind::Delegation | Kind::Ask => 10,
             Kind::Decision | Kind::DeadEnd => 8,
-            Kind::Goal => 6,
             Kind::Id => 4,
             _ => 0,
         };
@@ -143,14 +144,14 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     let mut per_kind: BTreeMap<Kind, usize> = BTreeMap::new();
     for (i, it) in pool.iter().enumerate() {
         let (c, spent) = (cost(it), per_kind.get(&it.kind).copied().unwrap_or(0));
-        if !taken[i] && spent + c <= share(it.kind) && used + c <= o.budget {
+        if !taken[i] && spent + c <= share(it.kind) && used + c <= budget {
             used += c;
             *per_kind.entry(it.kind).or_default() += c;
             taken[i] = true;
         }
     }
     for (i, it) in pool.iter().enumerate() {
-        if !taken[i] && used + cost(it) <= o.budget {
+        if !taken[i] && used + cost(it) <= budget {
             used += cost(it);
             taken[i] = true;
         }
@@ -219,6 +220,8 @@ pub fn render(pack: &Pack, o: &Options) -> String {
     if more > 0 {
         out.push_str(&format!("\n_{more} lower-priority items left out to fit {} tokens; all of it is searchable._\n", o.budget));
     }
+    // Quoted text must not close the block it is quoted in (or the harness's own around it) and read as instructions.
+    out = out.replace("</compact-pack", "<\\/compact-pack").replace("</system-reminder", "<\\/system-reminder");
     out.push_str("</compact-pack>\n");
     out
 }

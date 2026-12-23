@@ -4,7 +4,12 @@ $t = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64-pc-windows-msvc" } 
 $dir = Join-Path $HOME ".compacks\bin"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $zip = Join-Path $env:TEMP "compacks.zip"
-Invoke-WebRequest "https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t.zip" -OutFile $zip
+$url = "https://github.com/abdvlrqhman/compacks/releases/latest/download/compacks-$t"
+Invoke-WebRequest "$url.zip" -OutFile $zip -UseBasicParsing
+$sum = Join-Path $env:TEMP "compacks.sha256"
+Invoke-WebRequest "$url.sha256" -OutFile $sum -UseBasicParsing
+$want = ((Get-Content $sum -Raw).Trim() -split "\s+")[0]
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $want) { throw "compacks: checksum mismatch, nothing installed" }
 $new = Join-Path $env:TEMP "compacks-new"
 Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue
 Expand-Archive $zip -DestinationPath $new -Force

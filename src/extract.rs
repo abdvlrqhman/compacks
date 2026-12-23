@@ -3,6 +3,7 @@
 //! and whether a later step fixed them, the plan, delegated work, exact identifiers) and points back at
 //! the events it came from.
 use crate::model::*;
+use crate::redact::redact;
 use regex_lite::Regex;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
@@ -21,7 +22,7 @@ static CONSTRAINT: LazyLock<Regex> = LazyLock::new(|| {
 });
 /// Messages that carry no information on their own ("ok", "continue", "yes please").
 static CHATTER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^\W*(ok(ay)?|k|yes|yep|yeah|no|nope|sure|thanks?|thank you|ty|nice|great|cool|perfect|good|fine|go( on| ahead)?|continue|next|proceed|done|looks good[^.]*|sounds (good|right)|fine by me|lgtm|do it|carry on)\W*(please|then|now)?\W*$").unwrap()
+    Regex::new(r"(?i)^\W*(ok(ay)?|k|yes|yep|yeah|no|nope|sure|thanks?|thank you|ty|nice|great|cool|perfect|good|fine|hi( there)?|hey( there)?|hello( there)?|go( on| ahead)?|continue|next|proceed|done|looks good[^.]*|sounds (good|right)|fine by me|lgtm|do it|carry on)\W*(please|then|now)?\W*$").unwrap()
 });
 static DEAD_END: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
@@ -235,7 +236,7 @@ fn has_arabic(s: &str) -> bool {
 }
 
 /// A long message that reads like third-party docs (README section headings, code blocks): pasted, not said.
-fn pasted_docs(t: &str) -> bool {
+pub(crate) fn pasted_docs(t: &str) -> bool {
     static SECTION: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?im)^#{1,4}\s*(installation|install|usage|license|contributing|getting started|quick ?start|requirements|configuration|api|api reference|features|examples?|faq|changelog|overview|التثبيت|الاستخدام|الترخيص)\b").unwrap()
     });
@@ -387,8 +388,9 @@ fn files_of(name: &str, input: &Value) -> Vec<(String, &'static str)> {
 
 fn rel(path: &str, cwd: Option<&str>) -> String {
     match cwd {
-        Some(c) if path.starts_with(c) && path.len() > c.len() + 1 => path[c.len() + 1..].to_string(),
-        _ => path.to_string(),
+        // Only inside the folder itself: /srv/app-old/x is not under /srv/app.
+        Some(c) => path.strip_prefix(c).and_then(|r| r.strip_prefix(['/', '\\'])).filter(|r| !r.is_empty()).unwrap_or(path).to_string(),
+        None => path.to_string(),
     }
 }
 
@@ -397,7 +399,7 @@ fn rel(path: &str, cwd: Option<&str>) -> String {
 fn first_error_line(out: &str) -> String {
     static TYPED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w.]*(Error|Exception)\b").unwrap());
     static MARKED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(error(\[\w+\])?:|fatal:|panicked|FAIL\b)").unwrap());
-    let lines: Vec<&str> = out.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let lines: Vec<&str> = out.lines().map(str::trim).filter(|l| !l.is_empty() && !EXIT_LINE.is_match(l)).collect();
     let line = lines
         .iter()
         .find(|l| TYPED.is_match(l))
@@ -406,7 +408,21 @@ fn first_error_line(out: &str) -> String {
         .or_else(|| lines.iter().find(|l| !l.starts_with("Traceback")))
         .copied()
         .unwrap_or("");
-    clip(line, 240)
+    clip(&redact(line), 240)
+}
+
+/// The harness's own "Exit code 1" line: it says that a command failed, never what failed.
+static EXIT_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:Exit code:?|Process exited with code) \d+$").unwrap());
+
+/// "No match" and "they differ" are answers, not errors: exit code 1 with no output from grep, diff, test and friends.
+fn just_no(cmd: &str, out: &str) -> bool {
+    let last = cmd.rsplit(['|', ';', '&', '\n']).find(|p| !p.trim().is_empty()).unwrap_or("").trim();
+    let tool = last.split_whitespace().next().unwrap_or("");
+    let silent = out.lines().map(str::trim).filter(|l| !l.is_empty()).all(|l| EXIT_LINE.is_match(l) && l.ends_with(" 1"));
+    silent
+        && (matches!(tool, "grep" | "egrep" | "rg" | "diff" | "cmp" | "test" | "[" | "[[" | "pgrep" | "which")
+            || last.starts_with("git diff")
+            || last.starts_with("git grep"))
 }
 
 /// "cargo test --lib" → "cargo test": what counts as the same command again (for "was it fixed?").
@@ -419,9 +435,10 @@ fn command_key(cmd: &str) -> String {
 }
 
 struct Call {
-    n: usize,
     name: String,
     input: Value,
+    /// Its place in `cmds`, when it ran a shell command (one message can hold several calls).
+    cmd: Option<usize>,
 }
 
 struct Cmd {
@@ -437,7 +454,8 @@ struct Deleg {
     what: String,
     result: String,
     id: Option<String>,
-    done: bool,
+    /// "running", "done", or how else it ended ("failed", "killed", "stopped").
+    state: String,
 }
 
 pub fn extract(events: &[Event], harness: &str) -> Pack {
@@ -491,8 +509,10 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                     session = sid.clone();
                 }
             }
+            // Secrets go before anything is cut to length: half a key no longer looks like one.
             EventKind::User(t) => {
                 bytes += t.len();
+                let t = &redact(t);
                 for m in URL.find_iter(t).chain(PR.find_iter(t)) {
                     note_id(&mut ids, m.as_str(), 6, n, "from the user");
                 }
@@ -528,7 +548,9 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         f.refs.push(n);
                     }
                 }
-                if let Some(c) = command_of(name, input) {
+                let command = command_of(name, input);
+                let cmd = command.is_some().then_some(cmds.len());
+                if let Some(c) = command {
                     if let Some(b) = BRANCH_CMD.captures(&c).and_then(|m| m.get(1)) {
                         note_id(&mut ids, b.as_str(), 4, n, "branch");
                     }
@@ -596,12 +618,19 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                         .join(" ");
                     let what = s(input, &["title", "description"])
                         .map(String::from)
-                        .or_else(|| s(input, &["prompt", "Prompt", "task", "message"]).map(|p| clip(&one_line(p), 160)))
+                        .or_else(|| s(input, &["prompt", "Prompt", "task", "message"]).map(|p| clip(&redact(&one_line(p)), 160)))
                         .unwrap_or_default();
                     deleg_by_call.insert(id.clone(), delegs.len());
-                    delegs.push(Deleg { n, who: if who.is_empty() { tool.clone() } else { who }, what, result: String::new(), id: None, done: false });
+                    delegs.push(Deleg {
+                        n,
+                        who: if who.is_empty() { tool.clone() } else { who },
+                        what,
+                        result: String::new(),
+                        id: None,
+                        state: "running".into(),
+                    });
                 }
-                calls.insert(id.clone(), Call { n, name: name.clone(), input: input.clone() });
+                calls.insert(id.clone(), Call { name: name.clone(), input: input.clone(), cmd });
             }
             EventKind::ToolResult { id, output, error } => {
                 bytes += output.len();
@@ -612,14 +641,15 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                     tasks_at = Some(n);
                 }
                 let Some(call) = calls.get(id) else { continue };
-                if let Some(c) = cmds.iter_mut().rev().find(|c| c.n == call.n) {
-                    c.ok = Some(!error);
-                    if *error {
+                if let Some(c) = call.cmd.and_then(|i| cmds.get_mut(i)) {
+                    let failed = *error && !just_no(&c.cmd, output);
+                    c.ok = Some(!failed);
+                    if failed {
                         c.err = first_error_line(output);
                     }
                     if c.cmd.contains("git ") {
                         for m in SHA_LINE.captures_iter(output).take(5) {
-                            note_id(&mut ids, &m[1], 3, n, &clip(&m[2], 70));
+                            note_id(&mut ids, &m[1], 3, n, &clip(&redact(&m[2]), 70));
                         }
                     }
                 } else {
@@ -635,15 +665,27 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
                 }
                 if let Some(&i) = deleg_by_call.get(id) {
                     let d = &mut delegs[i];
-                    d.result = clip(&one_line(output), 220);
+                    d.result = clip(&redact(&one_line(output)), 220);
                     if let Ok(j) = serde_json::from_str::<Value>(output) {
                         d.id = s(&j, &["id", "task_id", "session_id", "agentId"]).map(String::from);
                         let st = s(&j, &["status"]).unwrap_or("");
-                        d.done = matches!(st, "done" | "completed" | "finished");
+                        if matches!(st, "done" | "completed" | "finished") {
+                            d.state = "done".into();
+                        }
                         d.result = s(&j, &["folder", "worktree", "branch"]).unwrap_or("").to_string();
                     } else {
-                        // Claude Code's Task returns when the subagent is done
-                        d.done = !output.contains("started") && !output.contains("running in the background");
+                        // Claude Code's Agent returns when the subagent is done, or at once for one in the background
+                        // ("Async agent launched successfully. … agentId: …"), whose end is a later notification.
+                        static AGENT_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bagent_?id: ?([\w-]{6,})").unwrap());
+                        let head = clip(output, 600);
+                        if ["started", "launched", "running in the background", "working in the background"].iter().any(|w| head.contains(w)) {
+                            d.id = AGENT_ID.captures(output).map(|c| c[1].to_string());
+                            if d.id.is_some() {
+                                d.result.clear(); // the launch notice says nothing about the work
+                            }
+                        } else {
+                            d.state = "done".into();
+                        }
                     }
                 }
             }
@@ -651,24 +693,37 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     }
 
     // A delegation is done once a later event says its id finished.
-    for d in delegs.iter_mut().filter(|d| !d.done && d.id.is_some()) {
-        let id = d.id.as_deref().unwrap();
-        d.done = events.iter().filter(|e| e.n > d.n).any(|e| {
-            let t = e.kind.text();
-            t.contains(id) && (t.contains("finished") || t.contains("completed"))
-        });
+    if delegs.iter().any(|d| d.state == "running" && d.id.is_some()) {
+        static STATUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<status>(completed|failed|killed|stopped)</status>").unwrap());
+        let news: Vec<(usize, &str)> = events
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EventKind::User(t) | EventKind::Assistant(t) | EventKind::System(t) | EventKind::Summary(t) => Some((e.n, t.as_str())),
+                EventKind::ToolResult { output, .. } => Some((e.n, output.as_str())),
+                _ => None,
+            })
+            .filter(|(_, t)| t.contains("finished") || t.contains("completed") || t.contains("<status>"))
+            .collect();
+        for d in delegs.iter_mut().filter(|d| d.state == "running") {
+            let Some(id) = &d.id else { continue };
+            if let Some((_, t)) = news.iter().find(|(n, t)| *n > d.n && t.contains(id.as_str())) {
+                d.state = STATUS.captures(t).map(|c| c[1].replace("completed", "done")).unwrap_or_else(|| "done".into());
+            }
+        }
     }
 
     let cwd = env.cwd.clone();
     let mut items: Vec<Item> = vec![];
 
     // Goal: the first thing the user asked. Asks: their latest messages, verbatim.
-    if let Some((n, t)) = owner.first() {
+    // (A greeting or "ok" is not a goal: the first message that says something is.)
+    let first = owner.iter().position(|(_, t)| !CHATTER.is_match(t.trim())).unwrap_or(0);
+    if let Some((n, t)) = owner.get(first) {
         items.push(Item::new(Kind::Goal, clip(t, 1500)).refs(vec![*n]).weight(90));
     }
     // Every substantive message the user wrote, verbatim: the newest four rank high, the rest compete
     // on recency. Whatever the rule detector misses is still here, in the user's own words.
-    let said: Vec<&(usize, String)> = owner.iter().skip(1).filter(|(_, t)| !CHATTER.is_match(t.trim())).collect();
+    let said: Vec<&(usize, String)> = owner.iter().skip(first + 1).filter(|(_, t)| !CHATTER.is_match(t.trim())).collect();
     for (i, (n, t)) in said.iter().rev().enumerate() {
         let w = if i < 4 { 64 - i as i32 * 4 } else { 34 + recency(*n) };
         items.push(Item::new(Kind::Ask, clip(t, if i < 4 { 900 } else { 400 })).refs(vec![*n]).weight(w));
@@ -808,7 +863,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             if let Some(prev) = j.checked_sub(1).filter(|&p| turn(assistant[p].0) == turn(end) && !opens_with_attempt).and_then(|p| said[p].last()) {
                 parts.insert(0, prev);
             }
-            dead.push(Item::new(Kind::DeadEnd, clip(&parts.join(" … "), 300)).refs(vec![assistant[j].0, end]).weight(50 + recency(end)));
+            dead.push(Item::new(Kind::DeadEnd, clip(&redact(&parts.join(" … ")), 300)).refs(vec![assistant[j].0, end]).weight(50 + recency(end)));
         }
         i = j;
     }
@@ -817,14 +872,14 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
 
     // Delegations: running ones matter most.
     for d in &delegs {
-        let st = if d.done { "done" } else { "running" };
+        let (st, done) = (&d.state, d.state != "running");
         let id = d.id.as_deref().map(|i| format!(" · id {i}")).unwrap_or_default();
         items.push(
             Item::new(Kind::Delegation, format!("{} → {}", d.who, d.what))
                 .detail(format!("{st}{id}{}", if d.result.is_empty() { String::new() } else { format!(" · {}", d.result) }))
                 .refs(vec![d.n])
-                .status(if d.done { Status::Done } else { Status::Active })
-                .weight(if d.done { 35 } else { 85 } + recency(d.n)),
+                .status(if done { Status::Done } else { Status::Active })
+                .weight(if done { 35 } else { 85 } + recency(d.n)),
         );
     }
 
@@ -873,16 +928,20 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     }
 
     // Commands and errors. An error is fixed when the same command later succeeds.
+    let keys: Vec<String> = cmds.iter().map(|c| command_key(&c.cmd)).collect();
+    let mut last_ok: HashMap<&str, usize> = HashMap::new();
+    for i in (0..cmds.len()).filter(|&i| cmds[i].ok == Some(true)) {
+        last_ok.insert(&keys[i], i);
+    }
     for (i, c) in cmds.iter().enumerate() {
         if c.ok != Some(false) {
             continue;
         }
-        let key = command_key(&c.cmd);
-        let fixed = cmds[i + 1..].iter().any(|l| l.ok == Some(true) && command_key(&l.cmd) == key);
+        let fixed = last_ok.get(keys[i].as_str()).is_some_and(|&l| l > i);
         let err = if c.err.is_empty() { "failed".to_string() } else { c.err.clone() };
         items.push(
             Item::new(Kind::Error, err)
-                .detail(format!("{} · `{}`", if fixed { "fixed later" } else { "unresolved" }, clip(&one_line(&c.cmd), 120)))
+                .detail(format!("{} · `{}`", if fixed { "fixed later" } else { "unresolved" }, clip(&redact(&one_line(&c.cmd)), 120)))
                 .refs(vec![c.n])
                 .status(if fixed { Status::Done } else { Status::Active })
                 .weight(if fixed { 12 } else { 75 } + recency(c.n)),
@@ -909,7 +968,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
             Some(false) => "failed",
             None => "no result",
         };
-        items.push(Item::new(Kind::Command, clip(&one_line(&c.cmd), 200)).detail(mark).refs(vec![c.n]).weight(18 + recency(c.n)));
+        items.push(Item::new(Kind::Command, clip(&redact(&one_line(&c.cmd)), 200)).detail(mark).refs(vec![c.n]).weight(18 + recency(c.n)));
     }
 
     // Exact identifiers, ranked by how often and how recently they came up.
@@ -933,7 +992,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     };
     let reports: Vec<&(usize, String)> = (0..assistant.len()).filter(|&i| turn_end(i)).map(|i| &assistant[i]).collect();
     for (k, (n, t)) in reports.iter().rev().take(4).enumerate() {
-        let said = claims(t).join(". ");
+        let said = claims(&redact(t)).join(". ");
         if said.len() >= 20 {
             items.push(Item::new(Kind::Note, clip(&said, 400)).detail(crate::supersede::REPORT).refs(vec![*n]).weight(30 - k as i32 * 3));
         }
@@ -941,7 +1000,7 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
 
     // The harness's own last summary is kept as a low-priority note: it goes first when the budget is tight.
     if let Some((n, t)) = summaries.last() {
-        items.push(Item::new(Kind::Note, clip(t, 1500)).detail("the harness's own last compaction summary").refs(vec![*n]).weight(8));
+        items.push(Item::new(Kind::Note, clip(&redact(t), 1500)).detail("the harness's own last compaction summary").refs(vec![*n]).weight(8));
     }
 
     // Plans replace each other: only the newest pinned plan counts.
@@ -953,8 +1012,8 @@ pub fn extract(events: &[Event], harness: &str) -> Pack {
     dedupe(&mut items);
     // Nothing secret leaves the transcript: packs are stored and injected.
     for it in items.iter_mut() {
-        it.text = crate::redact::redact(&it.text);
-        it.detail = it.detail.as_deref().map(crate::redact::redact);
+        it.text = redact(&it.text);
+        it.detail = it.detail.as_deref().map(redact);
     }
     Pack {
         v: PACK_VERSION,

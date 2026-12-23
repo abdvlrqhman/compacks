@@ -50,12 +50,17 @@ pub fn build_from_str(raw: &str, format: Option<Format>) -> (Pack, Transcript) {
 /// Add stored pins (project + session) and keep what `distill` and child agents added earlier.
 pub fn attach(pack: &mut Pack) {
     let key = store::session_key(pack);
+    let mut known = None;
     if let Some(old) = store::load_pack(&key) {
+        known = old.env.project;
         pack.narrative = old.narrative;
         let kept: Vec<Item> = old.items.into_iter().filter(|i| matches!(i.source, Source::Llm | Source::Child)).collect();
         pack.items.extend(kept);
     }
     let cwd = pack.env.cwd.clone().map(std::path::PathBuf::from).unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+    // (Only while the folder is there: a removed worktree no longer says which project it was part of.)
+    let project = cwd.exists().then(|| store::project_root(&cwd).to_string_lossy().into_owned());
+    pack.env.project = project.or(known);
     pack.items.extend(store::pins(&cwd, Some(&key)));
     extract::dedupe(&mut pack.items);
 }
@@ -90,8 +95,7 @@ pub fn pin(cwd: &Path, session: Option<&str>, scope: store::Scope, item: &Item, 
                     if supersede::probable(&item.text, &old.text) && old.detail.is_none() {
                         let mut marked = old.clone();
                         marked.detail = Some(format!("may be outdated: a newer pin says “{}”", clip(&item.text, 160)));
-                        let in_session = session.is_some_and(|s| store::root().join("sessions").join(s).join("pins.jsonl").exists());
-                        store::add_pin(cwd, session, if in_session { store::Scope::Session } else { store::Scope::Project }, &marked)?;
+                        store::add_pin(cwd, session, store::scope_of(session, &marked.id), &marked)?;
                     }
                     out.similar.push(old)
                 }
@@ -157,7 +161,8 @@ pub fn search(events: &[Event], query: &str, limit: usize) -> Vec<Hit> {
     let mut hits = vec![];
     for e in events.iter().rev() {
         let raw = e.kind.text();
-        if !terms.iter().all(|t| arabic(&raw.to_lowercase()).contains(t.as_str())) {
+        let low = arabic(&raw.to_lowercase());
+        if !terms.iter().all(|t| low.contains(t.as_str())) {
             continue;
         }
         // Redacted before it is lowercased or normalized: case-folding a token first can make it look like a word.
@@ -267,11 +272,11 @@ pub fn search_all(cwd: &Path, query: &str, limit: usize, budget: Option<std::tim
 /// The exact text of event `n` (and `around` events on each side).
 pub fn expand(events: &[Event], n: usize, around: usize) -> String {
     let lo = n.saturating_sub(around);
-    let hi = n + around;
+    let hi = n.saturating_add(around);
     let mut out = String::new();
     for e in events.iter().filter(|e| e.n >= lo && e.n <= hi) {
         // The exact text, minus secrets: whatever an agent reads back goes through redaction like everything else.
-        out.push_str(&format!("── ‹{}› {} ──\n{}\n", e.n, e.kind.label(), redact::redact(&clip(&e.kind.text(), 20_000))));
+        out.push_str(&format!("── ‹{}› {} ──\n{}\n", e.n, e.kind.label(), clip(&redact::redact(&e.kind.text()), 20_000)));
     }
     if out.is_empty() {
         out = format!("no event ‹{n}› in this transcript\n");

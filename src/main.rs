@@ -127,6 +127,14 @@ fn format(a: &Args) -> Result<Option<Format>, String> {
 }
 
 fn main() -> ExitCode {
+    // `compacks search … | head` closes our output early: that is the end of the job, not a crash.
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |p| {
+        if p.to_string().contains("Broken pipe") {
+            std::process::exit(0);
+        }
+        default(p)
+    }));
     let raw: Vec<String> = std::env::args().skip(1).collect();
     let cmd = raw.first().cloned().unwrap_or_default();
     let a = Args::parse(raw.into_iter().skip(1).collect());
@@ -145,6 +153,10 @@ fn main() -> ExitCode {
         }
         "-V" | "--version" | "version" => {
             println!("compacks {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        _ if a.has("--help") || a.has("-h") => {
+            print!("{}", help());
             Ok(())
         }
         _ => run(&cmd, &a),

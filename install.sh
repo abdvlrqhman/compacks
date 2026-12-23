@@ -15,15 +15,15 @@ if [ "$v" = latest ]; then base="https://github.com/abdvlrqhman/compacks/release
 dir="$HOME/.compacks/bin"
 mkdir -p "$dir"
 echo "compacks: downloading $t…"
-if ! curl -fsSL "$base/compacks-$t.tar.gz" 2>/dev/null | tar -xz -C "$dir" 2>/dev/null; then
-  # A private repository only serves releases to signed-in clients: use the GitHub CLI if it is there.
-  command -v gh >/dev/null 2>&1 || { echo "compacks: download failed (a private repository needs the GitHub CLI signed in)" >&2; exit 1; }
-  tmp=$(mktemp -d)
-  if [ "$v" = latest ]; then gh release download -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -D "$tmp"; else gh release download "$v" -R abdvlrqhman/compacks -p "compacks-$t.tar.gz" -D "$tmp"; fi
-  tar -xzf "$tmp/compacks-$t.tar.gz" -C "$dir"
-  rm -r "$tmp"
-fi
-chmod +x "$dir/compacks"
+tmp=$(mktemp -d "$dir/.get-XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL "$base/compacks-$t.tar.gz" -o "$tmp/c.tar.gz" && curl -fsSL "$base/compacks-$t.sha256" -o "$tmp/sum" ||
+  { echo "compacks: download failed ($base)" >&2; exit 1; }
+got=$( (sha256sum "$tmp/c.tar.gz" 2>/dev/null || shasum -a 256 "$tmp/c.tar.gz") | cut -d' ' -f1)
+[ -n "$got" ] && [ "$got" = "$(cut -d' ' -f1 "$tmp/sum")" ] || { echo "compacks: checksum mismatch, nothing installed" >&2; exit 1; }
+tar -xzf "$tmp/c.tar.gz" -C "$tmp"
+chmod +x "$tmp/compacks"
+mv -f "$tmp/compacks" "$dir/compacks"
 # The binary puts its folder on PATH for new shells (one line in your shell's startup file).
 "$dir/compacks" path
 case ":$PATH:" in *":$dir:"*) ;; *) echo "compacks: for this shell now, run:  export PATH=\"$dir:\$PATH\"" ;; esac
